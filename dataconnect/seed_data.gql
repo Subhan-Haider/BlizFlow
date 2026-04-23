@@ -1,0 +1,66 @@
+mutation SeedDatabase @transaction @auth(level: PUBLIC, insecureReason: "This mutation is intended for seeding the database with initial data and does not require authentication.") {
+  product_insertMany(data: [
+    {
+      name: "Example Product 1",
+      description: "This is an example product.",
+      price: 25.99,
+      stockQuantity: 100,
+      category: "Example Category",
+      imageUrl: "https://example.com/product1.jpg",
+      createdAt: "2024-01-01T00:00:00Z"
+    },
+    {
+      name: "Example Product 2",
+      description: "This is another example product.",
+      price: 49.50,
+      stockQuantity: 50,
+      category: "Example Category",
+      imageUrl: "https://example.com/product2.jpg",
+      createdAt: "2024-01-01T00:00:00Z"
+    }
+  ])
+  customer_insertMany(data: [
+    {
+      firstName: "John",
+      lastName: "Doe",
+      email: "john.doe@example.com",
+      phone: "123-456-7890",
+      address: "123 Main St",
+      companyName: "Example Inc",
+      createdAt: "2024-01-01T00:00:00Z"
+    },
+    {
+      firstName: "Jane",
+      lastName: "Smith",
+      email: "jane.smith@example.com",
+      phone: "987-654-3210",
+      address: "456 Elm St",
+      companyName: "Example Corp",
+      createdAt: "2024-01-01T00:00:00Z"
+    }
+  ])
+  employee_insertMany(data: [
+    {
+      firstName: "Alice",
+      lastName: "Johnson",
+      email: "alice.johnson@example.com",
+      phone: "111-222-3333",
+      department: "Sales",
+      position: "Manager",
+      salary: 75000.00,
+      hireDate: "2023-01-01",
+      createdAt: "2024-01-01T00:00:00Z"
+    },
+    {
+      firstName: "Bob",
+      lastName: "Williams",
+      email: "bob.williams@example.com",
+      phone: "444-555-6666",
+      department: "Marketing",
+      position: "Specialist",
+      salary: 60000.00,
+      hireDate: "2023-01-01",
+      createdAt: "2024-01-01T00:00:00Z"
+    }
+  ])
+}

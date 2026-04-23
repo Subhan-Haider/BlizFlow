@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // POS Products - Users can upload their own product images
+    match /pos-products/{userId}/{allPaths=**} {
+      allow read: if true; // Public read for product images
+      allow write: if request.auth != null;
+    }
+    
+    // Products (Inventory) - Users can upload their own product images
+    match /products/{userId}/{allPaths=**} {
+      allow read: if true; // Public read for product images
+      allow write: if request.auth != null;
+    }
+    
+    // Blog Images - Authenticated users can upload
+    match /blog-images/{allPaths=**} {
+      allow read: if true; // Public read for blog images
+      allow write: if request.auth != null;
+    }
+    
+    // Trusted Partners - Authenticated users can upload
+    match /trusted-partners/{userId}/{allPaths=**} {
+      allow read: if true; // Public read
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Media Files - Users can upload their own media
+    match /media/{userId}/{allPaths=**} {
+      allow read: if true; // Public read
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User Files - Users can upload their own files
+    match /users/{userId}/files/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // User Avatars - Users can upload their own avatars
+    match /avatars/{userId}/{allPaths=**} {
+      allow read: if true; // Public read for avatars
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+    
+    // Custom Branding - Users can upload their own branding assets
+    match /branding/{userId}/{allPaths=**} {
+      allow read: if true; // Public read
+      allow write: if request.auth != null;
+    }
+
+    // Team Chat Uploads - Authenticated users can upload and view
+    match /chat-uploads/{allPaths=**} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Support Chat Uploads - Users can upload to their own chat sessions
+    match /support-chat/{chatId}/{allPaths=**} {
+      allow read: if true; // Public read for support chat images
+      allow write: if request.auth != null;
+    }
+
+    // Receipts - Users can upload their own receipts
+    match /{userId}/receipts/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Documents - Users can upload their own documents
+    match /{userId}/documents/{allPaths=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // POS Receipt Logos
+    match /pos-receipt-logos/{businessId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Gift Card & Coupon Assets
+    match /gift-card-coupon-logos/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    match /gift-card-coupon-backgrounds/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // Default: Deny all other access
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

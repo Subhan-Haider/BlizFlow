@@ -1,0 +1,50 @@
+type Customer @table {
+  firstName: String!
+  lastName: String!
+  createdAt: Timestamp!
+  email: String
+  phone: String
+  address: String
+  companyName: String
+}
+
+type Product @table {
+  name: String!
+  price: Float!
+  stockQuantity: Int!
+  createdAt: Timestamp!
+  description: String
+  imageUrl: String
+  category: String
+}
+
+type Employee @table {
+  firstName: String!
+  lastName: String!
+  position: String!
+  hireDate: Date!
+  createdAt: Timestamp!
+  email: String
+  phone: String
+  salary: Float
+  department: String
+}
+
+type Order @table {
+  customer: Customer
+  orderDate: Date!
+  status: String!
+  totalAmount: Float!
+  createdAt: Timestamp!
+  shippingAddress: String
+  notes: String
+}
+
+type OrderItem @table {
+  order: Order!
+  product: Product!
+  quantity: Int!
+  unitPrice: Float!
+  subtotal: Float!
+  notes: String
+}

@@ -1,0 +1,310 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$userId": {
+        ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('role').val() == 'super_admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        "invoices": {
+          "$invoiceId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "clients": {
+          "$clientId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "products": {
+          "$productId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "inventory": {
+          "$itemId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "expenses": {
+          "$expenseId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "projects": {
+          "$projectId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "crmContacts": {
+          "$contactId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "crmDeals": {
+          "$dealId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "budgets": {
+          "$budgetId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "salesForecasts": {
+          "$forecastId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "posTransactions": {
+          "$transactionId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "posProducts": {
+          "$productId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "giftCards": {
+          "$cardId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "coupons": {
+          "$couponId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "installedAddons": {
+          "$addonId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "files": {
+          "$fileId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "workflows": {
+          "$workflowId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || (root.child('users').child(auth.uid).child('role').val() == 'customer' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "scannedDocuments": {
+          "$docId": {
+            ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "scannedReceipts": {
+          "$receiptId": {
+            ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "payrollEmployees": {
+          "$employeeId": {
+            ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('ownerId').val() == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "payrollRuns": {
+          "$runId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "attendanceRecords": {
+          "$recordId": {
+            ".read": "auth != null && (auth.uid == $userId || (root.child('users').child(auth.uid).child('role').val() == 'staff' && root.child('users').child(auth.uid).child('ownerId').val() == $userId) || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        },
+        "settings": {
+          "$settingId": {
+            ".read": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        }
+      }
+    },
+    "systemSettings": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('role').val() == 'super_admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true || root.child('users').child(auth.uid).child('isAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "api": {
+        ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        "apiKeys": {
+          "$keyId": {
+            ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+            ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+          }
+        }
+      },
+      "environment": {
+        ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "addons": {
+      ".read": "auth != null",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "$addonId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "blogPosts": {
+      ".read": true,
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "$postId": {
+        ".read": true,
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "content": {
+      ".read": true,
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "$contentId": {
+        ".read": true,
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "forms": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$formId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "landingPages": {
+      ".read": true,
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "$pageId": {
+        ".read": true,
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "surveys": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$surveyId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
+    "shopifyConnections": {
+      "$connectionId": {
+        ".read": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "shopifyProducts": {
+      "$productId": {
+        ".read": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "shopifyOrders": {
+      "$orderId": {
+        ".read": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "shopifyCustomers": {
+      "$customerId": {
+        ".read": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        ".write": "auth != null && (auth.uid == data.child('userId').val() || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    },
+    "messages": {
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "$messageId": {
+          ".read": "auth != null",
+          ".write": "auth != null && (!data.exists() || data.child('userId').val() == auth.uid)"
+        }
+      }
+    },
+    "notifications": {
+      "$userId": {
+        ".read": "auth != null && auth.uid == $userId",
+        ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+        "$notificationId": {
+          ".read": "auth != null && auth.uid == $userId",
+          ".write": "auth != null && (auth.uid == $userId || root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+        }
+      }
+    },
+    "presence": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $userId"
+      }
+    },
+    "collaboration": {
+      "$docId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        "users": {
+          "$userId": {
+            ".read": "auth != null",
+            ".write": "auth != null && auth.uid == $userId"
+          }
+        }
+      }
+    },
+    "analytics": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+    },
+    "logs": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+    },
+    "systemLogs": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+    },
+    "errorLogs": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+    },
+    "auditLogs": {
+      ".read": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+    },
+    "public": {
+      ".read": true,
+      ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)",
+      "announcements": {
+        ".read": true,
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() == 'admin' || root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      },
+      "features": {
+        ".read": true,
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('isSuperAdmin').val() == true)"
+      }
+    }
+  }
+}

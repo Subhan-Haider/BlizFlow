@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlizFlow Domain & OAuth Setup Guide</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8fafc;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .step {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            border-left: 4px solid #3b82f6;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #1e40af;
+            font-size: 18px;
+        }
+        .code {
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+            margin: 10px 0;
+        }
+        .highlight {
+            background: #dbeafe;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            color: #1e40af;
+        }
+        .warning {
+            background: #fef3c7;
+            border: 1px solid #f59e0b;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .success {
+            background: #d1fae5;
+            border: 1px solid #10b981;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .error {
+            background: #fee2e2;
+            border: 1px solid #ef4444;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .url {
+            background: #f3f4f6;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            word-break: break-all;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 BlizFlow Domain & OAuth Setup Guide</h1>
+        <p>This guide will help you complete the OAuth client setup and domain verification for your BlizFlow application.</p>
+
+        <div class="step">
+            <h3>📋 Step 1: Google OAuth Client Configuration</h3>
+            <p>Complete your Google OAuth client setup with these exact settings:</p>
+
+            <h4>Authorized JavaScript origins:</h4>
+            <div class="code">
+https://blizflow.online<br>
+https://www.blizflow.online<br>
+http://localhost:3000
+            </div>
+
+            <h4>Authorized redirect URIs:</h4>
+            <div class="code">
+https://blizflow.online/sign-in<br>
+https://www.blizflow.online/sign-in<br>
+http://localhost:3000/sign-in
+            </div>
+
+            <p><strong>Save your Client ID and Client Secret!</strong> You'll need these for Firebase.</p>
+        </div>
+
+        <div class="step">
+            <h3>🔥 Step 2: Firebase Authentication Setup</h3>
+            <p>Update your Firebase Console with the Google OAuth credentials:</p>
+            <ol>
+                <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console</a></li>
+                <li>Select your project (invoicing-system-1889d)</li>
+                <li>Go to Authentication → Sign-in method</li>
+                <li>Find "Google" and click the pencil icon</li>
+                <li>Enter your Client ID and Client Secret</li>
+                <li>Save changes</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>🌐 Step 3: Domain Verification Issues</h3>
+            <p>If you're getting "TemporaryRedirect" errors, check these:</p>
+
+            <h4>Common Issues:</h4>
+            <ul>
+                <li><strong>HTTP Redirects:</strong> Your domain might redirect HTTP to HTTPS</li>
+                <li><strong>WWW Redirect:</strong> www.blizflow.online might redirect to blizflow.online</li>
+                <li><strong>CDN/Proxy:</strong> Cloudflare or other proxies might interfere</li>
+            </ul>
+
+            <h4>Test your domain:</h4>
+            <div class="code">
+curl -I https://blizflow.online<br>
+curl -I https://www.blizflow.online
+            </div>
+
+            <p>Expected response: <code>HTTP/2 200</code> (not 301/302 redirects)</p>
+        </div>
+
+        <div class="step">
+            <h3>☁️ Step 4: Microsoft Identity Association</h3>
+            <p>The file has been created. Upload it to your hosting:</p>
+
+            <h4>File Location:</h4>
+            <div class="url">
+microsoft-identity-association.json
+            </div>
+
+            <h4>Upload to:</h4>
+            <div class="url">
+https://blizflow.online/.well-known/microsoft-identity-association.json
+            </div>
+
+            <p><strong>Content:</strong></p>
+            <div class="code">{
+  "associatedApplications": [
+    {
+      "applicationId": "b35fc88a-45fe-4518-9fe4-b055c715be69"
+    }
+  ]
+}</div>
+        </div>
+
+        <div class="step">
+            <h3>🔧 Step 5: Environment Variables</h3>
+            <p>Update your Vercel environment variables:</p>
+
+            <div class="code">
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=invoicing-system-1889d<br>
+FIREBASE_CLIENT_EMAIL=your-service-account-email<br>
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----..."<br>
+SMTP_HOST=smtp.gmail.com<br>
+SMTP_PORT=587<br>
+SMTP_USER=your-email@gmail.com<br>
+SMTP_PASS=your-app-password
+            </div>
+        </div>
+
+        <div class="warning">
+            <h4>⚠️ Important Notes:</h4>
+            <ul>
+                <li>Wait 5-10 minutes after making changes for them to take effect</li>
+                <li>Test Google sign-in on both production and localhost</li>
+                <li>Keep your OAuth client secret secure - never commit to Git</li>
+                <li>Domain verification may take up to 24 hours to propagate</li>
+            </ul>
+        </div>
+
+        <div class="step">
+            <h3>🧪 Step 6: Testing</h3>
+            <p>Test your setup:</p>
+            <ol>
+                <li>Deploy to Vercel</li>
+                <li>Test Google sign-in on your live site</li>
+                <li>Test on localhost:3000</li>
+                <li>Verify email verification works</li>
+                <li>Test password reset flow</li>
+            </ol>
+        </div>
+
+        <div class="success">
+            <h4>✅ Success Checklist:</h4>
+            <ul>
+                <li>OAuth client configured with correct domains</li>
+                <li>Firebase updated with client credentials</li>
+                <li>Microsoft identity file uploaded</li>
+                <li>Domain verification completed</li>
+                <li>All environment variables set</li>
+                <li>Authentication working on all platforms</li>
+            </ul>
+        </div>
+
+        <div class="error">
+            <h4>🚨 Troubleshooting:</h4>
+            <p>If you still have issues:</p>
+            <ul>
+                <li>Check browser console for specific errors</li>
+                <li>Verify all URLs are exactly correct (no extra spaces)</li>
+                <li>Clear browser cache and try incognito mode</li>
+                <li>Check Firebase Console for error messages</li>
+                <li>Contact support if domain verification fails for 24+ hours</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

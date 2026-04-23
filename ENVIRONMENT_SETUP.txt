@@ -1,0 +1,47 @@
+# 🚨 CRITICAL: Copy this content to your .env.local file
+# Location: H:\11\INV PRO\.env.local (create this file)
+
+# Firebase Configuration
+NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=invoicing-system-1889d.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://invoicing-system-1889d-default-rtdb.firebaseio.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=invoicing-system-1889d
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=invoicing-system-1889d.firebasestorage.app
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=395808219706
+NEXT_PUBLIC_FIREBASE_APP_ID=1:395808219706:web:babdc911a85ab9e308cb03
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=G-53NHX8R9VM
+
+# Firebase Admin SDK (Server-side only - REQUIRED for password reset, user management)
+# Get these from: Firebase Console → Project Settings → Service Accounts → Generate Private Key
+FIREBASE_PROJECT_ID=invoicing-system-1889d
+FIREBASE_CLIENT_EMAIL=firebase-adminsdk-1q2w3@invoicing-system-1889d.iam.gserviceaccount.com
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----END PRIVATE KEY-----\n"
+
+# OAuth Client Credentials (CRITICAL - Add these to fix "deleted_client" error)
+FIREBASE_CLIENT_ID=395808219706-4l0uvrq7sd89eoc8h2thg77chaaa12mr.apps.googleusercontent.com
+FIREBASE_CLIENT_SECRET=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
+
+# SMTP Configuration (for email sending)
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=setupg98@gmail.com
+SMTP_PASS=nhdgbprephbbfzjx
+
+
+# Application Configuration
+NEXT_PUBLIC_APP_URL=https://blizflow.online
+NODE_ENV=development
+
+# Optional: For development
+NEXT_PUBLIC_VERCEL_ENV=development
+
+# =================================================================
+# INSTRUCTIONS:
+# 1. Copy this entire content
+# 2. Create a new file named ".env.local" in your project root (H:\11\INV PRO\.env.local)
+# 3. Paste this content into the .env.local file
+# 4. Replace YOUR_PRIVATE_KEY_HERE with your actual Firebase service account private key
+# 5. Replace YOUR_GMAIL_APP_PASSWORD with your Gmail app password
+# 6. Save the file
+# 7. Restart your development server: npm run dev
+# =================================================================

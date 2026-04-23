@@ -1,0 +1,27 @@
+User-agent: *
+Allow: /
+
+# Disallow admin and private routes
+Disallow: /admin/
+Disallow: /api/
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /settings/
+Disallow: /checkout/
+Disallow: /billing/
+Disallow: /subscription/
+
+# Allow important pages
+Allow: /
+Allow: /features
+Allow: /pricing
+Allow: /about
+Allow: /blog
+Allow: /contact
+Allow: /download
+Allow: /guides
+Allow: /terms
+Allow: /privacy
+
+Sitemap: https://blizflow.online/sitemap.xml
+

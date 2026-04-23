@@ -1,0 +1,25 @@
+mutation CreateCustomer($firstName: String!, $lastName: String!, $createdAt: Timestamp!, $email: String, $address: String, $companyName: String, $phone: String) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  customer_insert(data: {firstName: $firstName, lastName: $lastName, createdAt: $createdAt, email: $email, address: $address, companyName: $companyName, phone: $phone})
+}
+
+query ListProducts @auth(level: PUBLIC, insecureReason: "This operation is safe to expose to the public") {
+  products {
+    id
+    name
+    price
+    description
+  }
+}
+
+mutation UpdateProductStock($id: UUID!, $stockQuantity: Int!) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  product_update(id: $id, data: {stockQuantity: $stockQuantity})
+}
+
+query ListOrdersForCustomer($customerId: UUID!) @auth(level: USER, insecureReason: "This operation is safe to expose to all logged in users.") {
+  orders(where: {customerId: {eq: $customerId}}) {
+    id
+    orderDate
+    totalAmount
+    status
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    "react/forbid-dom-props": "off",
+    "@next/next/no-css-tags": "off",
+    "react/no-unescaped-entities": "warn",
+    "@next/next/no-assign-module-variable": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["src/app/(app)/admin/ads/page.tsx"],
+      "rules": {
+        "react/forbid-dom-props": "off"
+      }
+    }
+  ]
+}
+

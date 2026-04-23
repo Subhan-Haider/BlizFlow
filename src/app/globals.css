@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Premium Light Mode - Crisp & Clean */
+    --background: 210 40% 98%;    /* slightly cool white */
+    --foreground: 222.2 84% 4.9%; /* deep slate */
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    /* Vibrant Indigo/Violet Primary */
+    --primary: 245 58% 51%;       /* Indigo-600 */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 245 58% 51%;         /* Match primary */
+
+    --radius: 0.75rem;           /* Softer corners */
+  }
+
+  .dark {
+    /* "Midnight" Dark Mode - Deep & Immersive */
+    --background: 222.2 47% 6%;   /* Slate-950/Midnight */
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 47% 10%;        /* Slightly lighter than bg */
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 47% 10%;
+    --popover-foreground: 210 40% 98%;
+
+    /* Neon Indigo Primary for Dark Mode */
+    --primary: 245 58% 65%;       /* Lighter Indigo for contrast */
+    --primary-foreground: 222.2 47% 11%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 245 58% 65%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    /* Smooth anti-aliasing */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Glassmorphism Utilities */
+@layer utilities {
+  .glass {
+    @apply bg-white/70 backdrop-blur-md border border-white/20 dark:bg-slate-900/70 dark:border-slate-800/50;
+  }
+  
+  .glass-card {
+    @apply bg-white/80 backdrop-blur-sm border border-gray-100 shadow-xl dark:bg-slate-900/50 dark:border-slate-800;
+  }
+
+  .text-glow {
+    text-shadow: 0 0 10px rgba(99, 102, 241, 0.5); /* Indigo glow */
+  }
+}
+
+/* Custom Scrollbar - Minimalist */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-gray-300 dark:bg-slate-700 rounded-full hover:bg-gray-400 dark:hover:bg-slate-600;
+}
+
+/* Basic Prose styling for Markdown rendering */
+.prose {
+  @apply text-foreground leading-relaxed;
+}
+.prose h1, .prose h2, .prose h3, .prose h4 {
+  @apply font-bold mt-4 mb-2 text-foreground;
+}
+.prose h1 { @apply text-2xl; }
+.prose h2 { @apply text-xl; }
+.prose h3 { @apply text-lg; }
+.prose p { @apply mb-3; }
+.prose ul { @apply list-disc pl-5 mb-3; }
+.prose ol { @apply list-decimal pl-5 mb-3; }
+.prose li { @apply mb-1; }
+.prose strong { @apply font-bold text-foreground; }
+.prose em { @apply italic; }
+.prose hr { @apply my-4 border-t border-border; }
+.prose code { @apply bg-muted px-1.5 py-0.5 rounded text-sm font-mono; }
+.prose pre { @apply bg-muted p-4 rounded-lg my-4 overflow-x-auto; }
+.prose blockquote { @apply border-l-4 border-primary/30 pl-4 italic my-4; }
+
+/* Animations */
+@keyframes fade-in-up {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease-out forwards;
+}
+
+@keyframes scan {
+  0% {
+    top: 0%;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+.animate-scan {
+  animation: scan 2s linear infinite;
+}
+
+/* Ensure full height application */
+html, body, #__next {
+  height: 100%;
+}

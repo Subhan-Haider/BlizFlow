@@ -1,0 +1,399 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useUser } from '@/firebase/auth/use-user';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { addDoc, collection, doc, deleteDoc, updateDoc, getDoc, runTransaction } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { 
+  ShoppingCart, 
+  Plus, 
+  Search, 
+  Trash2, 
+  Calendar, 
+  Box, 
+  ArrowRight,
+  ClipboardList,
+  CheckCircle2,
+  Clock,
+  XCircle,
+  TrendingUp,
+  DollarSign,
+  Loader2,
+  PackageCheck
+} from 'lucide-react';
+import { toast } from 'sonner';
+import roleService from '@/services/roleService';
+
+interface PurchaseOrder {
+  id: string;
+  productId: string;
+  productName: string;
+  supplierId: string;
+  supplierName: string;
+  quantity: number;
+  unitCost: number;
+  totalCost: number;
+  status: 'pending' | 'received' | 'cancelled';
+  date: string;
+  receivedAt?: string;
+  notes?: string;
+}
+
+export default function PurchasesTab() {
+  const { user } = useUser();
+  const [ownerId, setOwnerId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const getOwnerId = async () => {
+      if (!user) return;
+      const userRole = await roleService.getUserRole(user.uid);
+      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
+      setOwnerId(id);
+    };
+    getOwnerId();
+  }, [user]);
+
+  const { data: purchases, loading: purchasesLoading } = useCollection(
+    ownerId ? `users/${ownerId}/purchases` : null,
+    { limitCount: 50 }
+  );
+
+  const { data: products } = useCollection(
+    ownerId ? `users/${ownerId}/inventory` : null
+  );
+
+  const { data: suppliers } = useCollection(
+    ownerId ? `users/${ownerId}/suppliers` : null
+  );
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Form State
+  const [selectedProductId, setSelectedProductId] = useState('');
+  const [selectedSupplierId, setSelectedSupplierId] = useState('');
+  const [quantity, setQuantity] = useState('1');
+  const [unitCost, setUnitCost] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const handleCreatePurchase = async () => {
+    if (!ownerId || !selectedProductId || !selectedSupplierId || !quantity || !unitCost) {
+      toast.error('Please fill in all required fields');
+      return;
+    }
+
+    const product = products?.find(p => p.id === selectedProductId);
+    const supplier = suppliers?.find(s => s.id === selectedSupplierId);
+
+    if (!product || !supplier) {
+      toast.error('Product or Supplier not found');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const q = parseInt(quantity);
+      const cost = parseFloat(unitCost);
+
+      await addDoc(collection(db, `users/${ownerId}/purchases`), {
+        productId: selectedProductId,
+        productName: product.name,
+        supplierId: selectedSupplierId,
+        supplierName: supplier.name,
+        quantity: q,
+        unitCost: cost,
+        totalCost: q * cost,
+        status: 'pending',
+        date: new Date().toISOString(),
+        notes: notes || null,
+        createdBy: user?.uid
+      });
+
+      toast.success('Purchase order created');
+      setIsDialogOpen(false);
+      resetForm();
+    } catch (error) {
+      toast.error('Failed to create purchase');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleUpdateStatus = async (purchase: PurchaseOrder, newStatus: 'received' | 'cancelled') => {
+    if (!ownerId) return;
+
+    try {
+      if (newStatus === 'received') {
+        // Atomic transaction to update both purchase status and inventory quantity
+        await runTransaction(db, async (transaction) => {
+          const productRef = doc(db, `users/${ownerId}/inventory`, purchase.productId);
+          const productDoc = await transaction.get(productRef);
+          
+          if (!productDoc.exists()) {
+            throw new Error("Product no longer exists in inventory");
+          }
+
+          const currentQty = productDoc.data().quantity || 0;
+          const newQty = currentQty + purchase.quantity;
+
+          // Update product qty
+          transaction.update(productRef, { quantity: newQty });
+          
+          // Update purchase status
+          const purchaseRef = doc(db, `users/${ownerId}/purchases`, purchase.id);
+          transaction.update(purchaseRef, { 
+            status: 'received',
+            receivedAt: new Date().toISOString()
+          });
+        });
+        toast.success(`Inventory updated! +${purchase.quantity} added to ${purchase.productName}`);
+      } else {
+        await updateDoc(doc(db, `users/${ownerId}/purchases`, purchase.id), { 
+          status: newStatus 
+        });
+        toast.success('Purchase order cancelled');
+      }
+    } catch (error: any) {
+      toast.error('Action failed: ' + error.message);
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedProductId('');
+    setSelectedSupplierId('');
+    setQuantity('1');
+    setUnitCost('');
+    setNotes('');
+  };
+
+  const filteredPurchases = purchases?.filter(p => 
+    p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.supplierName.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'received': return <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200">Received</Badge>;
+      case 'cancelled': return <Badge variant="secondary" className="bg-gray-100 text-gray-700">Cancelled</Badge>;
+      default: return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-blue-200 animate-pulse">Pending</Badge>;
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h2 className="text-xl font-bold flex items-center gap-2">
+            <ShoppingCart className="h-5 w-5 text-indigo-600" />
+            Purchases & Procurement
+          </h2>
+          <p className="text-sm text-muted-foreground">Order products from suppliers and restock your inventory</p>
+        </div>
+
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">
+              <Plus className="h-4 w-4 mr-2" />
+              New Purchase
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>Create Purchase Order</DialogTitle>
+              <DialogDescription>Select product and supplier to record a new purchase.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Select Product *</Label>
+                <Select value={selectedProductId} onValueChange={setSelectedProductId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select product to buy" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {products?.map(p => (
+                      <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.quantity})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Select Supplier *</Label>
+                <Select value={selectedSupplierId} onValueChange={setSelectedSupplierId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select supplier" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {suppliers?.map(s => (
+                      <SelectItem key={s.id} value={s.id}>{s.name} ({s.category})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Quantity *</Label>
+                  <Input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Cost per Unit ($) *</Label>
+                  <Input type="number" step="0.01" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} placeholder="0.00" />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Notes</Label>
+                <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tracking number, reference, etc." />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleCreatePurchase} disabled={isSaving}>
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create Purchase'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="bg-indigo-50 border-indigo-100">
+          <CardHeader className="py-4">
+            <CardTitle className="text-sm font-medium text-indigo-800">Total Spent</CardTitle>
+          </CardHeader>
+          <CardContent>
+             <div className="text-2xl font-bold text-indigo-900">
+               ${purchases?.filter(p => p.status === 'received').reduce((acc, p) => acc + (p.totalCost || 0), 0).toFixed(2)}
+             </div>
+             <p className="text-xs text-indigo-600 mt-1">From all received purchases</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-blue-50 border-blue-100">
+          <CardHeader className="py-4">
+            <CardTitle className="text-sm font-medium text-blue-800">Pending Orders</CardTitle>
+          </CardHeader>
+          <CardContent>
+             <div className="text-2xl font-bold text-blue-900">
+               {purchases?.filter(p => p.status === 'pending').length || 0}
+             </div>
+             <p className="text-xs text-blue-600 mt-1">Awaiting delivery</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-green-50 border-green-100">
+          <CardHeader className="py-4">
+            <CardTitle className="text-sm font-medium text-green-800">Items Received</CardTitle>
+          </CardHeader>
+          <CardContent>
+             <div className="text-2xl font-bold text-green-900">
+               {purchases?.filter(p => p.status === 'received').reduce((acc, p) => acc + (p.quantity || 0), 0) || 0}
+             </div>
+             <p className="text-xs text-green-600 mt-1">Added to inventory</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <div className="relative w-full sm:max-w-md">
+            <Input 
+              placeholder="Search by product or supplier..." 
+              className="pl-10 sm:pl-10" 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground z-10" />
+          </div>
+        </CardHeader>
+        <CardContent className="p-0">
+          {purchasesLoading ? (
+            <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-indigo-500" /></div>
+          ) : filteredPurchases.length === 0 ? (
+            <div className="text-center py-20">
+              <ClipboardList className="h-16 w-16 text-gray-200 mx-auto mb-4" />
+              <h3 className="text-lg font-semibold">No purchase history</h3>
+              <p className="text-muted-foreground max-w-xs mx-auto">Create a new purchase order when you buy stock from suppliers.</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead>
+                  <tr className="bg-gray-50 dark:bg-gray-900/40 text-[11px] uppercase tracking-wider font-bold text-muted-foreground border-b border-gray-100 dark:border-gray-800">
+                    <th className="px-6 py-4">Item & Supplier</th>
+                    <th className="px-6 py-4">Order Details</th>
+                    <th className="px-6 py-4">Total Cost</th>
+                    <th className="px-6 py-4">Status</th>
+                    <th className="px-6 py-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50 dark:divide-gray-800/40">
+                  {filteredPurchases.map((purchase) => (
+                    <tr key={purchase.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-900/20 transition-colors">
+                      <td className="px-6 py-4">
+                        <div>
+                          <p className="font-bold text-sm text-indigo-900 dark:text-indigo-100">{purchase.productName}</p>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
+                            from {purchase.supplierName}
+                          </p>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col gap-0.5">
+                          <span className="text-sm font-medium">Qty: {purchase.quantity}</span>
+                          <span className="text-[10px] text-muted-foreground">Unit Cost: ${purchase.unitCost.toFixed(2)}</span>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 font-mono font-bold">
+                        ${purchase.totalCost.toFixed(2)}
+                      </td>
+                      <td className="px-6 py-4">
+                        {getStatusBadge(purchase.status)}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {purchase.status === 'pending' ? (
+                          <div className="flex justify-end gap-2 text-xs">
+                             <Button 
+                              size="sm" 
+                              className="h-8 bg-green-600 hover:bg-green-700 text-white gap-1.5"
+                              onClick={() => handleUpdateStatus(purchase, 'received')}
+                            >
+                              <PackageCheck className="h-3.5 w-3.5" />
+                              Mark Received
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="h-8 text-red-500 hover:text-red-600 hover:bg-red-50"
+                              onClick={() => handleUpdateStatus(purchase, 'cancelled')}
+                            >
+                              <XCircle className="h-3.5 w-3.5" />
+                              Cancel
+                            </Button>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground flex items-center justify-end gap-1">
+                            <Calendar className="h-3 w-3" />
+                            {new Date(purchase.status === 'received' ? purchase.receivedAt! : purchase.date).toLocaleDateString()}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

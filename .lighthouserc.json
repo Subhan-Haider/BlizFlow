@@ -1,0 +1,23 @@
+{
+    "ci": {
+        "collect": {
+            "startServerCommand": "npm run start",
+            "url": [
+                "http://localhost:3000/"
+            ],
+            "numberOfRuns": 1
+        },
+        "upload": {
+            "target": "temporary-public-storage"
+        },
+        "assert": {
+            "preset": "lighthouse:recommended",
+            "assertions": {
+                "offscreen-images": "off",
+                "uses-webp-images": "off",
+                "color-contrast": "warn",
+                "external-anchors-use-rel-noopener": "warn"
+            }
+        }
+    }
+}

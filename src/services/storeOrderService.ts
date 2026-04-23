@@ -1,0 +1,257 @@
+import { collection, addDoc, doc, getDoc, updateDoc, Timestamp, query, where, getDocs, increment, limit } from 'firebase/firestore';
+import { db } from '@/firebase';
+import { emailNotifications } from '@/lib/utils/emailNotifications';
+
+export interface CheckoutData {
+    ownerId: string;
+    pageId?: string;
+    email: string;
+    phone: string;
+    address: {
+        street: string;
+        city: string;
+        country: string;
+        zipCode: string;
+    };
+    companyName?: string;
+    receiverName: string;
+    paymentMethod: 'cash_on_delivery' | 'pay_now';
+    items: any[];
+    subtotal: number;
+    discount?: number;
+    total: number;
+    coupon?: any;
+    customerId?: string;
+}
+
+class StoreOrderService {
+    /**
+     * Submit a new store order
+     */
+    async submitOrder(data: CheckoutData) {
+        try {
+            // 1. Create the order
+            const orderData = {
+                orderNumber: `STORE-${Date.now()}-${Math.random().toString(36).substring(2, 7).toUpperCase()}`,
+                userId: data.ownerId, // For rule compatibility
+                ownerId: data.ownerId, // For alternative rules
+                customerEmail: data.email,
+                customerPhone: data.phone,
+                customerName: data.receiverName,
+                companyName: data.companyName || '',
+                shippingAddress: `${data.address.street}, ${data.address.city}, ${data.address.zipCode}, ${data.address.country}`,
+                items: data.items,
+                subtotal: data.subtotal,
+                discount: data.discount || 0,
+                total: data.total,
+                coupon: data.coupon || null,
+                status: 'pending',
+                paymentMethod: data.paymentMethod,
+                paymentStatus: data.paymentMethod === 'pay_now' ? 'paid' : 'pending',
+                createdAt: Timestamp.now(),
+                updatedAt: Timestamp.now(),
+                source: 'online_store',
+                customerId: data.customerId || null
+            };
+
+            const orderRef = await addDoc(collection(db, 'orders'), orderData);
+            const orderId = orderRef.id;
+
+            // 2. Automatically generate an invoice for the owner
+            const invoiceData = {
+                invoiceNumber: `INV-${Date.now()}`,
+                userId: data.ownerId, // The owner who "receives" the revenue
+                ownerId: data.ownerId, // Match legacy rules
+                clientName: data.receiverName,
+                clientEmail: data.email,
+                clientPhone: data.phone,
+                clientAddress: orderData.shippingAddress,
+                companyName: data.companyName || '',
+                items: data.items.map(item => ({
+                    description: item.productName,
+                    quantity: item.quantity,
+                    price: item.price,
+                    total: item.total
+                })),
+                subtotal: data.subtotal,
+                total: data.total,
+                status: data.paymentMethod === 'pay_now' ? 'paid' : 'unpaid',
+                dueDate: Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)), // 7 days from now
+                createdAt: Timestamp.now(),
+                updatedAt: Timestamp.now(),
+                orderId: orderId,
+                notes: `Auto-generated from store order ${orderData.orderNumber}`
+            };
+
+            const invoiceRef = await addDoc(collection(db, 'invoices'), invoiceData);
+            const invoiceId = invoiceRef.id;
+
+            // 2.5. Send in-app notification to owner about invoice creation
+            try {
+                const pushNotificationService = (await import('./pushNotificationService')).default;
+                await pushNotificationService.sendNotification({
+                    userId: data.ownerId,
+                    title: '📄 New Invoice Created',
+                    body: `Invoice ${invoiceData.invoiceNumber} for ${data.receiverName} - $${data.total.toFixed(2)}`,
+                    icon: '/icons/icon-192x192.png',
+                    url: `/invoices/${invoiceId}`,
+                    tag: 'new_invoice',
+                    type: 'invoice',
+                    requireInteraction: false,
+                });
+            } catch (notificationError) {
+                console.error('Failed to send invoice notification:', notificationError);
+                // Don't fail if notification fails
+            }
+
+            // 3. Update inventory for each item
+            for (const item of data.items) {
+                try {
+                    const productRef = doc(db, 'users', data.ownerId, 'inventory', item.productId);
+                    await updateDoc(productRef, {
+                        quantity: increment(-item.quantity)
+                    });
+                } catch (error) {
+                    console.error(`Failed to update inventory for product ${item.productId}:`, error);
+                    // Continue with other items
+                }
+            }
+
+            // 4. Send Email Notifications
+            try {
+                // Confirmation email to customer
+                await emailNotifications.orderCreated({
+                    to: data.email,
+                    orderNumber: orderData.orderNumber,
+                    amount: data.total.toLocaleString(),
+                    variables: {
+                        name: data.receiverName,
+                        trackingLink: `${window.location.origin}/store/${data.ownerId}/order/${orderId}`
+                    }
+                });
+
+                // Send invoice email to customer
+                await emailNotifications.invoiceCreated({
+                    to: data.email,
+                    invoiceNumber: invoiceData.invoiceNumber,
+                    amount: data.total.toLocaleString(),
+                    dueDate: invoiceData.dueDate.toDate().toLocaleDateString(),
+                    variables: {
+                        name: data.receiverName,
+                        invoiceId: invoiceId,
+                        userId: data.ownerId
+                    }
+                });
+
+                // Notify owner if they have an email set
+                const ownerDoc = await getDoc(doc(db, 'users', data.ownerId));
+                const ownerData = ownerDoc.data();
+                // Get page config to check notification settings
+                let notifyOwner = true;
+                if (data.pageId) {
+                    try {
+                        const pageDoc = await getDoc(doc(db, 'users', data.ownerId, 'productPages', data.pageId));
+                        if (pageDoc.exists()) {
+                            const pageConfig = pageDoc.data();
+                            if (pageConfig.notifyOnOrder === false) {
+                                notifyOwner = false;
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Failed to fetch page config for notification check', e);
+                    }
+                }
+
+                if (notifyOwner && ownerData?.email) {
+                    await emailNotifications.sendAutomatedEmail({
+                        to: ownerData.email,
+                        templateId: 'new_order_alert',
+                        variables: {
+                            orderNumber: orderData.orderNumber,
+                            customerName: data.receiverName,
+                            totalAmount: data.total.toLocaleString()
+                        }
+                    });
+                }
+            } catch (emailError) {
+                console.error('Failed to send order emails:', emailError);
+            }
+
+            // 5. Apply coupon if one was used
+            if (data.coupon && data.coupon.coupon?.id) {
+                try {
+                    const couponServiceModule = await import('./couponService');
+                    const couponService = couponServiceModule.default;
+                    await couponService.applyCoupon(data.ownerId, data.coupon.coupon.id);
+                } catch (couponError) {
+                    console.error('Failed to apply coupon:', couponError);
+                    // Don't fail the order for coupon application errors
+                }
+            }
+
+            // 6. Send in-app notification to owner about new order
+            try {
+                const pushNotificationService = (await import('./pushNotificationService')).default;
+                await pushNotificationService.sendNotification({
+                    userId: data.ownerId,
+                    title: '🛒 New Order Received',
+                    body: `New order ${orderData.orderNumber} from ${data.receiverName} for $${data.total.toFixed(2)}`,
+                    icon: '/icons/icon-192x192.png',
+                    url: `/business?tab=orders`,
+                    tag: 'new_order',
+                    type: 'order',
+                    requireInteraction: false,
+                });
+            } catch (notificationError) {
+                console.error('Failed to send in-app notification:', notificationError);
+                // Don't fail the order if notification fails
+            }
+
+            return { success: true, orderId, orderNumber: orderData.orderNumber };
+        } catch (error: any) {
+            console.error('Error submitting order:', error);
+            return { success: false, error: error.message || 'Failed to process order' };
+        }
+    }
+
+    /**
+     * Get order status and details (publicly accessible)
+     */
+    async getOrderTracking(orderId: string) {
+        try {
+            const orderDoc = await getDoc(doc(db, 'orders', orderId));
+            if (!orderDoc.exists()) return null;
+            return { id: orderDoc.id, ...orderDoc.data() };
+        } catch (error) {
+            console.error('Error getting order tracking:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Get invoice by order ID
+     */
+    async getInvoiceByOrderId(orderId: string) {
+        try {
+            const invoicesRef = collection(db, 'invoices');
+            const q = query(invoicesRef, where('orderId', '==', orderId), limit(1));
+            const snapshot = await getDocs(q);
+
+            if (snapshot.empty) {
+                return null;
+            }
+
+            const invoiceDoc = snapshot.docs[0];
+            return {
+                id: invoiceDoc.id,
+                ...invoiceDoc.data()
+            };
+        } catch (error) {
+            console.error('Error fetching invoice:', error);
+            return null;
+        }
+    }
+}
+
+const storeOrderService = new StoreOrderService();
+export default storeOrderService;

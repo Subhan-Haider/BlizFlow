@@ -1,0 +1,139 @@
+/* Header Component Styles */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  transition: all 0.3s;
+}
+
+.headerScrolled {
+  background-color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid rgba(229, 231, 235, 0.5);
+}
+
+.headerDefault {
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(4px);
+  border-bottom: 1px solid rgba(243, 244, 246, 1);
+}
+
+/* Dynamic styles via data attributes */
+.headerDynamic[data-bg-color] {
+  background-color: attr(data-bg-color);
+}
+
+.headerDynamic[data-text-color] {
+  color: attr(data-text-color);
+}
+
+.headerDynamic[data-height] {
+  height: attr(data-height);
+}
+
+.headerDynamic[data-padding] {
+  padding: attr(data-padding);
+}
+
+.headerDynamic[data-border-bottom] {
+  border-bottom: attr(data-border-bottom);
+}
+
+.headerDynamic[data-position] {
+  position: attr(data-position);
+}
+
+.headerDynamic[data-top] {
+  top: attr(data-top);
+}
+
+.headerDynamic[data-z-index] {
+  z-index: attr(data-z-index);
+}
+
+/* Fallback: Use CSS variables as they're more widely supported */
+.headerDynamic {
+  background-color: var(--header-bg-color, transparent);
+  color: var(--header-text-color, #000000);
+  height: var(--header-height, 64px);
+  padding: var(--header-padding, 0 24px);
+  border-bottom: var(--header-border-bottom, none);
+  position: var(--header-position, sticky);
+  top: var(--header-top, 0);
+  z-index: var(--header-z-index, 50);
+}
+
+/* Navigation styles */
+.nav {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+}
+
+.navLeft {
+  order: 0;
+}
+
+.navCenter {
+  order: 1;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.navRight {
+  order: 2;
+}
+
+.navBold {
+  font-weight: bold;
+}
+
+.navMinimal {
+  font-weight: 300;
+}
+
+.navDefault {
+  font-weight: 500;
+}
+
+/* Mobile menu */
+.mobileMenu {
+  display: block;
+  border-top: 1px solid rgba(229, 231, 235, 1);
+  background-color: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  animation: slideInFromTop 0.3s ease-out;
+}
+
+@media (min-width: 1024px) {
+  .mobileMenu {
+    display: none;
+  }
+}
+
+.mobileMenuDynamic {
+  background-color: var(--mobile-menu-bg-color, #ffffff);
+}
+
+.mobileMenuDynamic[data-bg-color] {
+  background-color: attr(data-bg-color);
+}
+
+@keyframes slideInFromTop {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

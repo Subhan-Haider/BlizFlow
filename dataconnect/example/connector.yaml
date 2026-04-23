@@ -1,0 +1,40 @@
+connectorId: example
+generate:
+  adminNodeSdk:
+    - outputDir: ..\..\src\dataconnect-admin-generated
+      package: "@dataconnect/admin-generated"
+      packageJsonDir: ..\..
+    - outputDir: ..\..\desktop-app\src\dataconnect-admin-generated
+      package: "@dataconnect/admin-generated"
+      packageJsonDir: ..\..\desktop-app
+  javascriptSdk:
+    - outputDir: ..\..\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..
+      react: true
+      angular: false
+    - outputDir: ..\..\ios-app\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..\ios-app
+      react: true
+      angular: false
+    - outputDir: ..\..\desktop-app\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..\desktop-app
+      react: true
+      angular: false
+    - outputDir: ..\..\android-app\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..\android-app
+      react: true
+      angular: false
+    - outputDir: ..\..\android-app\BizFlowApp\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..\android-app\BizFlowApp
+      react: false
+      angular: false
+    - outputDir: ..\..\android-app\ios-app\src\dataconnect-generated
+      package: "@dataconnect/generated"
+      packageJsonDir: ..\..\android-app\ios-app
+      react: true
+      angular: false

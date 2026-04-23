@@ -1,0 +1,7 @@
+# Ignore Next.js build files in Electron
+.next/
+out/
+dist/
+node_modules/
+*.log
+
