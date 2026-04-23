@@ -56,8 +56,16 @@ function ProductForm({
   shelfLocation, setShelfLocation,
   weight, setWeight,
   unit, setUnit,
+  taxPercentage, setTaxPercentage,
+  processingFee, setProcessingFee,
   isRewriting, onRewriteField
 }: any) {
+  const calculateTotalBuyCost = () => {
+    const cost = parseFloat(buyPrice || '0') || 0;
+    const tax = parseFloat(taxPercentage || '0') || 0;
+    const fee = parseFloat(processingFee || '0') || 0;
+    return cost + (cost * (tax / 100)) + fee;
+  };
   return (
     <div className="space-y-4 py-4">
       <div className="grid grid-cols-2 gap-4">
@@ -111,7 +119,7 @@ function ProductForm({
             step="0.01"
             value={buyPrice}
             onChange={(e) => setBuyPrice(e.target.value)}
-            placeholder="0.00 (What you paid)"
+            placeholder="0.00 (Base Cost)"
             className="border-blue-200 focus:ring-blue-500"
           />
         </div>
@@ -127,7 +135,46 @@ function ProductForm({
             className="border-green-200 focus:ring-green-500"
           />
         </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
+          <Label htmlFor="taxPercentage">Tax (%)</Label>
+          <Input
+            id="taxPercentage"
+            type="number"
+            step="0.1"
+            value={taxPercentage}
+            onChange={(e) => setTaxPercentage(e.target.value)}
+            placeholder="0"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="processingFee">Processing Fee ($)</Label>
+          <Input
+            id="processingFee"
+            type="number"
+            step="0.01"
+            value={processingFee}
+            onChange={(e) => setProcessingFee(e.target.value)}
+            placeholder="0.00"
+          />
+        </div>
+      </div>
+
+      {(parseFloat(taxPercentage) > 0 || parseFloat(processingFee) > 0) && (
+        <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800 text-sm">
+          <div className="flex justify-between items-center font-bold text-blue-900 dark:text-blue-100">
+            <span>Total Buy Cost (per unit):</span>
+            <span>${calculateTotalBuyCost().toFixed(2)}</span>
+          </div>
+          <p className="text-[10px] text-blue-600 dark:text-blue-400 mt-1">
+            Base: ${parseFloat(buyPrice || '0').toFixed(2)} + Tax: ${(parseFloat(buyPrice || '0') * (parseFloat(taxPercentage || '0') / 100)).toFixed(2)} + Fee: ${parseFloat(processingFee || '0').toFixed(2)}
+          </p>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-4">
           <Label htmlFor="quantity">Stock Quantity *</Label>
           <div className="flex gap-2">
             <Input
@@ -467,6 +514,8 @@ function InventoryContent() {
   const [shelfLocation, setShelfLocation] = useState('');
   const [weight, setWeight] = useState('');
   const [unit, setUnit] = useState('pcs');
+  const [taxPercentage, setTaxPercentage] = useState('0');
+  const [processingFee, setProcessingFee] = useState('0');
   
   // Edit State
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -605,6 +654,8 @@ function InventoryContent() {
         shelfLocation: shelfLocation || null,
         weight: weight || null,
         unit: unit || 'pcs',
+        taxPercentage: parseFloat(taxPercentage || '0'),
+        processingFee: parseFloat(processingFee || '0'),
         createdAt: new Date().toISOString(),
         createdBy: user.uid,
       });
@@ -651,6 +702,8 @@ function InventoryContent() {
         shelfLocation: shelfLocation || null,
         weight: weight || null,
         unit: unit || 'pcs',
+        taxPercentage: parseFloat(taxPercentage || '0'),
+        processingFee: parseFloat(processingFee || '0'),
         updatedAt: new Date().toISOString(),
       });
 
@@ -687,6 +740,8 @@ function InventoryContent() {
     setShelfLocation('');
     setWeight('');
     setUnit('pcs');
+    setTaxPercentage('0');
+    setProcessingFee('0');
     setEditingProduct(null);
   };
 
@@ -803,6 +858,8 @@ function InventoryContent() {
                 setDescription('');
                 setMinOrderQuantity('1');
                 setMaxOrderQuantity('');
+                setTaxPercentage('0');
+                setProcessingFee('0');
               }
             }}>
               <DialogTrigger asChild>
@@ -842,6 +899,8 @@ function InventoryContent() {
                     shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
                     weight={weight} setWeight={setWeight}
                     unit={unit} setUnit={setUnit}
+                    taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
+                    processingFee={processingFee} setProcessingFee={setProcessingFee}
                     isRewriting={isRewriting} onRewriteField={handleRewriteField}
                   />
                   <Button onClick={handleAddProduct} disabled={isSaving || uploadingImage} className="w-full mt-6">
@@ -886,6 +945,8 @@ function InventoryContent() {
                     shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
                     weight={weight} setWeight={setWeight}
                     unit={unit} setUnit={setUnit}
+                    taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
+                    processingFee={processingFee} setProcessingFee={setProcessingFee}
                     isRewriting={isRewriting} onRewriteField={handleRewriteField}
                   />
                   <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-indigo-600 hover:bg-indigo-700">
@@ -1109,6 +1170,8 @@ function InventoryContent() {
                               setShelfLocation(product.shelfLocation || '');
                               setWeight(product.weight || '');
                               setUnit(product.unit || 'pcs');
+                              setTaxPercentage((product.taxPercentage || 0).toString());
+                              setProcessingFee((product.processingFee || 0).toString());
                               setSellInPOS(product.sellInPOS !== false);
                               setFeatured(product.featured === true);
                               setMinOrderQuantity(product.minOrderQuantity?.toString() || '1');
