@@ -193,7 +193,7 @@ class HeaderFooterBuilderService {
   getDefaultHeaderConfig(createdBy: string): Omit<HeaderConfig, 'id' | 'createdAt' | 'updatedAt'> {
     return {
       logo: {
-        src: '/logo.png',
+        src: '/logo.svg',
         alt: 'BlizFlow',
         width: 120,
         height: 40,

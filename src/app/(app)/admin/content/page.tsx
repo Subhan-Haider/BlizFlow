@@ -181,7 +181,7 @@ export default function AdminContentPage() {
                 <Input
                   value={content.appLogo}
                   onChange={(e) => setContent(prev => ({ ...prev, appLogo: e.target.value }))}
-                  placeholder="https://example.com/logo.png"
+                  placeholder="https://example.com/logo.svg"
                 />
               </div>
               <div className="space-y-2">

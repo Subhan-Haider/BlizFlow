@@ -48,7 +48,7 @@ export function BrandLogo({
     const iconSize = sizes[size] ?? sizes.md;
 
     // Build logo URL with cache-busting version param (local paths only)
-    const rawUrl = settings.branding.logoUrl || '/logo.png';
+    const rawUrl = settings.branding.logoUrl || '/logo.svg';
     const logoUrl = rawUrl.startsWith('/') ? `${rawUrl}?v=${LOGO_VERSION}` : rawUrl;
 
     const LogoIcon = (

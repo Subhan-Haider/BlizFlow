@@ -442,7 +442,7 @@ export default function GlobalSettingsPage() {
                   <Input
                     value={branding.logoUrl}
                     onChange={(e) => setBranding({ ...branding, logoUrl: e.target.value })}
-                    placeholder="https://example.com/logo.png"
+                    placeholder="https://example.com/logo.svg"
                   />
                   <div className="relative">
                     <input

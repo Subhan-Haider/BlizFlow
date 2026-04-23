@@ -220,7 +220,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                     if (sName.toLowerCase().includes(searchQ)) {
                         newDynamicResults.push({
                             label: sName,
-                            href: `/inventory?supplier=${doc.id}`, // Usually part of inventory
+                            href: `/business?tab=suppliers&id=${doc.id}`,
                             icon: Building2,
                             category: 'Suppliers',
                             keywords: [data.email, data.phone].filter(Boolean)
@@ -278,7 +278,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                     onChange={e => { setQuery(e.target.value); setIsOpen(true); }}
                     onFocus={() => setIsOpen(true)}
                     onKeyDown={handleKeyDown}
-                    placeholder={placeholder}
+                    placeholder={isMobile ? "Search..." : "Search clients, invoices, expenses, inventory, suppliers..."}
                     className={`w-full pl-12 pr-10 py-2.5 bg-secondary/50 border border-transparent focus:bg-background focus:border-input rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-ring/20 placeholder:text-muted-foreground transition-all shadow-sm focus:shadow-md ${isMobile ? 'py-2 pl-10' : ''}`}
                 />
                 {isSearching && (
