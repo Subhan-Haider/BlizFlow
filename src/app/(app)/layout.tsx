@@ -939,13 +939,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           {/* Center: Search Bar */}
           <div className="flex-1 max-w-xl lg:max-w-2xl xl:max-w-3xl mx-auto hidden md:block">
-            <GlobalSearch placeholder="Search pages, clients, settings..." />
+            <GlobalSearch placeholder="Search anything (clients, invoices, inventory...)" user={user} ownerId={ownerId || undefined} />
           </div>
 
           {/* Mobile Search */}
           {!mobileMenuOpen && (
             <div className="flex-1 mx-2 md:hidden">
-              <GlobalSearch isMobile placeholder="Search..." />
+              <GlobalSearch isMobile placeholder="Search..." user={user} ownerId={ownerId || undefined} />
             </div>
           )}
 
@@ -1036,7 +1036,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     )}
 
                     {/* Switch Role Option */}
-                    {(userRole === 'staff' || userRole === 'customer') && hasOwnerAccount && ownerId && (
+                    {(userRole === 'staff' || userRole === 'customer') && hasOwnerAccount && ownerId && !isSuperAdmin && (
                       <>
                         <div className="border-t border-border my-1"></div>
                         <button

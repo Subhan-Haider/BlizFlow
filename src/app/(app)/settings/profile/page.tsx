@@ -114,7 +114,15 @@ export default function ProfilePage() {
         setName(userData.name || user.displayName || '');
         setEmail(userData.email || user.email || '');
         setPhone(userData.phone || '');
-        setAddress(userData.address || '');
+        
+        // Handle address if it's an object (common in some Firebase schemas)
+        const addr = userData.address;
+        if (addr && typeof addr === 'object') {
+          setAddress(Object.values(addr).filter(Boolean).join(', '));
+        } else {
+          setAddress(addr || '');
+        }
+
         setCompany(userData.company || '');
         setBio(userData.bio || '');
         setAvatar(userData.avatar || user.photoURL || '');
@@ -749,7 +757,7 @@ export default function ProfilePage() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="John Doe"
-                        className="pl-10 h-11 transition-all focus:ring-2 focus:ring-primary/20"
+                        className="pl-12 h-11 transition-all focus:ring-2 focus:ring-primary/20"
                         required
                       />
                     </div>
@@ -764,7 +772,7 @@ export default function ProfilePage() {
                         type="email"
                         value={email}
                         disabled
-                        className="pl-10 h-11 bg-muted/50 cursor-not-allowed opacity-70"
+                        className="pl-12 h-11 bg-muted/50 cursor-not-allowed opacity-70"
                       />
                     </div>
                     {user?.emailVerified && (
@@ -796,7 +804,7 @@ export default function ProfilePage() {
                           if (phoneVerified) setPhoneVerified(false);
                         }}
                         placeholder="+1 234 567 8900"
-                        className={`pl-10 h-11 transition-all ${phoneVerified ? 'border-green-200 bg-green-50/10' : ''}`}
+                        className={`pl-12 h-11 transition-all ${phoneVerified ? 'border-green-200 bg-green-50/10' : ''}`}
                       />
                       {!phoneVerified && phone && (
                         <Button
@@ -829,7 +837,7 @@ export default function ProfilePage() {
                         value={company}
                         onChange={(e) => setCompany(e.target.value)}
                         placeholder="Acme Inc."
-                        className="pl-10 h-11"
+                        className="pl-12 h-11"
                       />
                     </div>
                   </div>
@@ -844,7 +852,7 @@ export default function ProfilePage() {
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="123 Main St, City, Country"
-                      className="pl-10 min-h-[100px] transition-all focus:ring-2 focus:ring-primary/20"
+                      className="pl-12 min-h-[100px] transition-all focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 </div>

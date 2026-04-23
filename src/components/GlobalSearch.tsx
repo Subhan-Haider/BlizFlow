@@ -9,6 +9,10 @@ import {
     ShoppingCart, FolderKanban, StickyNote, Folder, Mail, Handshake,
     GraduationCap, MapPin, Briefcase, Building2, Receipt, ArrowRight,
 } from 'lucide-react';
+import { db } from '@/firebase';
+import { collection, getDocs, query as firestoreQuery, limit } from 'firebase/firestore';
+import { useUser } from '@/firebase/auth/use-user';
+import roleService from '@/services/roleService';
 
 // ---- Search index ----
 const SEARCH_INDEX = [
@@ -43,7 +47,7 @@ const SEARCH_INDEX = [
     { label: 'Admin Panel', href: '/admin', icon: Settings, category: 'Admin', keywords: ['admin', 'manage', 'system', 'panel'] },
 ];
 
-const CATEGORY_ORDER = ['Pages', 'Settings', 'Help', 'Admin'];
+const CATEGORY_ORDER = ['Pages', 'Clients', 'Invoices', 'Products', 'Expenses', 'Suppliers', 'Settings', 'Help', 'Admin'];
 
 interface SearchResult {
     label: string;
@@ -57,24 +61,31 @@ interface GlobalSearchProps {
     className?: string;
     placeholder?: string;
     isMobile?: boolean;
+    user?: any;
+    ownerId?: string;
 }
 
-export function GlobalSearch({ className = '', placeholder = 'Search pages, settings, help...', isMobile = false }: GlobalSearchProps) {
+export function GlobalSearch({ className = '', placeholder = 'Search anything (clients, invoices, inventory...)', isMobile = false, user, ownerId }: GlobalSearchProps) {
     const router = useRouter();
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(0);
+    const [dynamicResults, setDynamicResults] = useState<SearchResult[]>([]);
+    const [isSearching, setIsSearching] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
+    const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-    const results: SearchResult[] = query.trim().length < 1 ? [] : SEARCH_INDEX.filter(item => {
+    const staticResults: SearchResult[] = query.trim().length < 1 ? [] : SEARCH_INDEX.filter(item => {
         const q = query.toLowerCase();
         return (
             item.label.toLowerCase().includes(q) ||
             item.keywords.some(k => k.includes(q)) ||
             item.category.toLowerCase().includes(q)
         );
-    }).slice(0, 12);
+    });
+
+    const results = [...staticResults, ...dynamicResults].slice(0, 20);
 
     // Group results by category
     const grouped = CATEGORY_ORDER.reduce((acc, cat) => {
@@ -112,7 +123,120 @@ export function GlobalSearch({ className = '', placeholder = 'Search pages, sett
     };
 
     // Reset active index when results change
-    useEffect(() => { setActiveIndex(0); }, [query]);
+    useEffect(() => { setActiveIndex(0); }, [query, dynamicResults]);
+
+    // Dynamic search logic
+    useEffect(() => {
+        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+
+        if (query.trim().length < 2 || !user) {
+            setDynamicResults([]);
+            return;
+        }
+
+        searchTimeoutRef.current = setTimeout(async () => {
+            setIsSearching(true);
+            try {
+                const effectiveOwnerId = ownerId || (user ? await roleService.getOwnerId(user.uid) || user.uid : null);
+                if (!effectiveOwnerId) return;
+                
+                const searchQ = query.toLowerCase().trim();
+                const newDynamicResults: SearchResult[] = [];
+
+                // 1. Search Clients
+                const clientsRef = collection(db, 'users', effectiveOwnerId, 'clients');
+                const clientsSnap = await getDocs(firestoreQuery(clientsRef, limit(20)));
+                clientsSnap.docs.forEach(doc => {
+                    const data = doc.data();
+                    const name = data.name || data.clientName || '';
+                    if (name.toLowerCase().includes(searchQ) || (data.email && data.email.toLowerCase().includes(searchQ))) {
+                        newDynamicResults.push({
+                            label: name,
+                            href: `/clients?id=${doc.id}`,
+                            icon: Users,
+                            category: 'Clients',
+                            keywords: [data.email, data.phone, data.company].filter(Boolean)
+                        });
+                    }
+                });
+
+                // 2. Search Invoices
+                const invoicesRef = collection(db, 'users', effectiveOwnerId, 'invoices');
+                const invoicesSnap = await getDocs(firestoreQuery(invoicesRef, limit(20)));
+                invoicesSnap.docs.forEach(doc => {
+                    const data = doc.data();
+                    const invNum = data.invoiceNumber || '';
+                    const clientName = data.clientName || '';
+                    if (invNum.toLowerCase().includes(searchQ) || clientName.toLowerCase().includes(searchQ)) {
+                        newDynamicResults.push({
+                            label: `Invoice ${invNum} - ${clientName}`,
+                            href: `/invoices?id=${doc.id}`,
+                            icon: FileText,
+                            category: 'Invoices',
+                            keywords: [data.status, data.total].filter(Boolean).map(String)
+                        });
+                    }
+                });
+
+                // 3. Search Inventory/Products
+                const inventoryRef = collection(db, 'users', effectiveOwnerId, 'inventory');
+                const inventorySnap = await getDocs(firestoreQuery(inventoryRef, limit(20)));
+                inventorySnap.docs.forEach(doc => {
+                    const data = doc.data();
+                    const prodName = data.name || '';
+                    if (prodName.toLowerCase().includes(searchQ) || (data.sku && data.sku.toLowerCase().includes(searchQ))) {
+                        newDynamicResults.push({
+                            label: prodName,
+                            href: `/inventory?id=${doc.id}`,
+                            icon: Package,
+                            category: 'Products',
+                            keywords: [data.sku, data.category].filter(Boolean)
+                        });
+                    }
+                });
+
+                // 4. Search Expenses
+                const expensesRef = collection(db, 'users', effectiveOwnerId, 'expenses');
+                const expensesSnap = await getDocs(firestoreQuery(expensesRef, limit(20)));
+                expensesSnap.docs.forEach(doc => {
+                    const data = doc.data();
+                    const desc = data.description || '';
+                    if (desc.toLowerCase().includes(searchQ) || (data.category && data.category.toLowerCase().includes(searchQ))) {
+                        newDynamicResults.push({
+                            label: desc,
+                            href: `/expenses?id=${doc.id}`,
+                            icon: DollarSign,
+                            category: 'Expenses',
+                            keywords: [data.category, data.amount].filter(Boolean).map(String)
+                        });
+                    }
+                });
+
+                // 5. Search Suppliers
+                const suppliersRef = collection(db, 'users', effectiveOwnerId, 'suppliers');
+                const suppliersSnap = await getDocs(firestoreQuery(suppliersRef, limit(20)));
+                suppliersSnap.docs.forEach(doc => {
+                    const data = doc.data();
+                    const sName = data.name || data.supplierName || '';
+                    if (sName.toLowerCase().includes(searchQ)) {
+                        newDynamicResults.push({
+                            label: sName,
+                            href: `/inventory?supplier=${doc.id}`, // Usually part of inventory
+                            icon: Building2,
+                            category: 'Suppliers',
+                            keywords: [data.email, data.phone].filter(Boolean)
+                        });
+                    }
+                });
+
+                setDynamicResults(newDynamicResults);
+            } catch (err) {
+                console.error('Dynamic search error:', err);
+            } finally {
+                setIsSearching(false);
+            }
+        }, 400);
+    }, [query, user]);
 
     // Close on outside click
     useEffect(() => {
@@ -158,7 +282,12 @@ export function GlobalSearch({ className = '', placeholder = 'Search pages, sett
                     placeholder={placeholder}
                     className={`w-full pl-12 pr-10 py-2.5 bg-secondary/50 border border-transparent focus:bg-background focus:border-input rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-ring/20 placeholder:text-muted-foreground transition-all shadow-sm focus:shadow-md ${isMobile ? 'py-2 pl-10' : ''}`}
                 />
-                {query && (
+                {isSearching && (
+                    <div className="absolute right-10 top-1/2 -translate-y-1/2">
+                        <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                    </div>
+                )}
+                {query && !isSearching && (
                     <button
                         onClick={() => { setQuery(''); setIsOpen(false); inputRef.current?.focus(); }}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
