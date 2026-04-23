@@ -95,7 +95,7 @@ export function Header() {
           <div className="flex items-center gap-6 md:gap-8 flex-1">
             {/* Logo */}
             <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 focus:outline-none" onClick={() => setMobileMenuOpen(false)}>
-              <BrandLogo size="xl" />
+              <BrandLogo size="md" />
             </Link>
 
             {/* Navigation */}
