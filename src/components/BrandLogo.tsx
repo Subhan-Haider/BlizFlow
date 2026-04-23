@@ -2,24 +2,23 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
 import globalSettingsService, { GlobalSettings } from '@/services/globalSettingsService';
 
 interface BrandLogoProps {
     size?: 'sm' | 'md' | 'lg' | 'xl';
     className?: string;
-    /** If true, wraps the entire logo in a single link */
     link?: boolean;
     href?: string;
-    /** Not used currently but kept for API compatibility */
     showText?: boolean;
     animate?: boolean;
     clickableLogo?: boolean;
     clickableText?: boolean;
-    /** 'dark' = white logo for dark backgrounds, 'light' = dark logo for light backgrounds, 'auto' = system dark mode */
     theme?: 'light' | 'dark' | 'auto';
 }
+
+// Update this version string whenever you change the logo file to bust browser caches
+const LOGO_VERSION = '202604230001';
 
 export function BrandLogo({
     size = 'md',
@@ -48,30 +47,26 @@ export function BrandLogo({
 
     const iconSize = sizes[size] ?? sizes.md;
 
-    // CSS filter/blend classes based on theme
-    let iconClasses = 'w-full h-full object-contain';
-    let wrapperBlend = '';
-
-
+    // Build logo URL with cache-busting version param (local paths only)
+    const rawUrl = settings.branding.logoUrl || '/logo.png';
+    const logoUrl = rawUrl.startsWith('/') ? `${rawUrl}?v=${LOGO_VERSION}` : rawUrl;
 
     const LogoIcon = (
         <motion.div
-            className={`relative flex items-center justify-center overflow-hidden select-none shrink-0 ${wrapperBlend}`}
+            className={`relative flex items-center justify-center overflow-hidden select-none shrink-0`}
             style={{ height: iconSize, width: iconSize }}
             {...(animate ? { whileHover: { scale: 1.05 }, whileTap: { scale: 0.95 } } : {})}
         >
-            <Image
-                src={settings.branding.logoUrl || "/logo.png"}
-                alt={settings.branding.appName || "BlizFlow"}
-                width={iconSize}
-                height={iconSize}
-                className={iconClasses}
-                priority
+            {/* Standard img tag to bypass Next.js image optimizer cache */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+                src={logoUrl}
+                alt={settings.branding.appName || 'BlizFlow'}
+                style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
         </motion.div>
     );
 
-    // Clickable icon (granular or link mode)
     if (clickableLogo || link) {
         return (
             <Link
@@ -83,7 +78,6 @@ export function BrandLogo({
         );
     }
 
-    // Static (non-clickable)
     return (
         <div className={`inline-flex items-center pointer-events-none select-none ${className}`}>
             {LogoIcon}

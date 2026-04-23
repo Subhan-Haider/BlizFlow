@@ -71,13 +71,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon2.ico', sizes: '32x32', type: 'image/x-icon' },
-      { url: '/logo.png', sizes: '64x64', type: 'image/png' },
-      { url: '/logo.png', sizes: '128x128', type: 'image/png' },
+      { url: '/logo.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: '/logo.png?v=2', sizes: '64x64', type: 'image/png' },
+      { url: '/logo.png?v=2', sizes: '128x128', type: 'image/png' },
     ],
-    shortcut: '/logo.png',
+    shortcut: '/logo.png?v=2',
     apple: [
-      { url: '/logo.png', sizes: '128x128', type: 'image/png' },
+      { url: '/logo.png?v=2', sizes: '128x128', type: 'image/png' },
     ],
   },
   other: {
@@ -105,11 +105,11 @@ export default function RootLayout({
     <html lang="en">
       <head>
         {/* Favicon - bigger, high-res logo */}
-        <link rel="icon" href="/favicon2.ico" sizes="32x32" type="image/x-icon" />
-        <link rel="icon" href="/logo.png" sizes="64x64" type="image/png" />
-        <link rel="icon" href="/logo.png" sizes="128x128" type="image/png" />
-        <link rel="shortcut icon" href="/logo.png" type="image/png" />
-        <link rel="apple-touch-icon" sizes="128x128" href="/logo.png" />
+        <link rel="icon" href="/logo.png?v=2" sizes="32x32" type="image/png" />
+        <link rel="icon" href="/logo.png?v=2" sizes="64x64" type="image/png" />
+        <link rel="icon" href="/logo.png?v=2" sizes="128x128" type="image/png" />
+        <link rel="shortcut icon" href="/logo.png?v=2" type="image/png" />
+        <link rel="apple-touch-icon" sizes="128x128" href="/logo.png?v=2" />
         {/* Preconnect to external domains for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
