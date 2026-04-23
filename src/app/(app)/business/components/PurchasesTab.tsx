@@ -91,6 +91,7 @@ export default function PurchasesTab() {
   const [taxPercentage, setTaxPercentage] = useState('0');
   const [processingFee, setProcessingFee] = useState('0');
   const [notes, setNotes] = useState('');
+  const [totalPaidInput, setTotalPaidInput] = useState('');
 
   const handleSubmitPurchase = async () => {
     if (!ownerId || !selectedProductId || !selectedSupplierId || !quantity || !unitCost) {
@@ -155,6 +156,23 @@ export default function PurchasesTab() {
     }
   };
 
+  const handleTotalPaidChange = (value: string) => {
+    setTotalPaidInput(value);
+    const totalPaid = parseFloat(value);
+    const q = parseInt(quantity);
+    const taxRate = parseFloat(taxPercentage || '0');
+    const fee = parseFloat(processingFee || '0');
+
+    if (!isNaN(totalPaid) && q > 0) {
+      // Formula: Total = (Qty * UnitCost * (1 + Tax/100)) + Fee
+      // So: UnitCost = (Total - Fee) / (1 + Tax/100) / Qty
+      const baseTotal = totalPaid - fee;
+      const subtotal = baseTotal / (1 + (taxRate / 100));
+      const calculatedUnitCost = subtotal / q;
+      setUnitCost(calculatedUnitCost.toFixed(4));
+    }
+  };
+
   const handleUpdateStatus = async (purchase: PurchaseOrder, newStatus: 'received' | 'cancelled') => {
     if (!ownerId) return;
 
@@ -202,6 +220,7 @@ export default function PurchasesTab() {
     setTaxPercentage('0');
     setProcessingFee('0');
     setNotes('');
+    setTotalPaidInput('');
     setEditingPurchase(null);
   };
 
@@ -214,6 +233,7 @@ export default function PurchasesTab() {
     setTaxPercentage(purchase.taxPercentage.toString());
     setProcessingFee(purchase.processingFee.toString());
     setNotes(purchase.notes || '');
+    setTotalPaidInput(purchase.totalCost.toString());
     setIsDialogOpen(true);
   };
 
@@ -320,6 +340,31 @@ export default function PurchasesTab() {
               <div className="space-y-2">
                 <Label>Notes</Label>
                 <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tracking number, reference, etc." />
+              </div>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t border-dashed" />
+                </div>
+                <div className="relative flex justify-center text-[10px] uppercase">
+                  <span className="bg-white px-2 text-muted-foreground font-bold tracking-widest">OR USE REVERSE CALCULATOR</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label className="text-indigo-600 font-bold flex items-center gap-2">
+                  <DollarSign className="h-3 w-3" />
+                  Total Paid (Auto-calculate Unit Cost)
+                </Label>
+                <Input 
+                  type="number" 
+                  step="0.01" 
+                  value={totalPaidInput} 
+                  onChange={(e) => handleTotalPaidChange(e.target.value)} 
+                  placeholder="Enter final bill amount"
+                  className="border-indigo-200 focus:ring-indigo-500 bg-indigo-50/30"
+                />
+                <p className="text-[10px] text-muted-foreground italic">Enter the final amount from your invoice to automatically set the per-unit cost.</p>
               </div>
 
               <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 dark:bg-indigo-900/20 dark:border-indigo-900/30">
