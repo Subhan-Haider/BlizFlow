@@ -18,7 +18,7 @@ interface BrandLogoProps {
 }
 
 // Update this version string whenever you change the logo file to bust browser caches
-const LOGO_VERSION = '202604230001';
+const LOGO_VERSION = '202604230440';
 
 export function BrandLogo({
     size = 'md',
