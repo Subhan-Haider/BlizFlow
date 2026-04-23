@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { db } from '@/firebase';
 import { collection, getDocs, query as firestoreQuery, limit } from 'firebase/firestore';
-import { useUser } from '@/firebase/auth/use-user';
 import roleService from '@/services/roleService';
 
 // ---- Search index ----
