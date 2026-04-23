@@ -257,8 +257,9 @@ class ProductPageService {
     pageId: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
+      const { deleteDoc } = await import('firebase/firestore');
       const pageRef = doc(db, 'users', ownerId, 'productPages', pageId);
-      await setDoc(pageRef, { published: false, updatedAt: Timestamp.now() }, { merge: true });
+      await deleteDoc(pageRef);
       return { success: true };
     } catch (error: any) {
       console.error('Error deleting product page:', error);
