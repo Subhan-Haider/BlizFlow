@@ -27,7 +27,8 @@ import {
   TrendingUp,
   DollarSign,
   Loader2,
-  PackageCheck
+  PackageCheck,
+  Edit
 } from 'lucide-react';
 import { toast } from 'sonner';
 import roleService from '@/services/roleService';
@@ -78,6 +79,7 @@ export default function PurchasesTab() {
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingPurchase, setEditingPurchase] = useState<PurchaseOrder | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -90,12 +92,12 @@ export default function PurchasesTab() {
   const [processingFee, setProcessingFee] = useState('0');
   const [notes, setNotes] = useState('');
 
-  const handleCreatePurchase = async () => {
+  const handleSubmitPurchase = async () => {
     if (!ownerId || !selectedProductId || !selectedSupplierId || !quantity || !unitCost) {
       toast.error('Please fill in all required fields');
       return;
     }
-
+    
     const product = products?.find(p => p.id === selectedProductId);
     const supplier = suppliers?.find(s => s.id === selectedSupplierId);
 
@@ -115,7 +117,7 @@ export default function PurchasesTab() {
       const taxAmount = subtotal * (taxRate / 100);
       const totalCost = subtotal + taxAmount + fee;
 
-      await addDoc(collection(db, `users/${ownerId}/purchases`), {
+      const purchaseData = {
         productId: selectedProductId,
         productName: product.name,
         supplierId: selectedSupplierId,
@@ -126,18 +128,28 @@ export default function PurchasesTab() {
         taxAmount: taxAmount,
         processingFee: fee,
         totalCost: totalCost,
-        status: 'pending',
-        date: new Date().toISOString(),
-        createdAt: new Date().toISOString(),
         notes: notes || null,
-        createdBy: user?.uid
-      });
+        updatedAt: new Date().toISOString()
+      };
 
-      toast.success('Purchase order created');
+      if (editingPurchase) {
+        await updateDoc(doc(db, `users/${ownerId}/purchases`, editingPurchase.id), purchaseData);
+        toast.success('Purchase order updated');
+      } else {
+        await addDoc(collection(db, `users/${ownerId}/purchases`), {
+          ...purchaseData,
+          status: 'pending',
+          date: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+          createdBy: user?.uid
+        });
+        toast.success('Purchase order created');
+      }
+
       setIsDialogOpen(false);
       resetForm();
     } catch (error) {
-      toast.error('Failed to create purchase');
+      toast.error(editingPurchase ? 'Failed to update purchase' : 'Failed to create purchase');
     } finally {
       setIsSaving(false);
     }
@@ -183,10 +195,26 @@ export default function PurchasesTab() {
   };
 
   const resetForm = () => {
+    setSelectedProductId('');
+    setSelectedSupplierId('');
+    setQuantity('1');
     setUnitCost('');
     setTaxPercentage('0');
     setProcessingFee('0');
     setNotes('');
+    setEditingPurchase(null);
+  };
+
+  const handleEditPurchase = (purchase: PurchaseOrder) => {
+    setEditingPurchase(purchase);
+    setSelectedProductId(purchase.productId);
+    setSelectedSupplierId(purchase.supplierId);
+    setQuantity(purchase.quantity.toString());
+    setUnitCost(purchase.unitCost.toString());
+    setTaxPercentage(purchase.taxPercentage.toString());
+    setProcessingFee(purchase.processingFee.toString());
+    setNotes(purchase.notes || '');
+    setIsDialogOpen(true);
   };
 
   const calculateTotalPreview = () => {
@@ -233,8 +261,10 @@ export default function PurchasesTab() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Create Purchase Order</DialogTitle>
-              <DialogDescription>Select product and supplier to record a new purchase.</DialogDescription>
+              <DialogTitle>{editingPurchase ? 'Edit Purchase Order' : 'Create Purchase Order'}</DialogTitle>
+              <DialogDescription>
+                {editingPurchase ? 'Update the details of this purchase order.' : 'Select product and supplier to record a new purchase.'}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
@@ -312,9 +342,9 @@ export default function PurchasesTab() {
               </div>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleCreatePurchase} disabled={isSaving}>
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Create Purchase'}
+              <Button variant="outline" onClick={() => { setIsDialogOpen(false); resetForm(); }}>Cancel</Button>
+              <Button onClick={handleSubmitPurchase} disabled={isSaving}>
+                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPurchase ? 'Update Purchase' : 'Create Purchase')}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -432,6 +462,15 @@ export default function PurchasesTab() {
                             >
                               <PackageCheck className="h-3.5 w-3.5" />
                               Mark Received
+                            </Button>
+                            <Button 
+                              size="sm" 
+                              variant="outline" 
+                              className="h-8 gap-1.5"
+                              onClick={() => handleEditPurchase(purchase)}
+                            >
+                              <Edit className="h-3.5 w-3.5" />
+                              Edit
                             </Button>
                             <Button 
                               size="sm" 
