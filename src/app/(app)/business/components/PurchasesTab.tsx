@@ -40,6 +40,9 @@ interface PurchaseOrder {
   supplierName: string;
   quantity: number;
   unitCost: number;
+  taxPercentage: number;
+  taxAmount: number;
+  processingFee: number;
   totalCost: number;
   status: 'pending' | 'received' | 'cancelled';
   date: string;
@@ -83,6 +86,8 @@ export default function PurchasesTab() {
   const [selectedSupplierId, setSelectedSupplierId] = useState('');
   const [quantity, setQuantity] = useState('1');
   const [unitCost, setUnitCost] = useState('');
+  const [taxPercentage, setTaxPercentage] = useState('0');
+  const [processingFee, setProcessingFee] = useState('0');
   const [notes, setNotes] = useState('');
 
   const handleCreatePurchase = async () => {
@@ -103,6 +108,12 @@ export default function PurchasesTab() {
     try {
       const q = parseInt(quantity);
       const cost = parseFloat(unitCost);
+      const taxRate = parseFloat(taxPercentage || '0');
+      const fee = parseFloat(processingFee || '0');
+      
+      const subtotal = q * cost;
+      const taxAmount = subtotal * (taxRate / 100);
+      const totalCost = subtotal + taxAmount + fee;
 
       await addDoc(collection(db, `users/${ownerId}/purchases`), {
         productId: selectedProductId,
@@ -111,7 +122,10 @@ export default function PurchasesTab() {
         supplierName: supplier.name,
         quantity: q,
         unitCost: cost,
-        totalCost: q * cost,
+        taxPercentage: taxRate,
+        taxAmount: taxAmount,
+        processingFee: fee,
+        totalCost: totalCost,
         status: 'pending',
         date: new Date().toISOString(),
         createdAt: new Date().toISOString(),
@@ -169,11 +183,21 @@ export default function PurchasesTab() {
   };
 
   const resetForm = () => {
-    setSelectedProductId('');
-    setSelectedSupplierId('');
-    setQuantity('1');
     setUnitCost('');
+    setTaxPercentage('0');
+    setProcessingFee('0');
     setNotes('');
+  };
+
+  const calculateTotalPreview = () => {
+    const q = parseInt(quantity) || 0;
+    const cost = parseFloat(unitCost) || 0;
+    const taxRate = parseFloat(taxPercentage || '0') || 0;
+    const fee = parseFloat(processingFee || '0') || 0;
+    
+    const subtotal = q * cost;
+    const taxAmount = subtotal * (taxRate / 100);
+    return subtotal + taxAmount + fee;
   };
 
   const filteredPurchases = purchases?.filter(p => 
@@ -252,9 +276,39 @@ export default function PurchasesTab() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Tax (%)</Label>
+                  <Input type="number" step="0.1" value={taxPercentage} onChange={(e) => setTaxPercentage(e.target.value)} placeholder="0" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Processing Fee ($)</Label>
+                  <Input type="number" step="0.01" value={processingFee} onChange={(e) => setProcessingFee(e.target.value)} placeholder="0.00" />
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <Label>Notes</Label>
                 <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tracking number, reference, etc." />
+              </div>
+
+              <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 dark:bg-indigo-900/20 dark:border-indigo-900/30">
+                <div className="flex justify-between items-center text-sm mb-1">
+                  <span className="text-muted-foreground">Subtotal:</span>
+                  <span className="font-medium">${((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm mb-1">
+                  <span className="text-muted-foreground">Tax ({taxPercentage || '0'}%):</span>
+                  <span className="font-medium">${(((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)) * (parseFloat(taxPercentage || '0') / 100)).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center text-sm mb-2 border-b border-indigo-100 dark:border-indigo-900/30 pb-2">
+                  <span className="text-muted-foreground">Fees:</span>
+                  <span className="font-medium">${(parseFloat(processingFee || '0') || 0).toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center text-lg font-bold text-indigo-900 dark:text-indigo-100">
+                  <span>Total Amount:</span>
+                  <span>${calculateTotalPreview().toFixed(2)}</span>
+                </div>
               </div>
             </div>
             <DialogFooter>
@@ -353,8 +407,17 @@ export default function PurchasesTab() {
                           <span className="text-[10px] text-muted-foreground">Unit Cost: ${purchase.unitCost.toFixed(2)}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 font-mono font-bold">
-                        ${purchase.totalCost.toFixed(2)}
+                      <td className="px-6 py-4">
+                        <div className="flex flex-col">
+                          <span className="font-mono font-bold text-sm">${purchase.totalCost.toFixed(2)}</span>
+                          {(purchase.taxAmount > 0 || purchase.processingFee > 0) && (
+                            <span className="text-[9px] text-muted-foreground leading-tight">
+                              Sub: ${(purchase.quantity * purchase.unitCost).toFixed(2)} 
+                              {purchase.taxAmount > 0 && ` + Tax: $${purchase.taxAmount.toFixed(2)}`}
+                              {purchase.processingFee > 0 && ` + Fee: $${purchase.processingFee.toFixed(2)}`}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-6 py-4">
                         {getStatusBadge(purchase.status)}
