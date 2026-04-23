@@ -169,7 +169,7 @@ function SidebarContent({
       {/* Header */}
       <div className="p-4 flex items-center justify-center relative border-b border-border min-h-[72px]">
         {!isCollapsed && (
-          <BrandLogo size="lg" href={user ? "/dashboard" : "/"} animate={false} link={true} />
+          <BrandLogo size="xl" href={user ? "/dashboard" : "/"} animate={false} link={true} />
         )}
         {/* Show just Logo Icon when collapsed */}
         {isCollapsed && (

@@ -90,12 +90,12 @@ export function Header() {
       suppressHydrationWarning
     >
       <div className="container mx-auto px-3 sm:px-4 md:px-6 lg:px-8">
-        <div className="h-14 sm:h-16 md:h-20 flex items-center justify-between">
+        <div className="h-14 sm:h-16 md:h-24 flex items-center justify-between">
           {/* Left Side - Logo and Navigation */}
           <div className="flex items-center gap-6 md:gap-8 flex-1">
             {/* Logo */}
             <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 focus:outline-none" onClick={() => setMobileMenuOpen(false)}>
-              <BrandLogo size="md" />
+              <BrandLogo size="lg" />
             </Link>
 
             {/* Navigation */}

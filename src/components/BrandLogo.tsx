@@ -39,10 +39,10 @@ export function BrandLogo({
     }, []);
 
     const sizes = {
-        sm: 32,
-        md: 48,
-        lg: 64,
-        xl: 80,
+        sm: 36,
+        md: 56,
+        lg: 80,
+        xl: 110,
     };
 
     const iconSize = sizes[size] ?? sizes.md;
