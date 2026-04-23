@@ -71,11 +71,12 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/logo.svg?v=3', sizes: 'any', type: 'image/svg+xml' },
+      { url: '/logo.png?v=4', sizes: '32x32', type: 'image/png' },
+      { url: '/logo.svg?v=4', sizes: 'any', type: 'image/svg+xml' },
     ],
-    shortcut: '/logo.svg?v=3',
+    shortcut: '/logo.png?v=4',
     apple: [
-      { url: '/logo.svg?v=3', sizes: '128x128', type: 'image/svg+xml' },
+      { url: '/logo.png?v=4', sizes: '180x180', type: 'image/png' },
     ],
   },
   other: {
@@ -103,9 +104,9 @@ export default function RootLayout({
     <html lang="en">
       <head>
         {/* Favicon - bigger, high-res logo */}
-        <link rel="icon" href="/logo.svg?v=3" type="image/svg+xml" />
-        <link rel="shortcut icon" href="/logo.svg?v=3" type="image/svg+xml" />
-        <link rel="apple-touch-icon" href="/logo.svg?v=3" />
+        <link rel="icon" href="/logo.png?v=4" type="image/png" sizes="32x32" />
+        <link rel="shortcut icon" href="/logo.png?v=4" type="image/png" />
+        <link rel="apple-touch-icon" href="/logo.png?v=4" sizes="180x180" />
         {/* Preconnect to external domains for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
