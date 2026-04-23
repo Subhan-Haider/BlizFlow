@@ -43,6 +43,7 @@ export default function ProfilePage() {
   const [company, setCompany] = useState('');
   const [bio, setBio] = useState('');
   const [avatar, setAvatar] = useState('');
+  const [avatarUrlInput, setAvatarUrlInput] = useState('');
   const [phoneVerified, setPhoneVerified] = useState(false);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [isVerifyingPhone, setIsVerifyingPhone] = useState(false);
@@ -126,6 +127,7 @@ export default function ProfilePage() {
         setCompany(userData.company || '');
         setBio(userData.bio || '');
         setAvatar(userData.avatar || user.photoURL || '');
+        setAvatarUrlInput(userData.avatar || user.photoURL || '');
         setPhoneVerified(userData.phoneVerified || false);
         setTwoFactorEnabled(userData.twoFactorEnabled || false);
 
@@ -134,6 +136,7 @@ export default function ProfilePage() {
         setName(user.displayName || '');
         setEmail(user.email || '');
         setAvatar(user.photoURL || '');
+        setAvatarUrlInput(user.photoURL || '');
       }
     } catch (error: any) {
       // Handle permission errors gracefully - suppress console errors for expected cases
@@ -496,6 +499,53 @@ export default function ProfilePage() {
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+    }
+  };
+
+  const handleAvatarUrlApply = async (url: string) => {
+    const trimmedUrl = url.trim();
+    if (!trimmedUrl) return;
+    if (!user) {
+      toast.error('Please sign in to update your profile picture');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      setAvatar(trimmedUrl);
+
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { photoURL: trimmedUrl });
+      }
+
+      try {
+        await updateDoc(doc(db, 'users', user.uid), {
+          avatar: trimmedUrl,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (firestoreError: any) {
+        if (firestoreError.code === 'not-found' || firestoreError.code === 5) {
+          const { setDoc } = await import('firebase/firestore');
+          await setDoc(doc(db, 'users', user.uid), {
+            name: name || user.displayName || '',
+            email: user.email || email || '',
+            avatar: trimmedUrl,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+        } else if (firestoreError.code !== 'permission-denied' && firestoreError.code !== 'permissions-denied') {
+          throw firestoreError;
+        }
+      }
+
+      toast.success('Profile picture updated successfully!');
+    } catch (error: any) {
+      console.error('Error applying avatar URL:', error);
+      setAvatar(user.photoURL || '');
+      setAvatarUrlInput(user.photoURL || '');
+      toast.error(error.message || 'Failed to update profile picture');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -936,6 +986,38 @@ export default function ProfilePage() {
                   disabled={saving}
                   ref={fileInputRef}
                 />
+
+                {/* Avatar URL Input */}
+                <div className="w-full pt-3 border-t">
+                  <label className="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase block mb-2">
+                    Image URL
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="url"
+                      value={avatarUrlInput}
+                      onChange={(e) => setAvatarUrlInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAvatarUrlApply(avatarUrlInput);
+                        }
+                      }}
+                      placeholder="Paste URL & press Enter"
+                      disabled={saving}
+                      className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAvatarUrlApply(avatarUrlInput)}
+                      disabled={saving || !avatarUrlInput.trim()}
+                      className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-40 transition-colors"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground mt-1.5 opacity-60">Enter a URL and press Enter or click Apply</p>
+                </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[10px] w-full pt-4 border-t">
                   <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
