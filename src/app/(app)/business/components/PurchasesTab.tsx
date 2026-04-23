@@ -63,7 +63,7 @@ export default function PurchasesTab() {
 
   const { data: purchases, loading: purchasesLoading } = useCollection(
     ownerId ? `users/${ownerId}/purchases` : null,
-    { limitCount: 50 }
+    { limitCount: 50, orderByField: 'date' }
   );
 
   const { data: products } = useCollection(
@@ -114,6 +114,7 @@ export default function PurchasesTab() {
         totalCost: q * cost,
         status: 'pending',
         date: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         notes: notes || null,
         createdBy: user?.uid
       });

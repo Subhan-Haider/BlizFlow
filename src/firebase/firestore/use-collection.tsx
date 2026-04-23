@@ -13,10 +13,12 @@ export function useMemoFirebase<T>(factory: () => T, deps: React.DependencyList)
 interface UseCollectionOptions {
   limitCount?: number;
   enabled?: boolean;
+  orderByField?: string;
+  orderDirection?: 'asc' | 'desc';
 }
 
 export function useCollection(path: string | null, options: UseCollectionOptions = {}) {
-  const { limitCount, enabled = true } = options;
+  const { limitCount, enabled = true, orderByField = 'createdAt', orderDirection = 'desc' } = options;
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -40,13 +42,13 @@ export function useCollection(path: string | null, options: UseCollectionOptions
             
             // Create query with orderBy - if it fails at execution time, error handler will catch it
             try {
-              const baseQuery = query(collectionRef as Query, orderBy('createdAt', 'desc'));
+              const baseQuery = query(collectionRef as Query, orderBy(orderByField, orderDirection));
               return query(baseQuery, limit(effectiveLimit));
             } catch {
               // If orderBy fails, use simple query with limit
               return query(collectionRef as Query, limit(effectiveLimit));
             }
-          }, [collectionRef, limitCount]);
+          }, [collectionRef, limitCount, orderByField, orderDirection]);
 
   useEffect(() => {
     if (!firestoreQuery || !enabled) {
