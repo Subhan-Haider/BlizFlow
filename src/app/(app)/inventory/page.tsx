@@ -60,6 +60,8 @@ function ProductForm({
   processingFee, setProcessingFee,
   isRewriting, onRewriteField
 }: any) {
+  const [urlInput, setUrlInput] = useState('');
+  
   const calculateTotalBuyCost = () => {
     const cost = parseFloat(buyPrice || '0') || 0;
     const tax = parseFloat(taxPercentage || '0') || 0;
@@ -398,22 +400,43 @@ function ProductForm({
           </div>
         </div>
 
-        <Input
-          id="imageUrl"
-          type="url"
-          placeholder="Add image URL and press Enter"
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              const val = (e.target as HTMLInputElement).value;
-              if (val) {
-                setImageUrls([...imageUrls, val]);
-                (e.target as HTMLInputElement).value = '';
+        <div className="flex gap-2">
+          <Input
+            id="imageUrl"
+            type="url"
+            placeholder="Paste image URL here"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                if (urlInput.trim()) {
+                  setImageUrls([...imageUrls, urlInput.trim()]);
+                  setUrlInput('');
+                  toast.success('Image URL added!');
+                }
               }
-            }
-          }}
-          disabled={uploadingImage}
-        />
+            }}
+            disabled={uploadingImage}
+            className="flex-1"
+          />
+          <Button 
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => {
+              if (urlInput.trim()) {
+                setImageUrls([...imageUrls, urlInput.trim()]);
+                setUrlInput('');
+                toast.success('Image URL added!');
+              }
+            }}
+            disabled={uploadingImage || !urlInput.trim()}
+            className="shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between">
