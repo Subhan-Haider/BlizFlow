@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: process.env.NEXT_PUBLIC_APP_URL || 'https://www.blizflow.online',
+    url: process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online',
     title: 'BlizFlow - Professional Business Management System',
     description: 'Streamline your business operations with comprehensive invoice management, CRM, inventory tracking, and more.',
     siteName: 'BlizFlow',
