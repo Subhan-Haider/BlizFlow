@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Package, AlertTriangle, TrendingUp, Eye, EyeOff, Upload, X, Image as ImageIcon, Bot, Loader2, Zap, Edit, ExternalLink, MoreVertical, Star, DollarSign, Mail } from 'lucide-react';
+import { Plus, Trash2, Package, AlertTriangle, TrendingUp, Eye, EyeOff, Upload, X, Image as ImageIcon, Bot, Loader2, Zap, Edit, ExternalLink, MoreVertical, Star, DollarSign, Mail, Search, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import roleService from '@/services/roleService';
@@ -58,7 +58,8 @@ function ProductForm({
   unit, setUnit,
   taxPercentage, setTaxPercentage,
   processingFee, setProcessingFee,
-  isRewriting, onRewriteField
+  isRewriting, onRewriteField,
+  variants, setVariants
 }: any) {
   const [urlInput, setUrlInput] = useState('');
   
@@ -186,7 +187,9 @@ function ProductForm({
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
               placeholder="0"
-              className="flex-1"
+              className={`flex-1 ${variants?.length > 0 ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+              disabled={variants?.length > 0}
+              title={variants?.length > 0 ? "Quantity is calculated from models" : ""}
             />
             <Select value={unit || 'pcs'} onValueChange={setUnit}>
               <SelectTrigger className="w-[100px]">
@@ -487,6 +490,177 @@ function ProductForm({
           onCheckedChange={setFeatured}
         />
       </div>
+
+      <div className="space-y-4 pt-4 border-t border-gray-200 dark:border-gray-800">
+        <div className="flex items-center justify-between">
+          <div className="space-y-0.5">
+            <Label className="text-base font-bold">Product Models / Variations</Label>
+            <p className="text-xs text-muted-foreground">Add multiple models like different sizes or phone versions</p>
+          </div>
+          <Button 
+            type="button" 
+            variant="outline" 
+            size="sm"
+            onClick={() => setVariants([...variants, { 
+              id: Date.now().toString(), 
+              name: '', 
+              quantity: 0, 
+              sku: '', 
+              barcode: '', 
+              price: price || '0', 
+              buyPrice: buyPrice || '0' 
+            }])}
+            className="border-blue-200 hover:bg-blue-50 text-blue-600"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Model
+          </Button>
+        </div>
+        
+        {variants.length > 0 ? (
+          <div className="space-y-3">
+            {variants.map((variant: any, index: number) => (
+              <div key={variant.id} className="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-xl border border-gray-200 dark:border-gray-800 transition-all hover:border-blue-300 dark:hover:border-blue-700 shadow-sm">
+                <div className="grid grid-cols-12 gap-3 items-start">
+                  <div className="col-span-11 grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase font-bold text-gray-500">Model Name</Label>
+                      <Input 
+                        placeholder="e.g. iPhone 15 Pro Max" 
+                        value={variant.name}
+                        onChange={(e) => {
+                          const newVariants = [...variants];
+                          newVariants[index].name = e.target.value;
+                          setVariants(newVariants);
+                        }}
+                        className="h-9 text-sm border-gray-300 focus:border-blue-500"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase font-bold text-gray-500">SKU</Label>
+                      <Input 
+                        placeholder="Model SKU" 
+                        value={variant.sku}
+                        onChange={(e) => {
+                          const newVariants = [...variants];
+                          newVariants[index].sku = e.target.value;
+                          setVariants(newVariants);
+                        }}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase font-bold text-gray-500">Barcode</Label>
+                      <Input 
+                        placeholder="Model Barcode" 
+                        value={variant.barcode}
+                        onChange={(e) => {
+                          const newVariants = [...variants];
+                          newVariants[index].barcode = e.target.value;
+                          setVariants(newVariants);
+                        }}
+                        className="h-9 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <div className="col-span-1 flex justify-end">
+                    <Button 
+                      type="button" 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full"
+                      onClick={() => {
+                        const newVariants = variants.filter((_: any, i: number) => i !== index);
+                        setVariants(newVariants);
+                        const total = newVariants.reduce((sum: any, v: any) => sum + (v.quantity || 0), 0);
+                        setQuantity(total.toString());
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 pt-3 border-t border-gray-200 dark:border-gray-800">
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-gray-500">Stock Level</Label>
+                    <Input 
+                      type="number" 
+                      placeholder="0" 
+                      value={variant.quantity}
+                      onChange={(e) => {
+                        const newVariants = [...variants];
+                        newVariants[index].quantity = parseInt(e.target.value) || 0;
+                        setVariants(newVariants);
+                        const total = newVariants.reduce((sum, v) => sum + (v.quantity || 0), 0);
+                        setQuantity(total.toString());
+                      }}
+                      className="h-9 text-sm font-bold text-blue-600"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-gray-500">Buy Cost ($)</Label>
+                    <Input 
+                      type="number" 
+                      step="0.01"
+                      placeholder="0.00" 
+                      value={variant.buyPrice}
+                      onChange={(e) => {
+                        const newVariants = [...variants];
+                        newVariants[index].buyPrice = e.target.value;
+                        setVariants(newVariants);
+                      }}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-gray-500">Sell Price ($)</Label>
+                    <Input 
+                      type="number" 
+                      step="0.01"
+                      placeholder="0.00" 
+                      value={variant.price}
+                      onChange={(e) => {
+                        const newVariants = [...variants];
+                        newVariants[index].price = e.target.value;
+                        setVariants(newVariants);
+                      }}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800 text-[10px] text-blue-600 dark:text-blue-400 space-y-1">
+              <p className="font-bold flex items-center gap-1">
+                <Package className="h-3 w-3" />
+                Advanced Variation Control
+              </p>
+              <p className="italic">
+                Note: Individual models can have their own unique pricing, SKUs, and stock levels. Total stock is auto-calculated.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div 
+            className="flex flex-col items-center justify-center py-8 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 cursor-pointer hover:bg-gray-100 transition-colors"
+            onClick={() => setVariants([...variants, { 
+              id: Date.now().toString(), 
+              name: '', 
+              quantity: 0, 
+              sku: '', 
+              barcode: '', 
+              price: price || '0', 
+              buyPrice: buyPrice || '0' 
+            }])}
+          >
+            <Plus className="h-6 w-6 text-gray-400 mb-2" />
+            <p className="text-xs text-muted-foreground italic">
+              No models added. Click to add different variations.
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -540,6 +714,10 @@ function InventoryContent() {
   const [unit, setUnit] = useState('pcs');
   const [taxPercentage, setTaxPercentage] = useState('0');
   const [processingFee, setProcessingFee] = useState('0');
+  const [variants, setVariants] = useState<any[]>([]);
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
   
   // Edit State
   const [editingProduct, setEditingProduct] = useState<any>(null);
@@ -680,6 +858,7 @@ function InventoryContent() {
         unit: unit || 'pcs',
         taxPercentage: parseFloat(taxPercentage || '0'),
         processingFee: parseFloat(processingFee || '0'),
+        variants: variants || [],
         createdAt: new Date().toISOString(),
         createdBy: user.uid,
       });
@@ -728,6 +907,7 @@ function InventoryContent() {
         unit: unit || 'pcs',
         taxPercentage: parseFloat(taxPercentage || '0'),
         processingFee: parseFloat(processingFee || '0'),
+        variants: variants || [],
         updatedAt: new Date().toISOString(),
       });
 
@@ -766,6 +946,7 @@ function InventoryContent() {
     setUnit('pcs');
     setTaxPercentage('0');
     setProcessingFee('0');
+    setVariants([]);
     setEditingProduct(null);
   };
 
@@ -868,7 +1049,32 @@ function InventoryContent() {
               </h1>
               <p className="text-muted-foreground mt-2 text-sm sm:text-base">Manage and track your product inventory</p>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            
+            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+              <div className="relative flex-1 sm:min-w-[300px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Input
+                  placeholder="Search name, sku, or model..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9 bg-white/50 border-gray-200 focus:bg-white transition-all shadow-sm h-10"
+                />
+              </div>
+              
+              <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                <SelectTrigger className="w-[140px] h-10 bg-white/50 shadow-sm">
+                  <Filter className="h-3 w-3 mr-2" />
+                  <SelectValue placeholder="Category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="All">All Categories</SelectItem>
+                  {Array.from(categories).map((cat: string) => (
+                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Dialog open={isDialogOpen} onOpenChange={(open) => {
               setIsDialogOpen(open);
               if (!open) {
                 // Reset form when dialog closes
@@ -884,6 +1090,7 @@ function InventoryContent() {
                 setMaxOrderQuantity('');
                 setTaxPercentage('0');
                 setProcessingFee('0');
+                setVariants([]);
               }
             }}>
               <DialogTrigger asChild>
@@ -926,6 +1133,7 @@ function InventoryContent() {
                     taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
                     processingFee={processingFee} setProcessingFee={setProcessingFee}
                     isRewriting={isRewriting} onRewriteField={handleRewriteField}
+                    variants={variants} setVariants={setVariants}
                   />
                   <Button onClick={handleAddProduct} disabled={isSaving || uploadingImage} className="w-full mt-6">
                     {isSaving ? 'Adding...' : 'Add Product'}
@@ -972,6 +1180,7 @@ function InventoryContent() {
                     taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
                     processingFee={processingFee} setProcessingFee={setProcessingFee}
                     isRewriting={isRewriting} onRewriteField={handleRewriteField}
+                    variants={variants} setVariants={setVariants}
                   />
                   <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-indigo-600 hover:bg-indigo-700">
                     {isSaving ? 'Saving Changes...' : 'Update Product'}
@@ -1127,8 +1336,42 @@ function InventoryContent() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {products.map((product: any) => (
+          <div className="space-y-6">
+            {/* Search Results Count */}
+            {(searchQuery || selectedCategory !== 'All') && (
+              <div className="flex items-center justify-between px-1">
+                <p className="text-sm text-muted-foreground">
+                  Found <span className="font-bold text-blue-600">{
+                    products.filter((p: any) => {
+                      const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                          p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                          p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
+                      const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
+                      return matchesSearch && matchesCategory;
+                    }).length
+                  }</span> products
+                </p>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
+                  className="text-xs text-blue-600 h-8"
+                >
+                  Clear Filters
+                </Button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+              {products
+                .filter((p: any) => {
+                  const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                      p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                      p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
+                  const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
+                  return matchesSearch && matchesCategory;
+                })
+                .map((product: any) => (
               <Card
                 key={product.id}
                 className={`bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all duration-200 border-l-4 ${product.quantity < 10
@@ -1200,6 +1443,7 @@ function InventoryContent() {
                               setFeatured(product.featured === true);
                               setMinOrderQuantity(product.minOrderQuantity?.toString() || '1');
                               setMaxOrderQuantity(product.maxOrderQuantity?.toString() || '');
+                              setVariants(product.variants || []);
                               setIsEditDialogOpen(true);
                             }}
                             title="Edit Product"
@@ -1249,6 +1493,26 @@ function InventoryContent() {
                         {product.quantity || 0} <span className="text-[10px] opacity-70 font-normal">{product.unit || 'pcs'}</span>
                       </span>
                     </div>
+
+                    {product.variants && product.variants.length > 0 && (
+                      <div className="space-y-1 mt-2 p-2 bg-gray-50 dark:bg-gray-900/30 rounded border border-gray-100 dark:border-gray-800">
+                        <p className="text-[10px] uppercase font-bold text-gray-500 mb-1">Model Breakdown:</p>
+                        {product.variants.map((v: any) => (
+                          <div key={v.id} className="flex justify-between text-[11px] items-center">
+                            <div className="flex flex-col">
+                              <span className="text-muted-foreground truncate max-w-[120px]">{v.name}</span>
+                              {v.price && parseFloat(v.price) !== product.price && (
+                                <span className="text-[9px] text-green-600 font-bold">${parseFloat(v.price).toFixed(2)}</span>
+                              )}
+                            </div>
+                            <span className={`font-medium whitespace-nowrap ${v.quantity < 5 ? 'text-red-500 font-bold' : ''}`}>
+                              {v.quantity} {product.unit || 'pcs'}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     {product.purchaseSource && (
                       <div className="flex flex-col gap-1.5 pt-1 border-t border-dashed border-gray-100 dark:border-gray-800">
                         <div className="flex justify-between items-center">
