@@ -54,6 +54,27 @@ export interface ProductPageConfig {
   };
   discountCodes?: string[] | DiscountCode[]; // Array of coupon codes (legacy) or discount code objects
   enableDiscountCodes?: boolean; // Whether to show discount code input on this page
+  announcement?: {
+    text: string;
+    color: string;
+    enabled: boolean;
+  };
+  socialLinks?: {
+    facebook?: string;
+    instagram?: string;
+    twitter?: string;
+    tiktok?: string;
+    whatsapp?: string;
+  };
+  testimonials?: {
+    name: string;
+    role: string;
+    content: string;
+    rating: number;
+    imageUrl?: string;
+  }[];
+  faviconUrl?: string;
+  customFont?: string;
   createdAt?: any;
   updatedAt?: any;
 }

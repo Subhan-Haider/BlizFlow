@@ -1190,6 +1190,7 @@ function InventoryContent() {
             </Dialog>
           </div>
         </div>
+        </div>
 
         {/* AI Summary Section */}
         {products && products.length > 0 && (
@@ -1371,8 +1372,9 @@ function InventoryContent() {
                   const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
                   return matchesSearch && matchesCategory;
                 })
-                .map((product: any) => (
-              <Card
+                .map((product: any) => {
+                  return (
+                    <Card
                 key={product.id}
                 className={`bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all duration-200 border-l-4 ${product.quantity < 10
                   ? 'border-l-orange-500 dark:border-l-orange-400'
@@ -1577,10 +1579,12 @@ function InventoryContent() {
                     </Button>
                   </div>
                 </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+                      </Card>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
       </div>
     </div>
   );

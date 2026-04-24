@@ -9,16 +9,20 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { uploadImage } from '@/lib/utils/imageUpload';
-import { Plus, Edit, Trash2, Eye, Copy, Palette, Layout, Package } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Copy, Palette, Layout, Package, Zap, Loader2, Sparkles, Store, ExternalLink, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import productPageService, { ProductPageConfig } from '@/services/productPageService';
 import ProductPageAIAssistant from '@/components/business/ProductPageAIAssistant';
 import roleService from '@/services/roleService';
 import { useRouter } from 'next/navigation';
 import { FeatureLock } from '@/components/FeatureLock';
+import { callOpenRouter } from '@/lib/api/openrouter';
+import { addDoc, collection, doc, updateDoc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase';
 
 export default function ProductPagesTab() {
   return (
@@ -103,6 +107,23 @@ function ProductPagesTabContent() {
   const [newDiscountUsageLimit, setNewDiscountUsageLimit] = useState<number>(0);
   const [newDiscountDescription, setNewDiscountDescription] = useState<string>('');
   const [editingDiscountIndex, setEditingDiscountIndex] = useState<number | null>(null);
+  const [isMagicFilling, setIsMagicFilling] = useState(false);
+  const [isGeneratingStore, setIsGeneratingStore] = useState(false);
+
+  // New Fields
+  const [announcementText, setAnnouncementText] = useState('');
+  const [announcementColor, setAnnouncementColor] = useState('#3B82F6');
+  const [announcementEnabled, setAnnouncementEnabled] = useState(false);
+  const [socialLinks, setSocialLinks] = useState({
+    facebook: '',
+    instagram: '',
+    twitter: '',
+    tiktok: '',
+    whatsapp: ''
+  });
+  const [testimonials, setTestimonials] = useState<any[]>([]);
+  const [faviconUrl, setFaviconUrl] = useState('');
+  const [customFont, setCustomFont] = useState('Inter');
 
   useEffect(() => {
     const getOwnerId = async () => {
@@ -210,8 +231,17 @@ function ProductPagesTabContent() {
           showNameInHeader,
           banners,
           footerDescription,
-          discountCodes: discountCodes as any, // Cast to match service interface
-          enableDiscountCodes
+          discountCodes: discountCodes as any,
+          enableDiscountCodes,
+          announcement: {
+            text: announcementText,
+            color: announcementColor,
+            enabled: announcementEnabled
+          },
+          socialLinks,
+          testimonials,
+          faviconUrl,
+          customFont
         });
         toast.success('Product page updated');
       } else {
@@ -261,8 +291,17 @@ function ProductPagesTabContent() {
           showNameInHeader,
           banners,
           footerDescription,
-          discountCodes: discountCodes as any, // Cast to match service interface
-          enableDiscountCodes
+          discountCodes: discountCodes as any,
+          enableDiscountCodes,
+          announcement: {
+            text: announcementText,
+            color: announcementColor,
+            enabled: announcementEnabled
+          },
+          socialLinks,
+          testimonials,
+          faviconUrl,
+          customFont
         });
         toast.success('Product page created');
       }
@@ -334,6 +373,19 @@ function ProductPagesTabContent() {
       setDiscountCodes([]);
     }
     setEnableDiscountCodes(page.enableDiscountCodes || false);
+    setAnnouncementText(page.announcement?.text || '');
+    setAnnouncementColor(page.announcement?.color || '#3B82F6');
+    setAnnouncementEnabled(page.announcement?.enabled || false);
+    setSocialLinks({
+      facebook: page.socialLinks?.facebook || '',
+      instagram: page.socialLinks?.instagram || '',
+      twitter: page.socialLinks?.twitter || '',
+      tiktok: page.socialLinks?.tiktok || '',
+      whatsapp: page.socialLinks?.whatsapp || ''
+    });
+    setTestimonials(page.testimonials || []);
+    setFaviconUrl(page.faviconUrl || '');
+    setCustomFont(page.customFont || 'Inter');
     setIsDialogOpen(true);
   };
 
@@ -423,6 +475,13 @@ function ProductPagesTabContent() {
     setDiscountCodes([]);
     setEnableDiscountCodes(false);
     setNewDiscountCode('');
+    setAnnouncementText('');
+    setAnnouncementColor('#3B82F6');
+    setAnnouncementEnabled(false);
+    setSocialLinks({ facebook: '', instagram: '', twitter: '', tiktok: '', whatsapp: '' });
+    setTestimonials([]);
+    setFaviconUrl('');
+    setCustomFont('Inter');
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -526,6 +585,164 @@ function ProductPagesTabContent() {
     setBanners(newBanners);
   };
 
+  const handleMagicFill = async () => {
+    if (!name) {
+      toast.error('Please enter a Page Name first so AI knows what to write about!');
+      return;
+    }
+
+    setIsMagicFilling(true);
+    const toastId = toast.loading('AI is writing your entire page...');
+
+    try {
+      const prompt = `You are a professional e-commerce copywriter. Generate high-conversion content for a new online store called "${name}". 
+      Return the response STRICTLY as a JSON object with these keys:
+      - description: A short, catchy store description (2-3 sentences).
+      - footerDescription: A more detailed "About Us" for the footer (1 paragraph).
+      - aboutTitle: An eyebrow title for the about section (all caps, 2-4 words).
+      - aboutHeading: A powerful main heading for the about section.
+      - aboutFeature1Title: Short title for feature 1.
+      - aboutFeature1Desc: Description for feature 1.
+      - aboutFeature2Title: Short title for feature 2.
+      - aboutFeature2Desc: Description for feature 2.
+      - shippingPolicy: Detailed markdown shipping policy.
+      - returnsPolicy: Detailed markdown returns and exchanges policy.
+      - privacyPolicy: Detailed markdown privacy policy.
+      - termsPolicy: Detailed markdown terms of service.
+      - categoriesList: A comma-separated string of 4 relevant categories (e.g., "Trending, New Arrivals, Featured, Promotions").
+      - primaryColor: A hex color code that fits the brand name (e.g., "#3B82F6").
+
+      Make the content professional, trust-building, and tailored to the name "${name}". Do not include any text outside the JSON object.`;
+
+      const response = await callOpenRouter([
+        { role: 'system', content: 'You are a professional e-commerce expert. Always respond with valid JSON. No markdown formatting for the JSON itself.' },
+        { role: 'user', content: prompt }
+      ]);
+
+      // Clean response if it contains markdown code blocks
+      const cleanResponse = response?.replace(/```json/g, '').replace(/```/g, '').trim();
+      const content = JSON.parse(cleanResponse || '{}');
+
+      if (content.description) setDescription(content.description);
+      if (content.footerDescription) setFooterDescription(content.footerDescription);
+      if (content.aboutTitle) setAboutTitle(content.aboutTitle);
+      if (content.aboutHeading) setAboutHeading(content.aboutHeading);
+      if (content.aboutFeature1Title) setAboutFeature1Title(content.aboutFeature1Title);
+      if (content.aboutFeature1Desc) setAboutFeature1Desc(content.aboutFeature1Desc);
+      if (content.aboutFeature2Title) setAboutFeature2Title(content.aboutFeature2Title);
+      if (content.aboutFeature2Desc) setAboutFeature2Desc(content.aboutFeature2Desc);
+      if (content.shippingPolicy) setShippingPolicy(content.shippingPolicy);
+      if (content.returnsPolicy) setReturnsPolicy(content.returnsPolicy);
+      if (content.privacyPolicy) setPrivacyPolicy(content.privacyPolicy);
+      if (content.termsPolicy) setTermsPolicy(content.termsPolicy);
+      if (content.categoriesList) setCategoriesList(content.categoriesList);
+      if (content.primaryColor) setPrimaryColor(content.primaryColor);
+
+      toast.success('AI Magic Fill complete! All fields populated.', { id: toastId });
+    } catch (error) {
+      console.error('Magic Fill Error:', error);
+      toast.error('AI failed to fill all fields. Please try again or use the individual AI Assistants.', { id: toastId });
+    } finally {
+      setIsMagicFilling(false);
+    }
+  };
+
+  const handleGenerateFullStore = async () => {
+    if (!name) {
+      toast.error('Please enter a Store Name first!');
+      return;
+    }
+
+    if (!confirm('This will generate a full store configuration AND add 5 sample products to your inventory. Continue?')) {
+      return;
+    }
+
+    setIsGeneratingStore(true);
+    const toastId = toast.loading('AI is building your entire store and stock...');
+
+    try {
+      const prompt = `You are a professional e-commerce consultant. Generate a full store setup for "${name}". 
+      Return the response STRICTLY as a JSON object with these keys:
+      - pageConfig: An object containing:
+        - description: catchy store description.
+        - footerDescription: detailed about us.
+        - aboutTitle: eyebrow title.
+        - aboutHeading: main heading.
+        - aboutFeature1Title, aboutFeature1Desc, aboutFeature2Title, aboutFeature2Desc: features.
+        - shippingPolicy, returnsPolicy, privacyPolicy, termsPolicy: policies.
+        - categoriesList: comma separated string.
+        - primaryColor: hex code.
+      - products: An array of 5 sample products related to "${name}", each with:
+        - name: string
+        - description: string
+        - price: number
+        - buyPrice: number
+        - category: string (from your generated categoriesList)
+        - sku: string
+        - quantity: number (between 10 and 50)
+      - announcement: catchy announcement text.
+      - testimonials: An array of 3 professional-sounding testimonials (name, role, content, rating 1-5).
+
+      Make everything highly professional and cohesive.`;
+
+      const response = await callOpenRouter([
+        { role: 'system', content: 'You are an e-commerce automation AI. Respond only with valid JSON.' },
+        { role: 'user', content: prompt }
+      ]);
+
+      const cleanResponse = response?.replace(/```json/g, '').replace(/```/g, '').trim();
+      const data = JSON.parse(cleanResponse || '{}');
+
+      const config = data.pageConfig || {};
+      const generatedProducts = data.products || [];
+
+      // Update Page States
+      if (config.description) setDescription(config.description);
+      if (config.footerDescription) setFooterDescription(config.footerDescription);
+      if (config.aboutTitle) setAboutTitle(config.aboutTitle);
+      if (config.aboutHeading) setAboutHeading(config.aboutHeading);
+      if (config.aboutFeature1Title) setAboutFeature1Title(config.aboutFeature1Title);
+      if (config.aboutFeature1Desc) setAboutFeature1Desc(config.aboutFeature1Desc);
+      if (config.aboutFeature2Title) setAboutFeature2Title(config.aboutFeature2Title);
+      if (config.aboutFeature2Desc) setAboutFeature2Desc(config.aboutFeature2Desc);
+      if (config.shippingPolicy) setShippingPolicy(config.shippingPolicy);
+      if (config.returnsPolicy) setReturnsPolicy(config.returnsPolicy); 
+      if (config.privacyPolicy) setPrivacyPolicy(config.privacyPolicy);
+      if (config.termsPolicy) setTermsPolicy(config.termsPolicy);
+      if (config.categoriesList) setCategoriesList(config.categoriesList);
+      if (config.primaryColor) setPrimaryColor(config.primaryColor);
+      
+      if (data.announcement) {
+        setAnnouncementText(data.announcement);
+        setAnnouncementEnabled(true);
+      }
+      
+      if (data.testimonials) setTestimonials(data.testimonials);
+
+      // Create Products in Firestore
+      if (ownerId && generatedProducts.length > 0) {
+        const inventoryRef = collection(db, `users/${ownerId}/inventory`);
+        for (const p of generatedProducts) {
+          await addDoc(inventoryRef, {
+            ...p,
+            visibleToCustomers: true,
+            sellInPOS: true,
+            createdAt: new Date().toISOString(),
+            imageUrls: [`https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=500&auto=format&fit=crop`], // Generic high quality placeholder
+            unit: 'pcs'
+          });
+        }
+      }
+
+      toast.success('Full Store Generated! Page configured and 5 products added to inventory.', { id: toastId });
+    } catch (error) {
+      console.error('Full Store Generation Error:', error);
+      toast.error('Failed to generate full store. Some parts might be missing.', { id: toastId });
+    } finally {
+      setIsGeneratingStore(false);
+    }
+  };
+
   if (!user || !ownerId) {
     return null;
   }
@@ -556,8 +773,45 @@ function ProductPagesTabContent() {
               <DialogDescription>
                 Build a custom product page without coding
               </DialogDescription>
+              <div className="flex justify-end mt-2">
+                <Button 
+                  onClick={handleMagicFill} 
+                  disabled={isMagicFilling}
+                  className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-md gap-2 h-9 px-4"
+                >
+                  {isMagicFilling ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" />
+                  )}
+                  {isMagicFilling ? 'AI is Writing...' : 'One-Click AI Magic Fill'}
+                </Button>
+                <Button 
+                  onClick={handleGenerateFullStore} 
+                  disabled={isGeneratingStore}
+                  variant="outline"
+                  className="border-indigo-600 text-indigo-600 hover:bg-indigo-50 shadow-md gap-2 h-9 px-4 ml-2"
+                >
+                  {isGeneratingStore ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Store className="h-4 w-4" />
+                  )}
+                  {isGeneratingStore ? 'Generating Stock...' : 'Generate Full Store'}
+                </Button>
+              </div>
             </DialogHeader>
-            <div className="space-y-4 lg:space-y-6 py-4 lg:py-6">
+            <Tabs defaultValue="general" className="w-full">
+              <div className="border-b px-0 pt-2">
+                <TabsList className="w-full justify-start h-auto p-0 bg-transparent gap-2 sm:gap-6 overflow-x-auto overflow-y-hidden">
+                  <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">General</TabsTrigger>
+                  <TabsTrigger value="design" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Design</TabsTrigger>
+                  <TabsTrigger value="content" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Content</TabsTrigger>
+                  <TabsTrigger value="marketing" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Marketing</TabsTrigger>
+                  <TabsTrigger value="policies" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Policies</TabsTrigger>
+                </TabsList>
+              </div>
+              <TabsContent value="general" className="space-y-4 lg:space-y-6 mt-4 lg:mt-6 px-4 lg:px-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="name">Page Name *</Label>
@@ -656,7 +910,10 @@ function ProductPagesTabContent() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-4 border-t pt-4">
+              </TabsContent>
+
+              <TabsContent value="design" className="space-y-4 lg:space-y-6 mt-0">
+              <div className="space-y-4 pt-2">
                 <div className="flex items-center gap-2">
                   <Palette className="h-5 w-5" />
                   <Label className="text-base font-semibold">Theme</Label>
@@ -825,8 +1082,53 @@ function ProductPagesTabContent() {
                   </div>
                 </div>
               </div>
+              </TabsContent>
 
-              <div className="space-y-4 border-t pt-4">
+              <TabsContent value="marketing" className="space-y-4 lg:space-y-6 mt-0">
+              {/* Announcement Bar Section */}
+              <div className="space-y-4 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-yellow-500" />
+                    <Label className="text-base font-semibold">Announcement Bar</Label>
+                  </div>
+                  <Switch
+                    checked={announcementEnabled}
+                    onCheckedChange={setAnnouncementEnabled}
+                  />
+                </div>
+                {announcementEnabled && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-muted/10 p-4 rounded-xl border border-dashed border-yellow-200">
+                    <div className="space-y-2">
+                      <Label>Announcement Text</Label>
+                      <Input 
+                        value={announcementText} 
+                        onChange={(e) => setAnnouncementText(e.target.value)} 
+                        placeholder="e.g. Free shipping on all orders over $50!"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Bar Color</Label>
+                      <div className="flex gap-2">
+                        <Input 
+                          type="color" 
+                          value={announcementColor} 
+                          onChange={(e) => setAnnouncementColor(e.target.value)} 
+                          className="w-12 p-1 h-10"
+                        />
+                        <Input 
+                          value={announcementColor} 
+                          onChange={(e) => setAnnouncementColor(e.target.value)} 
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              </TabsContent>
+
+              <TabsContent value="content" className="space-y-4 lg:space-y-6 mt-0">
+              <div className="space-y-4 pt-2">
                 <div className="flex items-center gap-2">
                   <Layout className="h-5 w-5" />
                   <Label className="text-base font-semibold">Custom Content</Label>
@@ -1048,8 +1350,12 @@ function ProductPagesTabContent() {
                       )}
                     </div>
                   </div>
+                </div>
+              </div>
+              </TabsContent>
 
-                  <div className="space-y-2 border-t pt-4">
+              <TabsContent value="policies" className="space-y-4 lg:space-y-6 mt-0">
+                  <div className="space-y-2 pt-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="footerDescription">Footer "About Us" Description</Label>
                       <ProductPageAIAssistant
@@ -1099,6 +1405,57 @@ function ProductPagesTabContent() {
                       />
                     </div>
                   </div>
+
+                  {/* Social Links Section */}
+                  <div className="space-y-4 border-t pt-4">
+                    <div className="flex items-center gap-2">
+                      <ExternalLink className="h-5 w-5" />
+                      <Label className="text-base font-semibold">Social Media & Support</Label>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="space-y-2">
+                        <Label>WhatsApp Number (Support)</Label>
+                        <Input 
+                          value={socialLinks.whatsapp} 
+                          onChange={(e) => setSocialLinks({...socialLinks, whatsapp: e.target.value})} 
+                          placeholder="+1234567890"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Instagram URL</Label>
+                        <Input 
+                          value={socialLinks.instagram} 
+                          onChange={(e) => setSocialLinks({...socialLinks, instagram: e.target.value})} 
+                          placeholder="instagram.com/yourstore"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Facebook URL</Label>
+                        <Input 
+                          value={socialLinks.facebook} 
+                          onChange={(e) => setSocialLinks({...socialLinks, facebook: e.target.value})} 
+                          placeholder="facebook.com/yourstore"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>TikTok URL</Label>
+                        <Input 
+                          value={socialLinks.tiktok} 
+                          onChange={(e) => setSocialLinks({...socialLinks, tiktok: e.target.value})} 
+                          placeholder="tiktok.com/@yourstore"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Twitter/X URL</Label>
+                        <Input 
+                          value={socialLinks.twitter} 
+                          onChange={(e) => setSocialLinks({...socialLinks, twitter: e.target.value})} 
+                          placeholder="x.com/yourstore"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
                   <div className="space-y-4 border-t pt-4">
                     <div className="flex items-center justify-between">
                       <Label className="font-bold">Customer Service Policies</Label>
@@ -1132,6 +1489,81 @@ function ProductPagesTabContent() {
                       </div>
                     </div>
                   </div>
+              </TabsContent>
+
+              <TabsContent value="marketing">
+              {/* Testimonials Section */}
+              <div className="space-y-4 pt-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
+                    <Label className="text-base font-semibold">Customer Testimonials</Label>
+                  </div>
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setTestimonials([...testimonials, { name: '', role: 'Customer', content: '', rating: 5 }])}
+                  >
+                    <Plus className="h-4 w-4 mr-2" /> Add Testimonial
+                  </Button>
+                </div>
+                
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {testimonials.map((t, i) => (
+                    <div key={i} className="p-4 border rounded-xl bg-muted/5 relative space-y-3 group">
+                      <Button 
+                        variant="destructive" 
+                        size="icon" 
+                        className="absolute top-2 right-2 h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => setTestimonials(testimonials.filter((_, idx) => idx !== i))}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <div className="space-y-1">
+                          <Label className="text-[10px] uppercase font-bold">Name</Label>
+                          <Input 
+                            value={t.name} 
+                            onChange={(e) => {
+                              const newT = [...testimonials];
+                              newT[i].name = e.target.value;
+                              setTestimonials(newT);
+                            }}
+                            className="h-8 text-sm"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-[10px] uppercase font-bold">Rating (1-5)</Label>
+                          <Input 
+                            type="number" 
+                            min="1" 
+                            max="5" 
+                            value={t.rating} 
+                            onChange={(e) => {
+                              const newT = [...testimonials];
+                              newT[i].rating = parseInt(e.target.value);
+                              setTestimonials(newT);
+                            }}
+                            className="h-8 text-sm"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-[10px] uppercase font-bold">Review Content</Label>
+                        <Textarea 
+                          value={t.content} 
+                          onChange={(e) => {
+                            const newT = [...testimonials];
+                            newT[i].content = e.target.value;
+                            setTestimonials(newT);
+                          }}
+                          className="text-xs"
+                          rows={2}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -1480,12 +1912,13 @@ function ProductPagesTabContent() {
                   )}
                 </div>
               </div>
+              </TabsContent>
+            </Tabs>
 
-              <Button onClick={handleSave} className="w-full">
+              <Button onClick={handleSave} className="w-full mt-4 lg:mt-6">
                 <span className="hidden sm:inline">{editingPage ? 'Update' : 'Create'} Product Page</span>
                 <span className="sm:hidden">{editingPage ? 'Update' : 'Create'}</span>
               </Button>
-            </div>
           </DialogContent>
         </Dialog>
       </div>

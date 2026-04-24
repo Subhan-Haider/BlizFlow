@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { db } from '@/firebase';
 import { doc, getDoc, collection, query, where, limit, getDocs, setDoc } from 'firebase/firestore';
@@ -8,7 +8,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ShoppingCart, ArrowLeft, Star, ShieldCheck, 
   Truck, RotateCcw, Minus, Plus, Share2, 
-  Heart, CheckCircle2, Package, Loader2
+  Heart, CheckCircle2, Package, Loader2,
+  ChevronDown, ChevronUp, Copy, MessageCircle, Twitter,
+  Zap, Globe, Clock, Bookmark, Tag
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -41,6 +43,11 @@ export default function ProductDetailPage() {
   const [quantity, setQuantity] = useState(1);
   const [cart, setCart] = useState<any[]>([]);
   const [pageConfig, setPageConfig] = useState<any>(null);
+  const [selectedVariant, setSelectedVariant] = useState<any>(null);
+  const [isWishlisted, setIsWishlisted] = useState(false);
+  const [stickyVisible, setStickyVisible] = useState(false);
+  const [openAccordion, setOpenAccordion] = useState<string | null>(null);
+  const addToCartRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -71,6 +78,9 @@ export default function ProductDetailPage() {
 
         if (productData) {
           setProduct(productData);
+          if (productData.variants && productData.variants.length > 0) {
+            setSelectedVariant(productData.variants[0]);
+          }
           
           // Load related products from same category
           if (productData.category) {
@@ -116,11 +126,29 @@ export default function ProductDetailPage() {
     if (savedCart) setCart(JSON.parse(savedCart));
   }, [ownerId]);
 
+  // Sticky add-to-cart bar
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setStickyVisible(!entry.isIntersecting),
+      { threshold: 0 }
+    );
+    if (addToCartRef.current) observer.observe(addToCartRef.current);
+    return () => observer.disconnect();
+  }, [addToCartRef]);
+
+  const handleShare = (platform: string) => {
+    const url = window.location.href;
+    const text = `Check out ${product?.name}`;
+    if (platform === 'whatsapp') window.open(`https://wa.me/?text=${encodeURIComponent(text + ' ' + url)}`, '_blank');
+    else if (platform === 'twitter') window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+    else if (platform === 'copy') { navigator.clipboard.writeText(url); toast.success('Link copied to clipboard!'); }
+  };
+
   const addToCart = () => {
     if (!product) return;
     
     const minQty = product.minOrderQuantity || 1;
-    let maxQuantity = product.quantity || 0;
+    let maxQuantity = selectedVariant ? (selectedVariant.quantity || 0) : (product.quantity || 0);
     if (product.maxOrderQuantity && product.maxOrderQuantity < maxQuantity) {
       maxQuantity = product.maxOrderQuantity;
     }
@@ -135,9 +163,12 @@ export default function ProductDetailPage() {
       return;
     }
 
-    const existingItem = cart.find(item => item.productId === product.id);
-    let newCart;
+    const cartItemId = selectedVariant ? `${product.id}-${selectedVariant.id}` : product.id;
+    const existingItem = cart.find(item => item.productId === cartItemId);
+    const itemPrice = selectedVariant?.price ? parseFloat(selectedVariant.price) : (product.price || 0);
+    const itemName = selectedVariant ? `${product.name} (${selectedVariant.name})` : product.name;
     
+    let newCart;
     if (existingItem) {
       const newTotalQuantity = existingItem.quantity + quantity;
       if (newTotalQuantity > maxQuantity) {
@@ -146,18 +177,20 @@ export default function ProductDetailPage() {
       }
       
       newCart = cart.map(item =>
-        item.productId === product.id
-          ? { ...item, quantity: newTotalQuantity, total: newTotalQuantity * (product.price || 0) }
+        item.productId === cartItemId
+          ? { ...item, quantity: newTotalQuantity, total: newTotalQuantity * itemPrice }
           : item
       );
     } else {
       newCart = [...cart, {
-        productId: product.id,
-        productName: product.name,
-        price: product.price || 0,
+        productId: cartItemId,
+        productName: itemName,
+        price: itemPrice,
         quantity: quantity,
-        total: quantity * (product.price || 0),
-        imageUrl: product.imageUrls?.[0] || product.imageUrl || null
+        total: quantity * itemPrice,
+        imageUrl: product.imageUrls?.[0] || product.imageUrl || null,
+        variantName: selectedVariant?.name || null,
+        originalProductId: product.id
       }];
     }
     
@@ -214,6 +247,9 @@ export default function ProductDetailPage() {
     : [product.imageUrl || 'https://placehold.co/800x800?text=Premium+Product'];
 
   const primaryColor = pageConfig?.theme?.primaryColor || '#3B82F6';
+  
+  const currentQuantity = selectedVariant ? (selectedVariant.quantity || 0) : (product.quantity || 0);
+  const currentPrice = selectedVariant?.price ? parseFloat(selectedVariant.price) : (product.price || 0);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-gray-950 font-sans pb-20">
@@ -225,6 +261,40 @@ export default function ProductDetailPage() {
         logoUrl={pageConfig?.logoUrl}
         showName={pageConfig?.showNameInHeader}
       />
+
+      {/* Sticky Add to Cart Bar */}
+      <AnimatePresence>
+        {stickyVisible && product && (
+          <motion.div
+            initial={{ y: 100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 100, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-t border-border shadow-2xl shadow-black/10 px-4 py-4"
+          >
+            <div className="container mx-auto max-w-5xl flex items-center gap-4">
+              <img
+                src={images[0]}
+                alt={product.name}
+                className="h-14 w-14 rounded-2xl object-cover border border-border shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="font-black text-sm truncate">{product.name}</p>
+                <p className="font-black text-lg" style={{ color: primaryColor }}>${currentPrice.toFixed(2)}</p>
+              </div>
+              <Button
+                className="h-12 px-8 rounded-2xl font-black text-sm shadow-lg text-white shrink-0"
+                style={{ backgroundColor: primaryColor }}
+                onClick={addToCart}
+                disabled={currentQuantity <= 0}
+              >
+                <ShoppingCart className="mr-2 h-5 w-5" />
+                {currentQuantity <= 0 ? 'Sold Out' : 'Add to Cart'}
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="container mx-auto px-4 pt-24 sm:pt-32 lg:pt-40">
         {/* Breadcrumbs & Back */}
@@ -297,16 +367,16 @@ export default function ProductDetailPage() {
                 <Badge variant="outline" className="px-5 py-2 rounded-full uppercase tracking-[0.2em] text-[10px] font-black border-primary/20 bg-primary/5 text-primary shadow-sm">
                   {product.category || 'Limited Edition'}
                 </Badge>
-                {(product.quantity || 0) <= 0 ? (
+                {currentQuantity <= 0 ? (
                   <Badge className="bg-red-500 text-white border-none px-5 py-2 rounded-full font-black shadow-xl">
                     SOLD OUT
                   </Badge>
                 ) : (
                   <Badge className={cn(
                     "px-5 py-2 rounded-full font-bold border-none shadow-sm",
-                    (product.quantity || 0) < 10 ? "bg-orange-500/10 text-orange-600 animate-pulse" : "bg-primary/10 text-primary"
-                  )} style={ (product.quantity || 0) >= 10 ? { backgroundColor: `${primaryColor}15`, color: primaryColor } : {} }>
-                    {(product.quantity || 0) < 10 ? `ONLY ${product.quantity} UNITS LEFT` : `IN STOCK: ${product.quantity} PIECES`}
+                    currentQuantity < 10 ? "bg-orange-500/10 text-orange-600 animate-pulse" : "bg-primary/10 text-primary"
+                  )} style={ currentQuantity >= 10 ? { backgroundColor: `${primaryColor}15`, color: primaryColor } : {} }>
+                    {currentQuantity < 10 ? `ONLY ${currentQuantity} UNITS LEFT` : `IN STOCK: ${currentQuantity} PIECES`}
                   </Badge>
                 )}
               </div>
@@ -315,16 +385,16 @@ export default function ProductDetailPage() {
                 {product.name}
               </h1>
 
-              <div className="flex items-center gap-8 mb-10">
+              <div className="flex items-center gap-8 mb-8">
                 <div className="flex flex-col">
-                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Price Value</p>
+                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Price</p>
                    <span className="text-4xl sm:text-5xl font-black" style={{ color: primaryColor }}>
-                     ${product.price?.toFixed(2)}
+                     ${currentPrice.toFixed(2)}
                    </span>
                 </div>
-                <div className="h-10 sm:h-12 w-px bg-border/50" />
+                <div className="h-10 sm:h-12 w-px bg-border" />
                 <div className="flex flex-col">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Customer Rating</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Reviews</p>
                   <div className="flex items-center gap-1.5">
                     {[1, 2, 3, 4, 5].map((s) => (
                       <Star key={s} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
@@ -334,36 +404,66 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              <div className="prose prose-lg sm:prose-xl prose-slate dark:prose-invert max-w-none mb-8 sm:mb-12">
+              <div className="prose prose-lg sm:prose-xl prose-slate dark:prose-invert max-w-none mb-10 text-muted-foreground leading-relaxed">
                 <ReactMarkdown>
                   {product.description || "Experience the absolute pinnacle of artisanal craftsmanship. Every detail of this piece has been meticulously refined to offer an unparalleled sensory experience, blending timeless aesthetics with modern durability."}
                 </ReactMarkdown>
               </div>
 
+              {/* Variants / Models */}
+              {product.variants && product.variants.length > 0 && (
+                <div className="mb-10">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-foreground">Select Model</h3>
+                    <span className="text-xs font-bold text-muted-foreground">{product.variants.length} options available</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    {product.variants.map((variant: any) => (
+                      <Button
+                        key={variant.id}
+                        variant={selectedVariant?.id === variant.id ? "default" : "outline"}
+                        className={cn(
+                          "rounded-2xl border-2 h-14 font-bold transition-all w-full flex flex-col items-center justify-center gap-0.5",
+                          selectedVariant?.id === variant.id ? "shadow-lg scale-[1.02]" : "hover:border-primary/50 text-muted-foreground hover:text-foreground bg-transparent"
+                        )}
+                        style={selectedVariant?.id === variant.id ? { backgroundColor: primaryColor, borderColor: primaryColor } : {}}
+                        onClick={() => {
+                          setSelectedVariant(variant);
+                          setQuantity(Math.max(product.minOrderQuantity || 1, 1));
+                        }}
+                      >
+                        <span className="truncate w-full px-2">{variant.name}</span>
+                        <span className="text-[10px] opacity-80 font-normal">${parseFloat(variant.price || '0').toFixed(2)}</span>
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Purchase Section */}
-              <div className="bg-white dark:bg-gray-900 rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl border border-white/10 mb-8 sm:mb-12 relative overflow-hidden">
-                <div className="absolute -top-24 -right-24 w-48 h-48 bg-primary/5 rounded-full blur-[80px]" />
+              <div ref={addToCartRef} className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-white/50 dark:border-white/10 mb-8 relative overflow-hidden group">
+                <div className="absolute -top-32 -right-32 w-64 h-64 opacity-20 group-hover:opacity-30 transition-opacity duration-700 blur-[60px] rounded-full pointer-events-none" style={{ backgroundColor: primaryColor }} />
                 
-                <div className="flex flex-col sm:flex-row items-center gap-8 mb-10">
-                  <div className="flex items-center bg-muted/30 rounded-3xl p-2 border border-border/50 sm:w-auto w-full justify-between shadow-inner">
+                <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-4 mb-8">
+                  <div className="flex items-center bg-gray-100/80 dark:bg-gray-800/80 rounded-2xl p-1.5 border border-border/50 xl:w-40 w-full justify-between shadow-inner">
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl hover:bg-white dark:hover:bg-gray-800 shadow-sm transition-all"
+                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all"
                       onClick={() => setQuantity(Math.max(product.minOrderQuantity || 1, quantity - 1))}
                     >
-                      <Minus className="h-4 w-4 sm:h-5 sm:w-5" />
+                      <Minus className="h-5 w-5" />
                     </Button>
-                    <span className="w-16 sm:w-20 text-center text-xl sm:text-2xl font-black">
+                    <span className="w-12 text-center text-xl font-black">
                       {quantity < (product.minOrderQuantity || 1) ? product.minOrderQuantity || 1 : quantity}
                     </span>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="h-12 w-12 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl hover:bg-white dark:hover:bg-gray-800 shadow-sm transition-all"
+                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all"
                       onClick={() => {
                         const nextQty = quantity + 1;
-                        let maxLimit = product.quantity || 999;
+                        let maxLimit = currentQuantity || 999;
                         if (product.maxOrderQuantity && product.maxOrderQuantity < maxLimit) {
                           maxLimit = product.maxOrderQuantity;
                         }
@@ -374,36 +474,133 @@ export default function ProductDetailPage() {
                     </Button>
                   </div>
 
-                  <Button 
-                    className="flex-1 h-16 sm:h-20 rounded-2xl sm:rounded-3xl text-lg sm:text-xl font-black shadow-2xl hover:shadow-primary/30 transition-all duration-500 hover:scale-[1.02] active:scale-95 group w-full sm:w-auto"
-                    style={{ backgroundColor: primaryColor }}
-                    onClick={addToCart}
-                    disabled={(product.quantity || 0) <= 0}
-                  >
-                    <ShoppingCart className="mr-3 h-6 w-6 sm:h-7 sm:w-7 transition-transform group-hover:-translate-y-1" />
-                    {(product.quantity || 0) <= 0 ? 'SOLD OUT' : 'ADD TO COLLECTION'}
-                  </Button>
+                  <div className="flex gap-3 flex-1">
+                    <Button 
+                      className="flex-1 h-16 rounded-2xl text-lg font-black shadow-xl hover:shadow-primary/40 transition-all duration-300 hover:scale-[1.02] active:scale-95 text-white"
+                      style={{ backgroundColor: primaryColor }}
+                      onClick={addToCart}
+                      disabled={currentQuantity <= 0}
+                    >
+                      <ShoppingCart className="mr-3 h-6 w-6 transition-transform group-hover:-rotate-12" />
+                      {currentQuantity <= 0 ? 'SOLD OUT' : 'ADD TO CART'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className={cn("h-16 w-16 rounded-2xl border-2 shrink-0 transition-all", isWishlisted && "border-red-400 bg-red-50 dark:bg-red-900/20")}
+                      onClick={() => { setIsWishlisted(!isWishlisted); toast.success(isWishlisted ? 'Removed from wishlist' : 'Saved to wishlist ❤️'); }}
+                    >
+                      <Heart className={cn("h-6 w-6 transition-all", isWishlisted ? "fill-red-500 text-red-500" : "text-muted-foreground")} />
+                    </Button>
+                  </div>
                 </div>
 
                 {/* Benefits */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-6 py-8 border-t border-border/50">
-                  <div className="flex flex-col items-center text-center gap-3">
-                    <div className="p-3 rounded-2xl bg-green-500/10"><ShieldCheck className="h-6 w-6 text-green-500" /></div>
-                    <span className="text-[9px] font-black uppercase tracking-tighter text-muted-foreground leading-tight">Secure Integrity</span>
+                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-border/50">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-green-500/10"><ShieldCheck className="h-5 w-5 text-green-600 dark:text-green-400" /></div>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Buyer Protection</span>
                   </div>
-                  <div className="flex flex-col items-center text-center gap-3">
-                     <div className="p-3 rounded-2xl bg-blue-500/10"><Truck className="h-6 w-6 text-blue-500" /></div>
-                    <span className="text-[9px] font-black uppercase tracking-tighter text-muted-foreground leading-tight">Priority Stealth</span>
+                  <div className="flex items-center gap-3">
+                     <div className="p-2.5 rounded-xl bg-blue-500/10"><Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" /></div>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Fast Dispatch</span>
                   </div>
-                  <div className="flex flex-col items-center text-center gap-3">
-                    <div className="p-3 rounded-2xl bg-orange-500/10"><RotateCcw className="h-6 w-6 text-orange-500" /></div>
-                    <span className="text-[9px] font-black uppercase tracking-tighter text-muted-foreground leading-tight">Easy Exchange</span>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-orange-500/10"><RotateCcw className="h-5 w-5 text-orange-600 dark:text-orange-400" /></div>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Easy Returns</span>
                   </div>
-                  <div className="flex flex-col items-center text-center gap-3">
-                    <div className="p-3 rounded-2xl bg-purple-500/10"><CheckCircle2 className="h-6 w-6 text-purple-500" /></div>
-                    <span className="text-[9px] font-black uppercase tracking-tighter text-muted-foreground leading-tight">Authentic Item</span>
+                  <div className="flex items-center gap-3">
+                    <div className="p-2.5 rounded-xl bg-purple-500/10"><CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400" /></div>
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Verified Authentic</span>
                   </div>
                 </div>
+              </div>
+
+              {/* Social Share */}
+              <div className="flex items-center gap-3 mb-8">
+                <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">Share</span>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 gap-2 font-bold text-sm hover:bg-green-50 hover:border-green-400 hover:text-green-700 transition-all" onClick={() => handleShare('whatsapp')}>
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </Button>
+                  <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 gap-2 font-bold text-sm hover:bg-sky-50 hover:border-sky-400 hover:text-sky-700 transition-all" onClick={() => handleShare('twitter')}>
+                    <Twitter className="h-4 w-4" /> Twitter
+                  </Button>
+                  <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 gap-2 font-bold text-sm hover:bg-slate-100 transition-all" onClick={() => handleShare('copy')}>
+                    <Copy className="h-4 w-4" /> Copy Link
+                  </Button>
+                </div>
+              </div>
+
+              {/* Accordion: Specs, Shipping, Returns */}
+              <div className="space-y-3 mb-8">
+                {[
+                  {
+                    id: 'specs',
+                    icon: <Tag className="h-5 w-5" />,
+                    title: 'Product Details',
+                    content: (
+                      <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+                        {product.sku && <><span className="text-muted-foreground font-medium">SKU</span><span className="font-bold">{product.sku}</span></>}
+                        {product.weight && <><span className="text-muted-foreground font-medium">Weight</span><span className="font-bold">{product.weight}</span></>}
+                        {product.unit && <><span className="text-muted-foreground font-medium">Unit</span><span className="font-bold capitalize">{product.unit}</span></>}
+                        {product.category && <><span className="text-muted-foreground font-medium">Category</span><span className="font-bold">{product.category}</span></>}
+                        {product.shelfLocation && <><span className="text-muted-foreground font-medium">Origin</span><span className="font-bold">{product.shelfLocation}</span></>}
+                        <span className="text-muted-foreground font-medium">Availability</span>
+                        <span className={cn("font-bold", currentQuantity > 0 ? 'text-green-600' : 'text-red-500')}>{currentQuantity > 0 ? `In Stock (${currentQuantity} units)` : 'Out of Stock'}</span>
+                      </div>
+                    )
+                  },
+                  {
+                    id: 'shipping',
+                    icon: <Truck className="h-5 w-5" />,
+                    title: 'Shipping Information',
+                    content: (
+                      <div className="space-y-3 text-sm">
+                        <div className="flex items-start gap-3"><Zap className="h-4 w-4 text-yellow-500 mt-0.5 shrink-0" /><div><p className="font-bold">Express Shipping</p><p className="text-muted-foreground">2–3 business days. Order before 2PM for same-day dispatch.</p></div></div>
+                        <div className="flex items-start gap-3"><Globe className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" /><div><p className="font-bold">International Delivery</p><p className="text-muted-foreground">We ship worldwide. Delivery times vary by destination (7–14 business days).</p></div></div>
+                        <div className="flex items-start gap-3"><Clock className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" /><div><p className="font-bold">Processing Time</p><p className="text-muted-foreground">Orders are processed within 1–2 business days after payment confirmation.</p></div></div>
+                      </div>
+                    )
+                  },
+                  {
+                    id: 'returns',
+                    icon: <RotateCcw className="h-5 w-5" />,
+                    title: 'Returns & Exchanges',
+                    content: (
+                      <div className="space-y-3 text-sm">
+                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">30-Day Return Window</p><p className="text-muted-foreground">Items can be returned within 30 days of delivery, unused and in original packaging.</p></div></div>
+                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">Free Returns</p><p className="text-muted-foreground">Return shipping is on us for defective or incorrect items.</p></div></div>
+                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">Easy Exchange</p><p className="text-muted-foreground">Need a different size or model? We'll arrange an exchange quickly.</p></div></div>
+                      </div>
+                    )
+                  }
+                ].map(({ id, icon, title, content }) => (
+                  <div key={id} className="border border-border/60 rounded-2xl overflow-hidden">
+                    <button
+                      className="w-full flex items-center justify-between p-5 hover:bg-muted/30 transition-colors"
+                      onClick={() => setOpenAccordion(openAccordion === id ? null : id)}
+                    >
+                      <div className="flex items-center gap-3 font-bold text-sm">
+                        <span className="text-muted-foreground">{icon}</span>
+                        {title}
+                      </div>
+                      {openAccordion === id ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+                    </button>
+                    <AnimatePresence>
+                      {openAccordion === id && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-5 pb-5 pt-1 border-t border-border/40">{content}</div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                ))}
               </div>
 
               {/* Metadata */}
@@ -436,85 +633,121 @@ export default function ProductDetailPage() {
         </div>
 
         {/* Reviews Section */}
-        <div className="mt-32 border-t border-border/50 pt-20">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
-            <div className="lg:col-span-1">
-              <h2 className="text-3xl font-black mb-6">Customer Reviews</h2>
-              <div className="flex items-center gap-4 mb-8">
-                <span className="text-6xl font-black">{reviews.length > 0 ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : '5.0'}</span>
-                <div>
-                  <div className="flex gap-1 mb-1">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="h-5 w-5 fill-yellow-400 text-yellow-400" />
-                    ))}
+        <div className="mt-24 sm:mt-32">
+          {/* Section Header */}
+          <div className="flex items-end justify-between mb-12 pb-8 border-b border-border/40">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.3em] mb-2" style={{ color: primaryColor }}>Social Proof</p>
+              <h2 className="text-4xl sm:text-5xl font-black tracking-tight">Customer Reviews</h2>
+            </div>
+            <Badge variant="outline" className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full border-border/50 text-sm font-bold">
+              <CheckCircle2 className="h-4 w-4 text-green-500" /> All Verified
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 lg:gap-12">
+            {/* Left: Score + Write Review */}
+            <div className="lg:col-span-2 space-y-6">
+
+              {/* Score Card */}
+              <div className="relative rounded-3xl overflow-hidden p-8 text-white" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${primaryColor}aa)` }}>
+                <div className="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_top_right,white,transparent)]" />
+                <div className="relative">
+                  <div className="flex items-end gap-4 mb-6">
+                    <span className="text-8xl font-black leading-none">
+                      {reviews.length > 0 ? (reviews.reduce((s, r) => s + r.rating, 0) / reviews.length).toFixed(1) : '5.0'}
+                    </span>
+                    <div className="mb-2">
+                      <div className="flex gap-1 mb-1">
+                        {[1,2,3,4,5].map(s => <Star key={s} className="h-5 w-5 fill-white text-white" />)}
+                      </div>
+                      <p className="text-white/80 text-sm font-bold">{reviews.length} verified reviews</p>
+                    </div>
                   </div>
-                  <p className="text-sm text-muted-foreground font-bold">{reviews.length} Verified Reviews</p>
+                  <div className="space-y-2.5">
+                    {[5, 4, 3, 2, 1].map((rating) => {
+                      const count = reviews.filter(r => r.rating === rating).length;
+                      const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : rating === 5 ? 100 : 0;
+                      return (
+                        <div key={rating} className="flex items-center gap-3">
+                          <span className="text-xs font-black text-white/70 w-3 shrink-0">{rating}</span>
+                          <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden">
+                            <motion.div
+                              className="h-full bg-white rounded-full"
+                              initial={{ width: 0 }}
+                              animate={{ width: `${percentage}%` }}
+                              transition={{ duration: 0.8, delay: (5 - rating) * 0.1 }}
+                            />
+                          </div>
+                          <span className="text-xs text-white/60 w-4 font-bold shrink-0">{count}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
-              
-              <div className="space-y-4">
-                {[5, 4, 3, 2, 1].map((rating) => {
-                  const count = reviews.filter(r => r.rating === rating).length;
-                  const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : rating === 5 ? 100 : 0;
-                  return (
-                    <div key={rating} className="flex items-center gap-4">
-                      <span className="text-xs font-bold w-4">{rating}</span>
-                      <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                        <div className="h-full bg-yellow-400" style={{ width: `${percentage}%` }} />
-                      </div>
-                      <span className="text-xs text-muted-foreground w-10 font-bold">{count}</span>
-                    </div>
-                  );
-                })}
-              </div>
 
-              <div className="mt-12 p-8 rounded-3xl bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/50">
-                <h3 className="font-bold mb-2">Share your thoughts</h3>
-                <p className="text-sm text-muted-foreground mb-6 leading-relaxed">Have you purchased this item? help others make the right choice!</p>
+              {/* Write a Review Card */}
+              <div className="rounded-3xl bg-white dark:bg-gray-900 border border-border/50 shadow-sm p-7">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="p-2.5 rounded-2xl" style={{ backgroundColor: `${primaryColor}15` }}>
+                    <Star className="h-5 w-5" style={{ color: primaryColor }} />
+                  </div>
+                  <div>
+                    <h3 className="font-black text-base">Share Your Experience</h3>
+                    <p className="text-xs text-muted-foreground">Help others make confident choices</p>
+                  </div>
+                </div>
                 
                 {!user ? (
-                  <div className="text-center space-y-4">
-                    <p className="text-xs font-bold text-muted-foreground uppercase opacity-60">Authentication Required</p>
+                  <div className="text-center py-4 space-y-4">
+                    <div className="w-16 h-16 rounded-full bg-muted/60 flex items-center justify-center mx-auto mb-2">
+                      <Heart className="h-7 w-7 text-muted-foreground/50" />
+                    </div>
+                    <p className="text-sm text-muted-foreground font-medium">Sign in to leave a verified review</p>
                     <CustomerLoginDialog
                       ownerId={ownerId}
                       trigger={(
-                        <Button className="w-full h-14 font-black shadow-lg hover:shadow-black/20 bg-black hover:bg-gray-800 transition-all rounded-2xl">
-                          Sign In to Leave a Review
+                        <Button className="w-full h-12 font-black rounded-2xl text-white" style={{ backgroundColor: primaryColor }}>
+                          Sign In & Review
                         </Button>
                       )}
                     />
                   </div>
                 ) : (
                   <form onSubmit={handleSubmittingReview} className="space-y-4">
-                    <div className="flex gap-2">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <button 
-                          key={s} 
-                          type="button" 
-                          onClick={() => setUserRating(s)}
-                          className="transition-transform active:scale-90"
-                        >
-                          <Star className={cn("h-6 w-6", userRating >= s ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground")} />
-                        </button>
-                      ))}
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-3">Your Rating</p>
+                      <div className="flex gap-2">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <button 
+                            key={s} 
+                            type="button" 
+                            onClick={() => setUserRating(s)}
+                            className="transition-all active:scale-90 hover:scale-110"
+                          >
+                            <Star className={cn("h-8 w-8 transition-colors", userRating >= s ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30 hover:text-yellow-300")} />
+                          </button>
+                        ))}
+                      </div>
                     </div>
                     <textarea 
-                      placeholder="Your honest feedback..."
-                      className="w-full min-h-[120px] rounded-2xl p-4 bg-white dark:bg-gray-800 border border-border focus:ring-2 focus:ring-primary outline-none text-sm transition-all shadow-sm"
+                      placeholder="What did you love about this product? How was the quality, shipping, packaging?"
+                      className="w-full min-h-[110px] rounded-2xl p-4 bg-muted/30 border border-border/50 focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none text-sm transition-all resize-none"
                       value={userComment}
                       onChange={(e) => setUserComment(e.target.value)}
                       required
                     />
                     <Button 
                       type="submit" 
-                      className="w-full h-14 text-white font-black rounded-2xl shadow-xl transition-all" 
+                      className="w-full h-12 text-white font-black rounded-2xl shadow-lg transition-all hover:shadow-primary/30 hover:scale-[1.01]" 
                       style={{ backgroundColor: primaryColor }}
                       disabled={issubmittingReview}
                     >
                       {issubmittingReview ? (
-                        <Loader2 className="h-5 w-5 animate-spin mx-auto" />
+                        <Loader2 className="h-5 w-5 animate-spin" />
                       ) : (
-                        'Submit Verified Review'
+                        <><CheckCircle2 className="h-4 w-4 mr-2" /> Submit Verified Review</>
                       )}
                     </Button>
                   </form>
@@ -522,40 +755,48 @@ export default function ProductDetailPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-2 space-y-10">
+            {/* Right: Reviews List */}
+            <div className="lg:col-span-3 space-y-5">
               {reviews.length === 0 ? (
-                <div className="py-20 text-center rounded-3xl bg-muted/20 border-2 border-dashed border-border">
-                  <Star className="h-10 w-10 text-muted-foreground/30 mx-auto mb-4" />
-                  <p className="text-muted-foreground font-bold">No reviews yet. Be the first to share!</p>
+                <div className="h-full min-h-[400px] flex flex-col items-center justify-center rounded-3xl bg-gradient-to-br from-muted/30 to-muted/10 border border-dashed border-border/60">
+                  <div className="flex gap-1 mb-6">
+                    {[1,2,3,4,5].map(s => <Star key={s} className="h-8 w-8 text-yellow-300/40 fill-yellow-300/40" />)}
+                  </div>
+                  <p className="text-xl font-black text-foreground/30 mb-2">No Reviews Yet</p>
+                  <p className="text-sm text-muted-foreground/60">Be the first to share your experience!</p>
                 </div>
               ) : (
                 reviews.map((review, idx) => (
                   <motion.div 
                     key={idx}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="p-8 rounded-[2rem] bg-white dark:bg-gray-900 shadow-sm border border-border/50 relative"
+                    transition={{ delay: idx * 0.08 }}
+                    className="group p-6 rounded-3xl bg-white dark:bg-gray-900 shadow-sm border border-border/40 hover:border-border hover:shadow-md transition-all duration-300 relative"
                   >
-                    {review.verified && (
-                       <Badge className="absolute top-8 right-8 bg-green-500/10 text-green-600 border-none px-3 py-1 font-black text-[9px] uppercase tracking-widest">
-                         <CheckCircle2 className="h-3 w-3 mr-1" /> Verified Purchase
-                       </Badge>
-                    )}
-                    <div className="flex items-center gap-4 mb-6">
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center font-black text-primary" style={{ color: primaryColor }}>
-                        {review.userName[0]}
+                    <div className="flex items-start justify-between mb-5">
+                      <div className="flex items-center gap-4">
+                        <div className="w-11 h-11 rounded-2xl flex items-center justify-center font-black text-lg text-white shadow-md shrink-0" style={{ background: `linear-gradient(135deg, ${primaryColor}, ${primaryColor}bb)` }}>
+                          {review.userName[0].toUpperCase()}
+                        </div>
+                        <div>
+                          <h4 className="font-black text-base leading-tight">{review.userName}</h4>
+                          <p className="text-xs text-muted-foreground mt-0.5">{new Date(review.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h4 className="font-bold text-lg leading-tight">{review.userName}</h4>
-                        <p className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</p>
-                      </div>
+                      {review.verified && (
+                        <Badge className="bg-green-500/10 text-green-600 dark:text-green-400 border-none px-3 py-1.5 font-black text-[9px] uppercase tracking-widest rounded-xl shrink-0">
+                          <CheckCircle2 className="h-3 w-3 mr-1" /> Verified
+                        </Badge>
+                      )}
                     </div>
                     <div className="flex gap-1 mb-4">
                       {[1, 2, 3, 4, 5].map((s) => (
-                        <Star key={s} className={cn("h-4 w-4", review.rating >= s ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/30")} />
+                        <Star key={s} className={cn("h-4 w-4", review.rating >= s ? "fill-yellow-400 text-yellow-400" : "text-muted-foreground/20")} />
                       ))}
+                      <span className="ml-2 text-xs font-bold text-muted-foreground">{review.rating}/5</span>
                     </div>
-                    <p className="text-muted-foreground leading-relaxed">{review.comment}</p>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{review.comment}</p>
                   </motion.div>
                 ))
               )}
