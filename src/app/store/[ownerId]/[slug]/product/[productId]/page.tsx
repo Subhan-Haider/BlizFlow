@@ -423,7 +423,7 @@ export default function ProductDetailPage() {
                         key={variant.id}
                         variant={selectedVariant?.id === variant.id ? "default" : "outline"}
                         className={cn(
-                          "rounded-2xl border-2 h-14 font-bold transition-all w-full flex flex-col items-center justify-center gap-0.5",
+                          "rounded-2xl border-2 h-16 sm:h-20 font-bold transition-all w-full flex flex-col items-center justify-center gap-1",
                           selectedVariant?.id === variant.id ? "shadow-lg scale-[1.02]" : "hover:border-primary/50 text-muted-foreground hover:text-foreground bg-transparent"
                         )}
                         style={selectedVariant?.id === variant.id ? { backgroundColor: primaryColor, borderColor: primaryColor } : {}}
@@ -432,8 +432,12 @@ export default function ProductDetailPage() {
                           setQuantity(Math.max(product.minOrderQuantity || 1, 1));
                         }}
                       >
-                        <span className="truncate w-full px-2">{variant.name}</span>
-                        <span className="text-[10px] opacity-80 font-normal">${parseFloat(variant.price || '0').toFixed(2)}</span>
+                        <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest truncate w-full px-2">
+                          {variant.name || 'Standard'}
+                        </span>
+                        <span className="text-sm sm:text-base font-black opacity-90 tracking-tight">
+                          ${parseFloat(variant.price || '0').toFixed(2)}
+                        </span>
                       </Button>
                     ))}
                   </div>

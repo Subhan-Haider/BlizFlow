@@ -92,6 +92,8 @@ export default function PurchasesTab() {
   const [processingFee, setProcessingFee] = useState('0');
   const [notes, setNotes] = useState('');
   const [totalPaidInput, setTotalPaidInput] = useState('');
+  const [isNewProduct, setIsNewProduct] = useState(false);
+  const [newProductName, setNewProductName] = useState('');
 
   const handleSubmitPurchase = async () => {
     if (!ownerId || !selectedProductId || !selectedSupplierId || !quantity || !unitCost) {
@@ -137,8 +139,28 @@ export default function PurchasesTab() {
         await updateDoc(doc(db, `users/${ownerId}/purchases`, editingPurchase.id), purchaseData);
         toast.success('Purchase order updated');
       } else {
+        let finalProductId = selectedProductId;
+        let finalProductName = product?.name || newProductName;
+
+        // If it's a new product, create a placeholder in inventory first
+        if (selectedProductId === 'new') {
+          const inventoryRef = await addDoc(collection(db, `users/${ownerId}/inventory`), {
+            name: newProductName,
+            quantity: 0,
+            buyPrice: cost,
+            taxPercentage: taxRate,
+            processingFee: fee,
+            status: 'draft',
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          });
+          finalProductId = inventoryRef.id;
+        }
+
         await addDoc(collection(db, `users/${ownerId}/purchases`), {
           ...purchaseData,
+          productId: finalProductId,
+          productName: finalProductName,
           status: 'pending',
           date: new Date().toISOString(),
           createdAt: new Date().toISOString(),
@@ -190,8 +212,14 @@ export default function PurchasesTab() {
           const currentQty = productDoc.data().quantity || 0;
           const newQty = currentQty + purchase.quantity;
 
-          // Update product qty
-          transaction.update(productRef, { quantity: newQty });
+          // Update product qty AND costs for auto-sync
+          transaction.update(productRef, { 
+            quantity: newQty,
+            buyPrice: purchase.unitCost,
+            taxPercentage: purchase.taxPercentage,
+            processingFee: purchase.processingFee,
+            updatedAt: new Date().toISOString()
+          });
           
           // Update purchase status
           const purchaseRef = doc(db, `users/${ownerId}/purchases`, purchase.id);
@@ -294,12 +322,25 @@ export default function PurchasesTab() {
                     <SelectValue placeholder="Select product to buy" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="new" className="text-indigo-600 font-bold">+ Add New Product</SelectItem>
                     {products?.map(p => (
                       <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.quantity})</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
+
+              {selectedProductId === 'new' && (
+                <div className="space-y-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100 animate-in fade-in slide-in-from-top-2">
+                  <Label className="text-indigo-700">New Product Name *</Label>
+                  <Input 
+                    value={newProductName} 
+                    onChange={(e) => setNewProductName(e.target.value)} 
+                    placeholder="Enter item name to create"
+                    className="bg-white"
+                  />
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label>Select Supplier *</Label>
