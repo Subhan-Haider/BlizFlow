@@ -111,6 +111,25 @@ export default function NotificationsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [dateRange, setDateRange] = useState<{ start?: Date; end?: Date }>({});
 
+  const { data: notificationsData } = useCollection(
+    user ? 'pushNotifications' : null,
+    { 
+      whereConditions: [
+        { field: 'userId', operator: '==', value: user?.uid }
+      ],
+      orderByField: 'createdAt',
+      orderByDirection: 'desc',
+      limitCount: 100
+    }
+  );
+
+  useEffect(() => {
+    if (notificationsData) {
+      setNotifications(notificationsData.map(n => ({ ...n, selected: false })));
+      setLoading(false);
+    }
+  }, [notificationsData]);
+
   useEffect(() => {
     if (user) {
       loadNotifications();
@@ -125,25 +144,10 @@ export default function NotificationsPage() {
     setSelectAll(selectedNotifications.length === filteredNotifications.length && filteredNotifications.length > 0);
   }, [selectedNotifications, filteredNotifications]);
 
-  const loadNotifications = async (showRefresh = false) => {
-    if (!user) return;
-
-    if (showRefresh) {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-    }
-
-    try {
-      const data = await pushNotificationService.getAllUserNotifications(user.uid, showArchived);
-      setNotifications(data.map(n => ({ ...n, selected: false })));
-    } catch (error) {
-      console.error('Error loading notifications:', error);
-      toast.error('Failed to load notifications');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
+  const loadNotifications = async () => {
+    // Now handled by useCollection
+    setRefreshing(true);
+    setTimeout(() => setRefreshing(false), 500);
   };
 
   const filterAndSortNotifications = () => {
@@ -363,6 +367,9 @@ export default function NotificationsPage() {
             <h1 className="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2 flex items-center gap-2 sm:gap-3">
               <Bell className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 flex-shrink-0" />
               <span>Notifications</span>
+              <Badge variant="outline" className="text-[9px] bg-green-50 text-green-600 border-green-200 animate-pulse">
+                LIVE
+              </Badge>
             </h1>
             <p className="text-sm sm:text-base text-gray-600">
               Stay updated with your latest activities and important messages

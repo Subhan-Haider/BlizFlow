@@ -1,4 +1,4 @@
-import { collection, addDoc, doc, getDoc, updateDoc, Timestamp, query, where, getDocs, increment, limit } from 'firebase/firestore';
+import { collection, addDoc, doc, getDoc, updateDoc, Timestamp, query, where, getDocs, increment, limit, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { emailNotifications } from '@/lib/utils/emailNotifications';
 
@@ -189,7 +189,85 @@ class StoreOrderService {
                 }
             }
 
-            // 6. Send in-app notification to owner about new order
+            // 6. Automatically update/create CRM Contact
+            try {
+                const contactsRef = collection(db, 'users', data.ownerId, 'contacts');
+                const contactQuery = query(contactsRef, where('email', '==', data.email), limit(1));
+                const contactSnap = await getDocs(contactQuery);
+
+                if (!contactSnap.empty) {
+                    // Update existing contact
+                    const contactDoc = contactSnap.docs[0];
+                    await updateDoc(doc(db, 'users', data.ownerId, 'contacts', contactDoc.id), {
+                        lastPurchaseDate: Timestamp.now(),
+                        totalOrders: increment(1),
+                        totalSpent: increment(data.total),
+                        phone: data.phone || contactDoc.data().phone,
+                        name: data.receiverName || contactDoc.data().name,
+                        updatedAt: Timestamp.now()
+                    });
+                } else {
+                    // Create new contact
+                    await addDoc(contactsRef, {
+                        name: data.receiverName,
+                        email: data.email,
+                        phone: data.phone || null,
+                        company: data.companyName || null,
+                        totalOrders: 1,
+                        totalSpent: data.total,
+                        firstPurchaseDate: Timestamp.now(),
+                        lastPurchaseDate: Timestamp.now(),
+                        createdAt: Timestamp.now(),
+                        updatedAt: Timestamp.now(),
+                        source: 'online_store'
+                    });
+                }
+            } catch (crmError) {
+                console.error('Failed to update CRM contact:', crmError);
+            }
+
+            // 7. Update Owner Revenue Stats
+            try {
+                const statsRef = doc(db, 'users', data.ownerId, 'stats', 'global');
+                await setDoc(statsRef, {
+                    totalRevenue: increment(data.total),
+                    totalOrders: increment(1),
+                    lastOrderAt: Timestamp.now()
+                }, { merge: true });
+            } catch (statsError) {
+                console.error('Failed to update owner stats:', statsError);
+            }
+
+            // 8. Low Stock Automated Alerts
+            for (const item of data.items) {
+                try {
+                    const productRef = doc(db, 'users', data.ownerId, 'inventory', item.productId);
+                    const productSnap = await getDoc(productRef);
+                    if (productSnap.exists()) {
+                        const productData = productSnap.data();
+                        const newQty = (productData.quantity || 0); // Already decremented in step 3
+                        const threshold = productData.lowStockThreshold || 5;
+                        
+                        if (newQty <= threshold) {
+                            const pushNotificationService = (await import('./pushNotificationService')).default;
+                            await pushNotificationService.sendNotification({
+                                userId: data.ownerId,
+                                title: '⚠️ Low Stock Alert',
+                                body: `Product "${productData.name}" is low on stock (${newQty} left).`,
+                                icon: '/icons/icon-192x192.png',
+                                url: `/inventory`,
+                                tag: `low_stock_${item.productId}`,
+                                type: 'inventory_alert',
+                                requireInteraction: true,
+                            });
+                        }
+                    }
+                } catch (stockAlertError) {
+                    console.error('Failed to send stock alert:', stockAlertError);
+                }
+            }
+
+            // 9. Send in-app notification to owner about new order
             try {
                 const pushNotificationService = (await import('./pushNotificationService')).default;
                 await pushNotificationService.sendNotification({
@@ -205,6 +283,14 @@ class StoreOrderService {
             } catch (notificationError) {
                 console.error('Failed to send in-app notification:', notificationError);
                 // Don't fail the order if notification fails
+            }
+
+            // 10. Log business activity for live dashboard
+            try {
+                const activityService = (await import('./activityService')).default;
+                await activityService.logOrder(data.ownerId, orderId, data.total, data.receiverName);
+            } catch (activityError) {
+                console.error('Failed to log business activity:', activityError);
             }
 
             return { success: true, orderId, orderNumber: orderData.orderNumber };

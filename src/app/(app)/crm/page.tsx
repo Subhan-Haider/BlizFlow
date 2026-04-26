@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Phone, Mail, Building, User, Sparkles, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Phone, Mail, Building, User, Sparkles, Loader2, ShoppingCart, Globe } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import { FeatureLock } from '@/components/FeatureLock';
@@ -440,6 +440,17 @@ function CRMContent() {
                           <span className="flex items-center gap-1">
                             <Building className="h-3 w-3" />
                             {contact.company}
+                          </span>
+                        )}
+                        {contact.source === 'online_store' && (
+                          <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-600 border-blue-200">
+                            <Globe className="h-2 w-2 mr-1" /> Store
+                          </Badge>
+                        )}
+                        {contact.totalOrders > 0 && (
+                          <span className="flex items-center gap-1 text-green-600 font-medium">
+                            <ShoppingCart className="h-3 w-3" />
+                            {contact.totalOrders} orders (${contact.totalSpent?.toFixed(2)})
                           </span>
                         )}
                       </div>

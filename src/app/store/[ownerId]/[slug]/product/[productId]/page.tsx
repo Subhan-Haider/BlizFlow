@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { db } from '@/firebase';
-import { doc, getDoc, collection, query, where, limit, getDocs, setDoc } from 'firebase/firestore';
+import { doc, getDoc, collection, query, where, limit, getDocs, setDoc, onSnapshot } from 'firebase/firestore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   ShoppingCart, ArrowLeft, Star, ShieldCheck, 
@@ -49,7 +49,8 @@ export default function ProductDetailPage() {
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
   const addToCartRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+    let unsubscribeProduct: () => void;
+
     const loadData = async () => {
       try {
         setLoading(true);
@@ -62,55 +63,65 @@ export default function ProductDetailPage() {
           }
         }
 
-        // Load Product from Inventory
-        const prodDoc = await getDoc(doc(db, 'users', ownerId, 'inventory', productId));
-        let productData: any = null;
+        // Setup real-time listener for Product
+        const productRef = doc(db, 'users', ownerId, 'inventory', productId);
+        unsubscribeProduct = onSnapshot(productRef, (docSnap) => {
+          if (docSnap.exists()) {
+            const productData = { id: docSnap.id, ...docSnap.data() };
+            setProduct(productData);
+            
+            // Set initial variant if not already selected
+            if (productData.variants && productData.variants.length > 0 && !selectedVariant) {
+              setSelectedVariant(productData.variants[0]);
+            }
 
-        if (prodDoc.exists()) {
-          productData = { id: prodDoc.id, ...prodDoc.data() };
-        } else {
-          // Try legacy products
-          const legacyDoc = await getDoc(doc(db, 'users', ownerId, 'products', productId));
-          if (legacyDoc.exists()) {
-            productData = { id: legacyDoc.id, ...legacyDoc.data() };
-          }
-        }
+            // Load related products only once or when category changes
+            if (productData.category) {
+              const relQuery = query(
+                collection(db, 'users', ownerId, 'inventory'),
+                where('category', '==', productData.category),
+                limit(5)
+              );
+              getDocs(relQuery).then(relSnap => {
+                setRelatedProducts(relSnap.docs
+                  .map(d => ({ id: d.id, ...d.data() }))
+                  .filter(p => p.id !== productId)
+                  .slice(0, 4)
+                );
+              });
+            }
 
-        if (productData) {
-          setProduct(productData);
-          if (productData.variants && productData.variants.length > 0) {
-            setSelectedVariant(productData.variants[0]);
-          }
-          
-          // Load related products from same category
-          if (productData.category) {
-            const relQuery = query(
-              collection(db, 'users', ownerId, 'inventory'),
-              where('category', '==', productData.category),
-              limit(5)
+            // Load Reviews
+            const reviewsQuery = query(
+              collection(db, 'users', ownerId, 'inventory', productId, 'reviews'),
+              limit(10)
             );
-            const relSnap = await getDocs(relQuery);
-            setRelatedProducts(relSnap.docs
-              .map(d => ({ id: d.id, ...d.data() }))
-              .filter(p => p.id !== productId)
-              .slice(0, 4)
-            );
-          }
+            getDocs(reviewsQuery).then(reviewsSnap => {
+              setReviews(reviewsSnap.docs.map(d => ({ id: d.id, ...d.data() })));
+            });
 
-          // Load Reviews
-          const reviewsQuery = query(
-            collection(db, 'users', ownerId, 'inventory', productId, 'reviews'),
-            limit(10)
-          );
-          const reviewsSnap = await getDocs(reviewsQuery);
-          setReviews(reviewsSnap.docs.map(d => ({ id: d.id, ...d.data() })));
-        } else {
-          toast.error("Product not found");
-          router.push(`/store/${ownerId}/${slug}`);
-        }
+            setLoading(false);
+          } else {
+            // Try legacy products if not found in inventory
+            getDoc(doc(db, 'users', ownerId, 'products', productId)).then(legacyDoc => {
+              if (legacyDoc.exists()) {
+                const legacyData = { id: legacyDoc.id, ...legacyDoc.data() };
+                setProduct(legacyData);
+                setLoading(false);
+              } else {
+                toast.error("Product not found");
+                router.push(`/store/${ownerId}/${slug}`);
+                setLoading(false);
+              }
+            });
+          }
+        }, (error) => {
+          console.error("Error listening to product:", error);
+          setLoading(false);
+        });
+
       } catch (error) {
-        console.error("Error loading product:", error);
-      } finally {
+        console.error("Error loading product data:", error);
         setLoading(false);
       }
     };
@@ -118,7 +129,11 @@ export default function ProductDetailPage() {
     if (ownerId && productId) {
       loadData();
     }
-  }, [ownerId, productId, pageId, slug, router]);
+
+    return () => {
+      if (unsubscribeProduct) unsubscribeProduct();
+    };
+  }, [ownerId, productId, pageId, slug, router, selectedVariant]);
 
   // Load cart from localStorage
   useEffect(() => {

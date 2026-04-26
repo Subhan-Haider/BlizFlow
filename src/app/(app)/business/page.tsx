@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Package, Layout, Archive, Users, UserCircle, ShoppingCart } from 'lucide-react';
+import { Package, Layout, Archive, Users, UserCircle, ShoppingCart, Sparkles } from 'lucide-react';
 import OrdersTab from './components/OrdersTab';
 import ProductPagesTab from './components/ProductPagesTab';
 import VaultTab from './components/VaultTab';
 import SuppliersTab from './components/SuppliersTab';
 import CustomersTab from './components/CustomersTab';
 import PurchasesTab from './components/PurchasesTab';
+import SmartInsightsTab from './components/SmartInsightsTab';
 
 export default function BusinessPage() {
   const [activeTab, setActiveTab] = useState('orders');
@@ -48,6 +49,10 @@ export default function BusinessPage() {
             <Users className="h-4 w-4 text-pink-600" />
             <span className="hidden sm:inline font-semibold">Customers</span>
           </TabsTrigger>
+          <TabsTrigger value="insights" className="flex-1 flex items-center gap-2 text-xs py-2.5 px-3 data-[state=active]:bg-white dark:data-[state=active]:bg-gray-800 data-[state=active]:shadow-sm rounded-lg transition-all">
+            <Sparkles className="h-4 w-4 text-yellow-500" />
+            <span className="hidden sm:inline font-semibold">Smart Insights</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="orders" className="mt-6">
@@ -72,6 +77,9 @@ export default function BusinessPage() {
 
         <TabsContent value="customers" className="mt-6">
           <CustomersTab />
+        </TabsContent>
+        <TabsContent value="insights" className="mt-6">
+          <SmartInsightsTab />
         </TabsContent>
       </Tabs>
     </div>

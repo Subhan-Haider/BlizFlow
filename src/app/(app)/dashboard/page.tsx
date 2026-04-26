@@ -8,8 +8,10 @@ import roleService from '@/services/roleService';
 import permissionService from '@/services/permissionService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Users, DollarSign, AlertCircle, TrendingUp, ArrowRight } from 'lucide-react';
+import { FileText, Users, DollarSign, AlertCircle, TrendingUp, ArrowRight, Activity, Box, Package, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
+import { formatDistanceToNow } from 'date-fns';
 import { SimpleChart } from '@/components/dashboard/simple-chart';
 import { StatCard } from '@/components/professional/StatCard';
 import { AnimatedCard } from '@/components/professional/AnimatedCard';
@@ -118,6 +120,21 @@ export default function DashboardPage() {
   const { data: clients, loading: clientsLoading } = useCollection(
     user && !checkingAccess ? `users/${user.uid}/clients` : null,
     { limitCount: 50 } // Reduced to 50 for better performance
+  );
+  const { data: globalStatsArr, loading: statsLoading } = useCollection(
+    user && !checkingAccess ? `users/${user.uid}/stats` : null,
+    { limitCount: 1 }
+  );
+  const globalStats = globalStatsArr?.[0] || null;
+
+  const { data: activities, loading: activitiesLoading } = useCollection(
+    user && !checkingAccess ? 'businessActivities' : null,
+    { 
+      whereConditions: [{ field: 'userId', operator: '==', value: user?.uid }],
+      orderByField: 'createdAt',
+      orderByDirection: 'desc',
+      limitCount: 10
+    }
   );
 
   // Memoize expensive calculations - MUST be called before any conditional returns
@@ -285,7 +302,7 @@ export default function DashboardPage() {
     }
   };
 
-  if (invoicesLoading || clientsLoading) {
+  if (invoicesLoading || clientsLoading || statsLoading || activitiesLoading) {
     return (
       <div className="container mx-auto py-4 lg:py-8 px-2 sm:px-4 max-w-7xl">
         <DashboardSkeleton />
@@ -379,6 +396,42 @@ export default function DashboardPage() {
             delay={0.4}
           />
         </div>
+
+        {/* Automated Store Stats (New Section) */}
+        {globalStats && (
+          <div className="mb-8 lg:mb-10 p-6 bg-blue-600 rounded-[2rem] text-white shadow-2xl relative overflow-hidden group">
+            <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all duration-700" />
+            <div className="relative flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="flex items-center gap-6">
+                <div className="p-5 bg-white/20 rounded-3xl backdrop-blur-xl shadow-inner">
+                  <Zap className="h-10 w-10 text-yellow-300" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-black mb-1">Live Store Analytics</h2>
+                  <p className="text-blue-100 text-sm font-medium">Automated tracking for your online storefront</p>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-8 md:gap-16 w-full md:w-auto">
+                <div className="flex flex-col items-center md:items-start">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-200 mb-2">Total Store Sales</p>
+                  <p className="text-4xl font-black">${(globalStats.totalRevenue || 0).toLocaleString()}</p>
+                </div>
+                <div className="flex flex-col items-center md:items-start">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-200 mb-2">Processed Orders</p>
+                  <p className="text-4xl font-black">{globalStats.totalOrders || 0}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-center md:items-end gap-2">
+                 <Badge className="bg-green-400 text-green-950 font-black px-4 py-1.5 rounded-full border-none shadow-lg animate-pulse">
+                   LIVE UPDATING
+                 </Badge>
+                 <p className="text-[10px] font-bold text-blue-100">Last activity: {globalStats.lastOrderAt ? new Date(globalStats.lastOrderAt.toDate()).toLocaleTimeString() : 'No orders yet'}</p>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* AI Business Summary */}
         <AnimatedCard delay={0.5}>
@@ -474,6 +527,69 @@ export default function DashboardPage() {
                   </Button>
                 </div>
               )}
+            </CardContent>
+          </Card>
+        </AnimatedCard>
+
+        {/* Live Activity Feed */}
+        <AnimatedCard delay={0.6}>
+          <Card className="border-0 shadow-xl overflow-hidden mb-8">
+            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
+                    <Activity className="h-5 w-5 text-white" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg font-black tracking-tight">Live Business Activity</CardTitle>
+                    <p className="text-[10px] font-bold text-blue-100 uppercase tracking-widest opacity-80">Real-time system updates</p>
+                  </div>
+                </div>
+                <Badge className="bg-white/20 text-white border-none backdrop-blur-md animate-pulse">
+                   ACTIVE
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+               <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                 {activities && activities.length > 0 ? (
+                   activities.map((activity: any, idx: number) => (
+                     <div key={activity.id || idx} className="p-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-all group">
+                       <div className="flex items-center gap-4">
+                         <div className={`p-2.5 rounded-2xl ${
+                           activity.type === 'order' ? 'bg-green-100 text-green-600' :
+                           activity.type === 'inventory' ? 'bg-orange-100 text-orange-600' :
+                           activity.type === 'purchase' ? 'bg-blue-100 text-blue-600' :
+                           'bg-purple-100 text-purple-600'
+                         }`}>
+                           {activity.type === 'order' ? <ShoppingCart className="h-4 w-4" /> :
+                            activity.type === 'inventory' ? <Box className="h-4 w-4" /> :
+                            activity.type === 'purchase' ? <Package className="h-4 w-4" /> :
+                            <Zap className="h-4 w-4" />}
+                         </div>
+                         <div>
+                           <p className="text-sm font-bold text-gray-900 dark:text-gray-100">{activity.action}</p>
+                           <p className="text-xs text-muted-foreground font-medium">{activity.details}</p>
+                         </div>
+                       </div>
+                       <div className="text-right flex flex-col items-end gap-1">
+                          {activity.amount && (
+                            <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">
+                              +${activity.amount.toLocaleString()}
+                            </span>
+                          )}
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">
+                            {activity.createdAt ? formatDistanceToNow(activity.createdAt.toDate(), { addSuffix: true }) : 'Just now'}
+                          </span>
+                       </div>
+                     </div>
+                   ))
+                 ) : (
+                   <div className="py-12 text-center">
+                     <p className="text-sm text-muted-foreground italic">Waiting for activity...</p>
+                   </div>
+                 )}
+               </div>
             </CardContent>
           </Card>
         </AnimatedCard>

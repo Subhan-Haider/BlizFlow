@@ -11,7 +11,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, DollarSign, Calendar, Tag, CheckCircle, XCircle, Loader2, Sparkles } from 'lucide-react';
+import { Plus, Trash2, DollarSign, Calendar, Tag, CheckCircle, XCircle, Loader2, Sparkles, FileText } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import { FeatureLock } from '@/components/FeatureLock';
@@ -48,6 +49,7 @@ function ExpensesContent() {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState(expenseCategories[0]);
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [notes, setNotes] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -67,6 +69,7 @@ function ExpensesContent() {
         amount: parseFloat(amount),
         category,
         date,
+        notes: notes.trim() || '',
         status: 'pending', // Add status field for approval workflow
         createdBy: user.uid, // Track who created the expense
         createdAt: new Date().toISOString(),
@@ -114,6 +117,7 @@ function ExpensesContent() {
       setAmount('');
       setCategory(expenseCategories[0]);
       setDate(new Date().toISOString().split('T')[0]);
+      setNotes('');
     } catch (error) {
       console.error('Error adding expense:', error);
       toast.error('Failed to add expense');
@@ -351,6 +355,16 @@ function ExpensesContent() {
                       onChange={(e) => setDate(e.target.value)}
                     />
                   </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Notes (Optional)</Label>
+                    <Textarea
+                      id="notes"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Add any additional details or context..."
+                      className="min-h-[100px] resize-none"
+                    />
+                  </div>
                   <Button type="button" onClick={handleAddExpense} disabled={isSaving} className="w-full">
                     {isSaving ? 'Adding...' : 'Add Expense'}
                   </Button>
@@ -505,6 +519,14 @@ function ExpensesContent() {
                           {new Date(expense.date).toLocaleDateString()}
                         </span>
                       </div>
+                      {expense.notes && (
+                        <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-900/40 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 flex gap-2">
+                           <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+                           <p className="text-xs text-muted-foreground leading-relaxed italic">
+                             {expense.notes}
+                           </p>
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                       {/* Status Badge */}

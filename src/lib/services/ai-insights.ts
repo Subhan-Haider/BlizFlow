@@ -286,3 +286,74 @@ Provide professional sales trend analysis and growth predictions using clean Mar
     return `Sales Forecast: Based on a ${metrics.growthRate.toFixed(1)}% growth rate, we forecast $${metrics.totalForecast.toLocaleString()} in revenue over the next 3 months.`;
   }
 }
+
+/**
+ * Generate AI-powered smart replenishment plan
+ */
+export async function generateSmartReplenishmentPlan(
+  lowStockItems: Array<{ name: string; quantity: number; buyPrice: number; price: number; category: string }>,
+  suppliers: Array<{ name: string; category: string; rating: number }>
+): Promise<string> {
+  const itemsList = lowStockItems.map(i => `- ${i.name} (${i.quantity} left, Cost: $${i.buyPrice}, Sell: $${i.price})`).join('\n');
+  const suppliersList = suppliers.map(s => `- ${s.name} (${s.category}, Rating: ${s.rating}/5)`).join('\n');
+
+  const prompt = `Generate a smart inventory replenishment strategy based on this data:
+
+Low Stock Items:
+${itemsList}
+
+Available Suppliers:
+${suppliersList}
+
+Provide:
+1. Priority list of what to restock first and why.
+2. Best supplier matches for each category.
+3. Estimated investment vs potential profit calculation.
+4. Professional advice on stock optimization.
+
+Use clean Markdown formatting.`;
+
+  try {
+    const result = await getAIInsight(prompt);
+    if (result) return result;
+    throw new Error('AI providers failed');
+  } catch (error: any) {
+    return "Unable to generate smart plan at this time. Please check your inventory manually.";
+  }
+}
+
+/**
+ * Generate AI-powered customer churn and VIP analysis
+ */
+export async function generateChurnAnalysis(
+  contacts: Array<{ name: string; totalSpent: number; totalOrders: number; lastPurchaseDate?: any }>
+): Promise<string> {
+  const contactSummary = contacts
+    .sort((a, b) => b.totalSpent - a.totalSpent)
+    .slice(0, 15)
+    .map(c => `- ${c.name}: $${c.totalSpent.toLocaleString()} (${c.totalOrders} orders, Last: ${c.lastPurchaseDate ? new Date(c.lastPurchaseDate.toDate()).toLocaleDateString() : 'Never'})`)
+    .join('\n');
+
+  const prompt = `Analyze this customer data to identify VIPs and At-Risk (Churning) customers:
+
+Top Customers:
+${contactSummary}
+
+Provide:
+1. VIP Identification: Who are the most valuable customers?
+2. Churn Risk: Which customers haven't purchased recently and need re-engagement?
+3. Retention Strategy: Specific actions to keep these customers.
+4. Growth Opportunities: How to turn regular customers into VIPs.
+
+Use clean Markdown formatting.`;
+
+  try {
+    const result = await getAIInsight(prompt);
+    if (result) return result;
+    throw new Error('AI providers failed');
+  } catch (error: any) {
+    return "Churn analysis unavailable. Review customer 'Last Purchase Date' manually for insights.";
+  }
+}
+
+

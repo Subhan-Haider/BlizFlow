@@ -29,7 +29,8 @@ import {
   Truck,
   Building2,
   Loader2,
-  Share2
+  Share2,
+  Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
 import roleService from '@/services/roleService';
@@ -45,6 +46,9 @@ interface Supplier {
   email?: string;
   rating: number;
   notes?: string;
+  totalOrders?: number;
+  totalSpent?: number;
+  lastOrderDate?: string;
   createdAt: string;
 }
 
@@ -174,6 +178,9 @@ export default function SuppliersTab() {
           <h2 className="text-xl font-bold flex items-center gap-2">
             <Users className="h-5 w-5 text-blue-600" />
             Supplier Directory
+            <Badge variant="outline" className="text-[9px] bg-green-50 text-green-600 border-green-200 animate-pulse">
+              LIVE SYNC
+            </Badge>
           </h2>
           <p className="text-sm text-muted-foreground">Manage your sourcing partners and manufacturers</p>
         </div>
@@ -326,20 +333,31 @@ export default function SuppliersTab() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div className="grid grid-cols-3 gap-2 mb-4">
                       <div className="bg-gray-50 dark:bg-gray-900/40 p-2 rounded-lg text-center">
-                        <p className="text-[10px] text-muted-foreground uppercase font-semibold">Reliability</p>
+                        <p className="text-[9px] text-muted-foreground uppercase font-black">Spent</p>
+                        <p className="text-xs font-bold mt-1 text-indigo-600">${(supplier.totalSpent || 0).toLocaleString()}</p>
+                      </div>
+                      <div className="bg-gray-50 dark:bg-gray-900/40 p-2 rounded-lg text-center">
+                        <p className="text-[9px] text-muted-foreground uppercase font-black">Orders</p>
+                        <p className="text-xs font-bold mt-1 text-blue-600">{supplier.totalOrders || 0}</p>
+                      </div>
+                      <div className="bg-gray-50 dark:bg-gray-900/40 p-2 rounded-lg text-center">
+                        <p className="text-[9px] text-muted-foreground uppercase font-black">Rating</p>
                         <div className="flex justify-center mt-1">
                           {[...Array(5)].map((_, i) => (
-                            <Star key={i} className={`h-3 w-3 ${i < supplier.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                            <Star key={i} className={`h-2.5 w-2.5 ${i < supplier.rating ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
                           ))}
                         </div>
                       </div>
-                      <div className="bg-gray-50 dark:bg-gray-900/40 p-2 rounded-lg text-center flex flex-col justify-center">
-                        <p className="text-[10px] text-muted-foreground uppercase font-semibold">Performance</p>
-                        <p className="text-xs font-bold mt-1 text-green-600">Verified</p>
-                      </div>
                     </div>
+
+                    {supplier.lastOrderDate && (
+                      <div className="flex items-center gap-2 mb-4 text-[10px] text-muted-foreground bg-blue-50/50 dark:bg-blue-900/20 p-2 rounded-lg border border-blue-100/50">
+                        <Clock className="h-3 w-3 text-blue-500" />
+                        <span>Last order: {new Date(supplier.lastOrderDate).toLocaleDateString()}</span>
+                      </div>
+                    )}
 
                     {supplier.notes && (
                       <p className="text-xs text-muted-foreground mb-4 line-clamp-2 italic px-2 border-l-2 border-blue-200">
