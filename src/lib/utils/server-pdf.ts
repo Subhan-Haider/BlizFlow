@@ -46,6 +46,26 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   const pageWidth = 210;
   let currentY = 20;
 
+  // Helper to format dates robustly
+  const formatDate = (date: any) => {
+    if (!date) return 'N/A';
+    try {
+      // Handle Firestore Timestamps (Admin SDK and Client SDK)
+      if (date && typeof date.toDate === 'function') {
+        return date.toDate().toLocaleDateString();
+      }
+      if (date && date._seconds !== undefined) {
+        return new Date(date._seconds * 1000).toLocaleDateString();
+      }
+      // Handle string or Date object
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return 'Invalid Date';
+      return d.toLocaleDateString();
+    } catch (e) {
+      return 'Invalid Date';
+    }
+  };
+
   // Header
   doc.setFontSize(22);
   doc.setFont('helvetica', 'bold');
@@ -94,13 +114,13 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   doc.setFontSize(10);
   doc.text(invoice.clientName, margin, currentY);
   
-  doc.text(`Issue Date: ${new Date(invoice.issueDate).toLocaleDateString()}`, col2, currentY);
+  doc.text(`Issue Date: ${formatDate(invoice.issueDate || (invoice as any).createdAt)}`, col2, currentY);
   currentY += 5;
   
   if (invoice.clientEmail) {
     doc.text(invoice.clientEmail, margin, currentY);
   }
-  doc.text(`Due Date: ${new Date(invoice.dueDate).toLocaleDateString()}`, col2, currentY);
+  doc.text(`Due Date: ${formatDate(invoice.dueDate)}`, col2, currentY);
   currentY += 5;
   
   doc.text(`Status: ${invoice.status.toUpperCase()}`, col2, currentY);

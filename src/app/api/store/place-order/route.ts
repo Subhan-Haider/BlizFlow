@@ -57,7 +57,11 @@ export async function POST(req: NextRequest) {
 
         batch.set(orderRef, orderData);
 
-        // 2. Create invoice in user's subcollection
+        // 2. Fetch merchant company settings for proper invoice branding
+        const companySettingsSnap = await adminDb.collection('users').doc(ownerId).collection('settings').doc('company').get();
+        const companyData = companySettingsSnap.exists ? companySettingsSnap.data() : {};
+        
+        // 3. Create invoice in user's subcollection
         const invoiceData = {
             invoiceNumber: `INV-${Date.now()}`,
             userId: ownerId,
@@ -66,7 +70,14 @@ export async function POST(req: NextRequest) {
             clientEmail: email,
             clientPhone: phone,
             clientAddress: orderData.shippingAddress,
-            companyName: companyName || '',
+            // Header information from Merchant settings
+            companyName: companyData?.companyName || 'BlizFlow',
+            companyAddress: companyData?.companyAddress || '',
+            companyPhone: companyData?.companyPhone || '',
+            companyEmail: companyData?.companyEmail || '',
+            logoUrl: companyData?.logoUrl || null,
+            // Customer company (saved for reference but not used in header)
+            customerCompany: companyName || '', 
             items: items.map((item: any) => ({
                 description: item.productName,
                 quantity: item.quantity,
@@ -76,7 +87,9 @@ export async function POST(req: NextRequest) {
             subtotal,
             total,
             status: (paymentStatus === 'paid' || paymentMethod === 'pay_now') ? 'paid' : 'unpaid',
-            dueDate: Timestamp.fromDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
+            // Use ISO strings for PDF generator compatibility
+            issueDate: new Date().toISOString(),
+            dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
             createdAt: Timestamp.now(),
             updatedAt: Timestamp.now(),
             orderId: orderId,
@@ -84,6 +97,9 @@ export async function POST(req: NextRequest) {
         };
 
         batch.set(invoiceRef, invoiceData);
+
+        // Update order data company name to use merchant name for emails
+        (orderData as any).companyName = invoiceData.companyName;
 
         // 3. Update stock levels
         for (const item of items) {

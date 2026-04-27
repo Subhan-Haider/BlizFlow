@@ -1895,23 +1895,28 @@ service cloud.firestore {
     }
     
     // Audit logs (readable/writable by super admin only)
+    // Audit logs (readable by owner and super admin)
     match /auditLogs/{logId} {
-      // Only super admin can read audit logs
-      allow read: if isSuperAdmin();
+      // Only super admin and owner can read audit logs
+      allow read: if isSuperAdmin() || (isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid));
       // Allow creating audit logs (for logging actions)
       allow create: if request.auth != null;
       // Only super admin can update/delete
       allow update, delete: if isSuperAdmin();
     }
     
-    // Error logs (readable/writable by super admin only)
+    // Error logs (readable by owner and super admin)
     match /errorLogs/{logId} {
-      allow read, write: if isSuperAdmin();
+      allow read: if isSuperAdmin() || (isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid));
+      allow create: if request.auth != null;
+      allow update, delete: if isSuperAdmin();
     }
     
-    // Email logs (readable/writable by super admin only)
+    // Email logs (readable by owner and super admin)
     match /emailLogs/{logId} {
-      allow read, write: if isSuperAdmin();
+      allow read: if isSuperAdmin() || (isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid));
+      allow create: if request.auth != null;
+      allow update, delete: if isSuperAdmin();
     }
     
     // Login history (readable/writable by super admin only)
@@ -2236,17 +2241,14 @@ service cloud.firestore {
     
     // Notifications (user-specific)
     match /notifications/{notificationId} {
-      allow read, write: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow read, write: if request.auth != null && (resource == null || resource.data.userId == request.auth.uid);
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
     // Activity Feed (user-specific)
     match /activityFeed/{activityId} {
-      allow read: if request.auth != null && (
-        resource.data.userId == request.auth.uid ||
-        isSuperAdmin()
-      );
+      allow read: if isSuperAdmin() || (isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid));
       allow create: if request.auth != null;
       allow update, delete: if isSuperAdmin();
     }
@@ -2273,20 +2275,20 @@ service cloud.firestore {
       );
     }
     
-    // Tags
+    // Tags - Public Read for Storefront
     match /tags/{tagId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (
-        resource.data.userId == request.auth.uid ||
+      allow read: if true;
+      allow write: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
         isSuperAdmin()
       );
     }
     
-    // Categories
+    // Categories - Public Read for Storefront
     match /categories/{categoryId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && (
-        resource.data.userId == request.auth.uid ||
+      allow read: if true;
+      allow write: if isAuthenticated() && (
+        (resource != null && resource.data.userId == request.auth.uid) ||
         isSuperAdmin()
       );
     }
@@ -2812,11 +2814,12 @@ service cloud.firestore {
       // Admins can read/write for management
       allow read, write: if isAdmin();
       // Users can read their own gift cards (including list queries)
-      allow read: if (isAuthenticated() && (
-        resource == null || // Allow list queries
-        resource.data.userId == request.auth.uid ||
-        (resource.data.keys().hasAny(['userId']) == false) // Allow if userId field doesn't exist (backward compatibility)
-      )) || (resource != null && resource.data.status == 'active');
+      allow read: if (resource == null || resource.data.status == 'active') || 
+                     (isAuthenticated() && (
+                       resource == null || 
+                       resource.data.userId == request.auth.uid ||
+                       (resource.data.keys().hasAny(['userId']) == false)
+                     ));
       // Users can create their own gift cards
       allow create: if isAuthenticated() && (
         request.resource.data.userId == request.auth.uid ||
@@ -2855,11 +2858,12 @@ service cloud.firestore {
       // Admins can read/write for management
       allow read, write: if isAdmin();
       // Users can read their own coupons (including list queries)
-      allow read: if (isAuthenticated() && (
-        resource == null || // Allow list queries
-        resource.data.userId == request.auth.uid ||
-        (resource.data.keys().hasAny(['userId']) == false) // Allow if userId field doesn't exist (backward compatibility)
-      )) || (resource != null && resource.data.status == 'active');
+      allow read: if (resource == null || resource.data.status == 'active') || 
+                     (isAuthenticated() && (
+                       resource == null || 
+                       resource.data.userId == request.auth.uid ||
+                       (resource.data.keys().hasAny(['userId']) == false)
+                     ));
       // Users can create their own coupons
       allow create: if isAuthenticated() && (
         request.resource.data.userId == request.auth.uid ||

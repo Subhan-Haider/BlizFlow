@@ -67,6 +67,29 @@ export default function StoreInvoicePage() {
         );
     }
 
+    const formatDate = (date: any) => {
+        if (!date) return 'N/A';
+        try {
+            // Handle Firestore Timestamp
+            if (date.toDate && typeof date.toDate === 'function') {
+                return date.toDate().toLocaleDateString('en-US', {
+                    month: 'long',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+            }
+            // Handle ISO string or date object
+            return new Date(date).toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
+            });
+        } catch (e) {
+            console.error('Error formatting date:', e);
+            return 'Invalid Date';
+        }
+    };
+
     return (
         <div className="min-h-screen bg-background py-12 px-4">
             <div className="max-w-4xl mx-auto">
@@ -124,11 +147,7 @@ export default function StoreInvoicePage() {
                                     <h3 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Invoice Date</h3>
                                     <div className="flex items-center gap-2">
                                         <Calendar className="h-4 w-4 text-muted-foreground" />
-                                        <p>{invoice.createdAt?.toDate().toLocaleDateString('en-US', {
-                                            month: 'long',
-                                            day: 'numeric',
-                                            year: 'numeric'
-                                        })}</p>
+                                        <p>{formatDate(invoice.issueDate || invoice.createdAt)}</p>
                                     </div>
                                 </div>
                                 {invoice.dueDate && (
@@ -136,11 +155,7 @@ export default function StoreInvoicePage() {
                                         <h3 className="text-sm font-semibold text-muted-foreground uppercase mb-2">Due Date</h3>
                                         <div className="flex items-center gap-2">
                                             <Calendar className="h-4 w-4 text-muted-foreground" />
-                                            <p>{invoice.dueDate?.toDate().toLocaleDateString('en-US', {
-                                                month: 'long',
-                                                day: 'numeric',
-                                                year: 'numeric'
-                                            })}</p>
+                                            <p>{formatDate(invoice.dueDate)}</p>
                                         </div>
                                     </div>
                                 )}

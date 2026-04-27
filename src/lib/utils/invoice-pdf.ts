@@ -177,6 +177,27 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
   `).join('');
 
 
+  // Helper to format dates robustly
+  const formatDate = (date: any) => {
+    if (!date) return 'N/A';
+    try {
+      // Handle Firestore Timestamps
+      if (date && typeof date.toDate === 'function') {
+        return date.toDate().toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+      }
+      // Handle seconds/nanoseconds object
+      if (date && date.seconds !== undefined) {
+        return new Date(date.seconds * 1000).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+      }
+      // Handle string or Date object
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return 'Invalid Date';
+      return d.toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
+    } catch (e) {
+      return 'Invalid Date';
+    }
+  };
+
   return `
 <!DOCTYPE html>
 <html>
@@ -392,17 +413,17 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
   </div>
 
   <!-- Dates -->
-  ${(invoice.issueDate || invoice.dueDate) ? `
+  ${(invoice.issueDate || (invoice as any).createdAt || invoice.dueDate) ? `
   <div class="dates">
-    ${invoice.issueDate ? `
+    ${(invoice.issueDate || (invoice as any).createdAt) ? `
     <div class="date-item">
       <strong>Issue Date:</strong>
-      <span>${new Date(invoice.issueDate).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' })}</span>
+      <span>${formatDate(invoice.issueDate || (invoice as any).createdAt)}</span>
     </div>` : ''}
     ${invoice.dueDate ? `
     <div class="date-item">
       <strong>Due Date:</strong>
-      <span>${new Date(invoice.dueDate).toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' })}</span>
+      <span>${formatDate(invoice.dueDate)}</span>
     </div>` : ''}
   </div>` : ''}
 
