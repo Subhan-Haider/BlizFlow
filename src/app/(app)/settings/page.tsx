@@ -251,18 +251,20 @@ export default function SettingsPage() {
 
     setIsCheckingSlug(true);
     try {
-      const q = query(
-        collection(db, 'users'),
-        where('shopSlug', '==', slug)
-      );
-      const snapshot = await getDocs(q);
+      // Check the public slugs collection instead of restricted users collection
+      const slugDoc = await getDoc(doc(db, 'slugs', slug.toLowerCase()));
       
-      const isMySlug = snapshot.docs.some(doc => doc.id === user?.uid);
-      
-      if (snapshot.empty || isMySlug) {
+      if (!slugDoc.exists()) {
         setSlugStatus('available');
       } else {
-        setSlugStatus('taken');
+        const slugData = slugDoc.data();
+        const isMySlug = slugData.ownerId === user?.uid;
+        
+        if (isMySlug) {
+          setSlugStatus('available');
+        } else {
+          setSlugStatus('taken');
+        }
       }
     } catch (error) {
       console.error('Error checking slug:', error);
