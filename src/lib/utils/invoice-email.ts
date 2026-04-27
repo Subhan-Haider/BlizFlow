@@ -46,8 +46,8 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
     <tr>
       <td style="padding: 10px; border-bottom: 1px solid #ddd;">${item.description}</td>
       <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.quantity}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${item.unitPrice.toFixed(2)}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${item.total.toFixed(2)}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${Number(item.unitPrice || 0).toFixed(2)}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${Number(item.total || 0).toFixed(2)}</td>
     </tr>
   `).join('');
 
@@ -82,7 +82,7 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
     <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-left: 4px solid #3498db;">
       <p style="margin: 5px 0;"><strong>Issue Date:</strong> ${formatDate(invoice.issueDate)}</p>
       <p style="margin: 5px 0;"><strong>Due Date:</strong> ${formatDate(invoice.dueDate)}</p>
-      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #2c3e50;">$${invoice.total.toFixed(2)}</span></p>
+      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #2c3e50;">$${Number(invoice.total || 0).toFixed(2)}</span></p>
     </div>
 
     <h3 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px;">Invoice Details</h3>
@@ -105,15 +105,15 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
       <table style="margin-left: auto; border-collapse: collapse;">
         <tr>
           <td style="padding: 8px 15px; text-align: right; font-weight: bold;">Subtotal:</td>
-          <td style="padding: 8px 15px; text-align: right;">$${invoice.subtotal.toFixed(2)}</td>
+          <td style="padding: 8px 15px; text-align: right;">$${Number(invoice.subtotal || 0).toFixed(2)}</td>
         </tr>
         <tr>
           <td style="padding: 8px 15px; text-align: right; font-weight: bold;">Tax:</td>
-          <td style="padding: 8px 15px; text-align: right;">$${invoice.tax.toFixed(2)}</td>
+          <td style="padding: 8px 15px; text-align: right;">$${Number(invoice.tax || 0).toFixed(2)}</td>
         </tr>
         <tr style="background: #2c3e50; color: white;">
           <td style="padding: 12px 15px; text-align: right; font-weight: bold; font-size: 18px;">Total:</td>
-          <td style="padding: 12px 15px; text-align: right; font-weight: bold; font-size: 18px;">$${invoice.total.toFixed(2)}</td>
+          <td style="padding: 12px 15px; text-align: right; font-weight: bold; font-size: 18px;">$${Number(invoice.total || 0).toFixed(2)}</td>
         </tr>
       </table>
     </div>
@@ -156,12 +156,12 @@ Due Date: ${new Date(invoice.dueDate).toLocaleDateString()}
 
 Items:
 ${invoice.lineItems.map(item =>
-    `- ${item.description}: ${item.quantity} x $${item.unitPrice.toFixed(2)} = $${item.total.toFixed(2)}`
+    `- ${item.description}: ${item.quantity} x $${Number(item.unitPrice || 0).toFixed(2)} = $${Number(item.total || 0).toFixed(2)}`
   ).join('\n')}
 
-Subtotal: $${invoice.subtotal.toFixed(2)}
-Tax: $${invoice.tax.toFixed(2)}
-Total: $${invoice.total.toFixed(2)}
+Subtotal: $${Number(invoice.subtotal || 0).toFixed(2)}
+Tax: $${Number(invoice.tax || 0).toFixed(2)}
+Total: $${Number(invoice.total || 0).toFixed(2)}
 
 ${invoice.notes ? `Notes: ${invoice.notes}\n` : ''}
 

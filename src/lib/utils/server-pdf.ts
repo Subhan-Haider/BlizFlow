@@ -128,8 +128,8 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
     
     doc.text(item.description, margin + 2, currentY);
     doc.text(item.quantity.toString(), 130, currentY, { align: 'center' });
-    doc.text(`$${item.unitPrice.toFixed(2)}`, 160, currentY, { align: 'right' });
-    doc.text(`$${item.total.toFixed(2)}`, pageWidth - margin - 2, currentY, { align: 'right' });
+    doc.text(`$${Number(item.unitPrice || 0).toFixed(2)}`, 160, currentY, { align: 'right' });
+    doc.text(`$${Number(item.total || 0).toFixed(2)}`, pageWidth - margin - 2, currentY, { align: 'right' });
     
     currentY += 7;
     doc.setDrawColor(230, 230, 230);
@@ -143,23 +143,23 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   doc.setFontSize(10);
   
   doc.text('Subtotal:', totalsX - 40, currentY, { align: 'left' });
-  doc.text(`$${invoice.subtotal.toFixed(2)}`, totalsX, currentY, { align: 'right' });
+  doc.text(`$${Number(invoice.subtotal || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
   currentY += 6;
 
   if (invoice.discountAmount && invoice.discountAmount > 0) {
     doc.text(`Discount ${invoice.discountType === 'percent' ? `(${invoice.discountValue}%)` : ''}:`, totalsX - 40, currentY, { align: 'left' });
-    doc.text(`-$${invoice.discountAmount.toFixed(2)}`, totalsX, currentY, { align: 'right' });
+    doc.text(`-$${Number(invoice.discountAmount || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
     currentY += 6;
   }
 
   doc.text('Tax:', totalsX - 40, currentY, { align: 'left' });
-  doc.text(`$${invoice.tax.toFixed(2)}`, totalsX, currentY, { align: 'right' });
+  doc.text(`$${Number(invoice.tax || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
   currentY += 8;
 
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
   doc.text('Total:', totalsX - 40, currentY, { align: 'left' });
-  doc.text(`$${invoice.total.toFixed(2)}`, totalsX, currentY, { align: 'right' });
+  doc.text(`$${Number(invoice.total || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
 
   // Notes
   if (invoice.notes) {

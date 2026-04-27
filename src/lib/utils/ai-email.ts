@@ -65,17 +65,17 @@ Invoice Number: ${invoice.invoiceNumber || 'N/A'}
 Client: ${invoice.clientName || 'Valued Client'}
 Issue Date: ${formatDate(invoice.issueDate)}
 Due Date: ${formatDate(invoice.dueDate)}
-Total Amount: $${(invoice.total || 0).toFixed(2)}
+Total Amount: $${Number(invoice.total || 0).toFixed(2)}
 Status: ${invoice.status || 'Sent'}
 
 Line Items:
 ${invoice.lineItems.map(item =>
-      `- ${item.description}: ${item.quantity} x $${item.unitPrice.toFixed(2)} = $${item.total.toFixed(2)}`
+      `- ${item.description}: ${item.quantity} x $${Number(item.unitPrice || 0).toFixed(2)} = $${Number(item.total || 0).toFixed(2)}`
     ).join('\n')}
 
-Subtotal: $${invoice.subtotal.toFixed(2)}
-Tax: $${invoice.tax.toFixed(2)}
-Total: $${invoice.total.toFixed(2)}
+Subtotal: $${Number(invoice.subtotal || 0).toFixed(2)}
+Tax: $${Number(invoice.tax || 0).toFixed(2)}
+Total: $${Number(invoice.total || 0).toFixed(2)}
 ${invoice.notes ? `\nNotes: ${invoice.notes}` : ''}
     `.trim();
 
@@ -121,7 +121,7 @@ Generate both:
       console.warn('[AI Email] OpenRouter failed, using default template:', aiError.message);
       return {
         subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
-        body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${invoice.total.toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
+        body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${Number(invoice.total || 0).toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
         html: generateFallbackEmailHTML(invoice),
       };
     }
@@ -138,14 +138,14 @@ Generate both:
         // Return default email content without throwing
         return {
           subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
-          body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${invoice.total.toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
+          body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${Number(invoice.total || 0).toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
           html: generateFallbackEmailHTML(invoice),
         };
       }
       // For other errors, also fallback silently
       return {
         subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
-        body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${invoice.total.toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
+        body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${Number(invoice.total || 0).toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
         html: generateFallbackEmailHTML(invoice),
       };
     }
@@ -189,7 +189,7 @@ Generate both:
 
     return {
       subject: subject || `Invoice ${invoice.invoiceNumber} from BlizFlow`,
-      body: body || `Dear ${invoice.clientName},\n\nPlease find attached invoice #${invoice.invoiceNumber} for $${invoice.total.toFixed(2)}.\n\nThank you for your business!`,
+      body: body || `Dear ${invoice.clientName},\n\nPlease find attached invoice #${invoice.invoiceNumber} for $${Number(invoice.total || 0).toFixed(2)}.\n\nThank you for your business!`,
       html,
     };
   } catch (error: any) {
@@ -198,7 +198,7 @@ Generate both:
     // No console logging - completely silent fallback
     return {
       subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
-      body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${invoice.total.toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
+      body: `Dear ${invoice.clientName},\n\nPlease find attached your invoice #${invoice.invoiceNumber} for $${Number(invoice.total || 0).toFixed(2)}.\n\nDue Date: ${new Date(invoice.dueDate).toLocaleDateString()}\n\nThank you for your business!\n\nBest regards,\nBlizFlow Team`,
       html: generateFallbackEmailHTML(invoice),
     };
   }
@@ -225,7 +225,7 @@ function generateEmailHTML(body: string, invoice: InvoiceData): string {
     <div style="margin-top: 30px; padding: 15px; background: #f9f9f9; border-left: 4px solid #3498db; border-radius: 4px;">
       <p style="margin: 5px 0;"><strong>Invoice Summary:</strong></p>
       <p style="margin: 5px 0;">Invoice #${invoice.invoiceNumber}</p>
-      <p style="margin: 5px 0;">Total Amount: <strong style="font-size: 18px; color: #2c3e50;">$${invoice.total.toFixed(2)}</strong></p>
+      <p style="margin: 5px 0;">Total Amount: <strong style="font-size: 18px; color: #2c3e50;">$${Number(invoice.total || 0).toFixed(2)}</strong></p>
       <p style="margin: 5px 0;">Due Date: ${new Date(invoice.dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
     </div>
 
@@ -249,8 +249,8 @@ function generateFallbackEmailHTML(invoice: InvoiceData): string {
     <tr>
       <td style="padding: 10px; border-bottom: 1px solid #ddd;">${item.description}</td>
       <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: center;">${item.quantity}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${item.unitPrice.toFixed(2)}</td>
-      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${item.total.toFixed(2)}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${Number(item.unitPrice || 0).toFixed(2)}</td>
+      <td style="padding: 10px; border-bottom: 1px solid #ddd; text-align: right;">$${Number(item.total || 0).toFixed(2)}</td>
     </tr>
   `).join('');
 
@@ -274,7 +274,7 @@ function generateFallbackEmailHTML(invoice: InvoiceData): string {
     <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-left: 4px solid #3498db;">
       <p style="margin: 5px 0;"><strong>Issue Date:</strong> ${new Date(invoice.issueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
       <p style="margin: 5px 0;"><strong>Due Date:</strong> ${new Date(invoice.dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #2c3e50;">$${invoice.total.toFixed(2)}</span></p>
+      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #2c3e50;">$${Number(invoice.total || 0).toFixed(2)}</span></p>
     </div>
 
     <p style="margin-top: 30px;">Thank you for your business!</p>
