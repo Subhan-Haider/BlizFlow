@@ -100,9 +100,21 @@ export default function CartPage() {
           
           if (productSnap.exists()) {
             const p = productSnap.data();
-            const min = parseInt(p.minOrderQuantity || '1');
-            const max = p.maxOrderQuantity ? parseInt(p.maxOrderQuantity) : (p.stock !== undefined ? parseInt(p.stock) : null);
-            const stock = parseInt(p.quantity || p.stock || '999');
+            
+            // Handle variants
+            let min = parseInt(p.minOrderQuantity || '1');
+            let max = p.maxOrderQuantity ? parseInt(p.maxOrderQuantity) : (p.stock !== undefined ? parseInt(p.stock) : null);
+            let stock = parseInt(p.quantity || p.stock || '999');
+            
+            if (item.productId.includes('-')) {
+              const variantId = item.productId.split('-').pop();
+              const variant = p.variants?.find((v: any) => v.id === variantId);
+              if (variant) {
+                if (variant.minOrderQuantity) min = parseInt(variant.minOrderQuantity);
+                if (variant.maxOrderQuantity) max = parseInt(variant.maxOrderQuantity);
+                if (variant.quantity !== undefined) stock = parseInt(variant.quantity);
+              }
+            }
             
             // Check if limits or stock changed
             const limitsChanged = item.minOrderQuantity !== min || item.maxOrderQuantity !== max || item.stockQuantity !== stock;
@@ -302,7 +314,7 @@ export default function CartPage() {
 
                               <div className="flex items-center justify-between mt-4">
                                 <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200/50">
-                                  {item.minOrderQuantity !== item.maxOrderQuantity && (
+                                  {Number(item.minOrderQuantity) !== Number(item.maxOrderQuantity) && (
                                     <Button 
                                       variant="ghost" 
                                       size="icon" 
@@ -314,7 +326,7 @@ export default function CartPage() {
                                     </Button>
                                   )}
                                   <span className="w-8 text-center font-black text-sm">{item.quantity}</span>
-                                  {item.minOrderQuantity !== item.maxOrderQuantity && (
+                                  {Number(item.minOrderQuantity) !== Number(item.maxOrderQuantity) && (
                                     <Button 
                                       variant="ghost" 
                                       size="icon" 

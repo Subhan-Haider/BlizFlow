@@ -581,27 +581,31 @@ export default function ProductDetailPage() {
 
                 <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-4 mb-8">
                   <div className="flex items-center bg-gray-100/80 dark:bg-gray-800/80 rounded-2xl p-1.5 border border-border/50 xl:w-40 w-full justify-between shadow-inner">
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                      onClick={() => setQuantity(Math.max(Math.min(effectiveMin, effectiveMax), displayQty - 1))}
-                      disabled={displayQty <= Math.min(effectiveMin, effectiveMax)}
-                    >
-                      <Minus className="h-5 w-5" />
-                    </Button>
+                    {effectiveMin !== effectiveMax && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        onClick={() => setQuantity(Math.max(Math.min(effectiveMin, effectiveMax), displayQty - 1))}
+                        disabled={displayQty <= Math.min(effectiveMin, effectiveMax)}
+                      >
+                        <Minus className="h-5 w-5" />
+                      </Button>
+                    )}
                     <span className="w-12 text-center text-xl font-black">
                       {displayQty}
                     </span>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                      onClick={() => setQuantity(Math.min(effectiveMax, displayQty + 1))}
-                      disabled={displayQty >= effectiveMax}
-                    >
-                      <Plus className="h-5 w-5" />
-                    </Button>
+                    {effectiveMin !== effectiveMax && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        onClick={() => setQuantity(Math.min(effectiveMax, displayQty + 1))}
+                        disabled={displayQty >= effectiveMax}
+                      >
+                        <Plus className="h-5 w-5" />
+                      </Button>
+                    )}
                   </div>
 
                   <div className="flex gap-3 flex-1">
