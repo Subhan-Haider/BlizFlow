@@ -26,6 +26,7 @@ interface LineItem {
   unitPrice: number;
   total: number;
   productId?: string;
+  variantId?: string;
   maxQuantity?: number;
 }
 
@@ -800,41 +801,50 @@ export default function EditInvoicePage() {
             <div className="space-y-4">
               {lineItems.map((item, index) => (
                 <div key={index} className="grid grid-cols-12 gap-4 items-start md:items-center bg-white dark:bg-gray-800/40 p-3 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm md:shadow-none md:border-none md:p-0">
-                  <div className="col-span-12 md:col-span-5">
+                  <div className="col-span-12 md:col-span-5 min-w-0">
                     <Label className="md:hidden mb-2 block">Description / Product</Label>
-                    <div className="flex flex-col sm:flex-row gap-2">
+                    <div className="flex flex-col sm:flex-row gap-2 min-w-0">
                       <select
                         value={item.productId || ""}
                         onChange={(e) => {
                           const val = e.target.value;
                           if (val) {
-                            // Check if already added in another row
-                            const isAlreadyAdded = lineItems.some((li, i) => i !== index && li.productId === val);
-                            if (isAlreadyAdded) {
-                              toast.error('This product is already added to the invoice.');
-                              return;
-                            }
-
                             const selectedProduct = products?.find((p: any) => p.id === val);
                             if (selectedProduct) {
-                              updateLineItem(index, 'description', selectedProduct.name || '');
-                              updateLineItem(index, 'unitPrice', selectedProduct.price || 0);
-                              updateLineItem(index, 'productId', selectedProduct.id);
-                              updateLineItem(index, 'maxQuantity', selectedProduct.quantity || 0);
+                              const hasVariants = selectedProduct.variants && selectedProduct.variants.length > 0;
                               
-                              // Check if we exceed stock immediately when selecting
-                              const currentQty = Number(item.quantity) || 0;
-                              if (selectedProduct.quantity !== undefined && currentQty > selectedProduct.quantity) {
-                                toast.error(`Only ${selectedProduct.quantity} units available in stock. Quantity updated.`);
-                                updateLineItem(index, 'quantity', selectedProduct.quantity);
+                              if (!hasVariants) {
+                                const isAlreadyAdded = lineItems.some((li, i) => i !== index && li.productId === val && !li.variantId);
+                                if (isAlreadyAdded) {
+                                  toast.error('This product is already added to the invoice.');
+                                  return;
+                                }
+                                updateLineItem(index, 'productId', selectedProduct.id);
+                                updateLineItem(index, 'variantId', undefined);
+                                updateLineItem(index, 'description', selectedProduct.name || '');
+                                updateLineItem(index, 'unitPrice', selectedProduct.price || 0);
+                                updateLineItem(index, 'maxQuantity', selectedProduct.quantity || 0);
+                                
+                                const currentQty = Number(item.quantity) || 0;
+                                if (selectedProduct.quantity !== undefined && currentQty > selectedProduct.quantity) {
+                                  toast.error(`Only ${selectedProduct.quantity} units available in stock. Quantity updated.`);
+                                  updateLineItem(index, 'quantity', selectedProduct.quantity);
+                                }
+                              } else {
+                                updateLineItem(index, 'productId', selectedProduct.id);
+                                updateLineItem(index, 'variantId', '');
+                                updateLineItem(index, 'description', selectedProduct.name || '');
+                                updateLineItem(index, 'unitPrice', selectedProduct.price || 0);
+                                updateLineItem(index, 'maxQuantity', undefined);
                               }
                             }
                           } else {
                             updateLineItem(index, 'productId', undefined);
+                            updateLineItem(index, 'variantId', undefined);
                             updateLineItem(index, 'maxQuantity', undefined);
                           }
                         }}
-                        className="flex-1 h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                        className="flex-1 min-w-0 w-full sm:w-auto h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                         disabled={productsLoading || !products || products.length === 0}
                         title="Select a product from inventory"
                         aria-label="Select a product from inventory"
@@ -846,12 +856,61 @@ export default function EditInvoicePage() {
                           </option>
                         ))}
                       </select>
+
+                      {(() => {
+                        const selectedProduct = products?.find((p: any) => p.id === item.productId);
+                        if (selectedProduct?.variants && selectedProduct.variants.length > 0) {
+                          return (
+                            <select
+                              value={item.variantId || ""}
+                              onChange={(e) => {
+                                const vId = e.target.value;
+                                if (!vId) {
+                                  updateLineItem(index, 'variantId', undefined);
+                                  updateLineItem(index, 'maxQuantity', undefined);
+                                  return;
+                                }
+                                
+                                const isAlreadyAdded = lineItems.some((li, i) => i !== index && li.productId === item.productId && li.variantId === vId);
+                                if (isAlreadyAdded) {
+                                  toast.error('This model is already added to the invoice.');
+                                  return;
+                                }
+
+                                const variant = selectedProduct.variants.find((v: any) => v.id === vId);
+                                if (variant) {
+                                  updateLineItem(index, 'variantId', vId);
+                                  updateLineItem(index, 'description', `${selectedProduct.name} - ${variant.name}`);
+                                  updateLineItem(index, 'unitPrice', variant.price || selectedProduct.price || 0);
+                                  updateLineItem(index, 'maxQuantity', variant.quantity || 0);
+                                  
+                                  const currentQty = Number(item.quantity) || 0;
+                                  if (variant.quantity !== undefined && currentQty > variant.quantity) {
+                                    toast.error(`Only ${variant.quantity} units available in stock. Quantity updated.`);
+                                    updateLineItem(index, 'quantity', variant.quantity);
+                                  }
+                                }
+                              }}
+                              className="flex-1 min-w-0 w-full sm:w-auto h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                            >
+                              <option value="">Select Model...</option>
+                              {selectedProduct.variants.map((v: any) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.name} - ${v.price || selectedProduct.price} ({v.quantity} in stock)
+                                </option>
+                              ))}
+                            </select>
+                          );
+                        }
+                        return null;
+                      })()}
                       <Textarea
                         value={item.description}
                         onChange={(e) => updateLineItem(index, 'description', e.target.value)}
                         placeholder="Or enter description manually"
-                        className="flex-[2] min-h-[42px] py-2 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 resize-y"
+                        className="flex-[2] min-w-0 min-h-[42px] py-2 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
                         rows={1}
+                        autoResize={true}
                       />
                     </div>
                   </div>
@@ -865,9 +924,8 @@ export default function EditInvoicePage() {
                       onChange={(e) => {
                         let val = Number(e.target.value) || 0;
                         if (item.maxQuantity !== undefined && item.productId) {
-                          // Check total quantity of this product across ALL line items
                           const otherItemsTotal = lineItems.reduce((acc, currentItem, currentIdx) => {
-                            if (currentIdx !== index && currentItem.productId === item.productId) {
+                            if (currentIdx !== index && currentItem.productId === item.productId && currentItem.variantId === item.variantId) {
                               return acc + (Number(currentItem.quantity) || 0);
                             }
                             return acc;
@@ -875,7 +933,7 @@ export default function EditInvoicePage() {
                           
                           if (val + otherItemsTotal > item.maxQuantity) {
                             const maxAllowedHere = Math.max(0, item.maxQuantity - otherItemsTotal);
-                            toast.error(`Only ${item.maxQuantity} total units of this product available in stock.`);
+                            toast.error(`Only ${item.maxQuantity} total units of this product/model available in stock.`);
                             val = maxAllowedHere;
                           }
                         } else if (item.maxQuantity !== undefined && val > item.maxQuantity) {

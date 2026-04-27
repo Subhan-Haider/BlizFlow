@@ -166,6 +166,7 @@ class OrderService {
       }
 
       const orderData = orderDoc.data() as Order;
+      const previousStatus = orderData.status;
 
       await updateDoc(doc(db, 'orders', orderId), {
         status,
@@ -173,21 +174,49 @@ class OrderService {
       });
 
       // If order is cancelled, restore inventory
-      if (status === 'cancelled' && orderData.status !== 'cancelled') {
+      if (status === 'cancelled' && previousStatus !== 'cancelled') {
         const { increment } = await import('firebase/firestore');
+        const ownerIdForLookup = (orderData as any).ownerId || (orderData as any).userId;
+        let restoredCount = 0;
+        let failedCount = 0;
+
         for (const item of orderData.items) {
           try {
             const isPos = (item as any).source?.startsWith('pos_');
-            const productId = (item as any).originalProductId || item.productId;
-            const variantId = item.productId.includes('-') ? item.productId.split('-')[1] : null;
+            
+            // Resolve productId and variantId robustly
+            let productId: string;
+            let variantId: string | null;
+
+            if ((item as any).variantId) {
+              // Modern format: explicit variantId field on item
+              productId = (item as any).originalProductId || item.productId;
+              variantId = (item as any).variantId;
+            } else if ((item as any).originalProductId) {
+              // Legacy format: originalProductId + combined id like "productId-variantId"
+              productId = (item as any).originalProductId;
+              const combinedId = item.productId;
+              variantId = combinedId.startsWith(productId + '-')
+                ? combinedId.slice(productId.length + 1)
+                : null;
+            } else {
+              // Fallback
+              productId = item.productId;
+              variantId = null;
+            }
+
+            if (!ownerIdForLookup && !isPos) {
+              console.error(`Order ${orderId} missing ownerId — cannot restore stock for ${productId}`);
+              failedCount++;
+              continue;
+            }
 
             if (isPos) {
               const productRef = doc(db, 'posProducts', productId);
-              await updateDoc(productRef, {
-                stock: increment(item.quantity)
-              });
+              await updateDoc(productRef, { stock: increment(item.quantity) });
+              restoredCount++;
             } else {
-              const productRef = doc(db, 'users', orderData.ownerId, 'inventory', productId);
+              const productRef = doc(db, 'users', ownerIdForLookup, 'inventory', productId);
               
               if (variantId) {
                 const productSnap = await getDoc(productRef);
@@ -200,22 +229,26 @@ class OrderService {
                     }
                     return v;
                   });
-                  
+                  // Recalculate total quantity from all variants
+                  const totalQty = updatedVariants.reduce((sum: number, v: any) => sum + (v.quantity || 0), 0);
                   await updateDoc(productRef, {
                     variants: updatedVariants,
-                    quantity: increment(item.quantity)
+                    quantity: totalQty
                   });
+                  restoredCount++;
                 }
               } else {
-                await updateDoc(productRef, {
-                  quantity: increment(item.quantity)
-                });
+                await updateDoc(productRef, { quantity: increment(item.quantity) });
+                restoredCount++;
               }
             }
           } catch (error) {
             console.error(`Failed to restore inventory for product ${item.productId}:`, error);
+            failedCount++;
           }
         }
+
+        console.log(`[Cancel Order] Stock restored: ${restoredCount} items. Failed: ${failedCount} items.`);
       }
 
       // Send email notification based on status

@@ -171,8 +171,8 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
     <tr style="background: ${index % 2 === 0 ? '#ffffff' : '#f9f9f9'};">
       <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; color: #374151;">${escapeHtml(item.description)}</td>
       <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #374151;">${item.quantity || 0}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #374151;">$${(item.unitPrice || 0).toFixed(2)}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #374151;">$${(item.total || 0).toFixed(2)}</td>
+      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #374151;">$${Number(item.unitPrice || 0).toFixed(2)}</td>
+      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #374151;">$${Number(item.total || 0).toFixed(2)}</td>
     </tr>
   `).join('');
 
@@ -426,16 +426,16 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
     <table class="totals-table">
       <tr>
         <td>Subtotal:</td>
-        <td>$${(invoice.subtotal || 0).toFixed(2)}</td>
+        <td>$${Number(invoice.subtotal || 0).toFixed(2)}</td>
       </tr>
       ${invoice.discountAmount && invoice.discountAmount > 0 ? `
       <tr style="color: #065f46;">
         <td>Discount ${invoice.discountType === 'percent' ? `(${invoice.discountValue}%)` : ''}:</td>
-        <td>-$${(invoice.discountAmount || 0).toFixed(2)}</td>
+        <td>-$${Number(invoice.discountAmount || 0).toFixed(2)}</td>
       </tr>
       <tr>
         <td>After Discount:</td>
-        <td>$${(invoice.subtotalAfterDiscount || invoice.subtotal || 0).toFixed(2)}</td>
+        <td>$${Number(invoice.subtotalAfterDiscount || invoice.subtotal || 0).toFixed(2)}</td>
       </tr>
       ` : ''}
       ${invoice.isTaxFree ? `
@@ -443,12 +443,12 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
       ` : `
       <tr>
         <td>Tax${invoice.taxRate ? ` (${invoice.taxRate}%)` : ''}:</td>
-        <td>$${(invoice.tax || 0).toFixed(2)}</td>
+        <td>$${Number(invoice.tax || 0).toFixed(2)}</td>
       </tr>
       `}
       <tr class="grand-total">
         <td>Total:</td>
-        <td>$${(invoice.total || 0).toFixed(2)}</td>
+        <td>$${Number(invoice.total || 0).toFixed(2)}</td>
       </tr>
     </table>
   </div>
