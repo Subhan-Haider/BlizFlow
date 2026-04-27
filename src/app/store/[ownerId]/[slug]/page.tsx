@@ -871,8 +871,7 @@ export default function PublicProductPage() {
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setSearchQuery(cat)}
                   className={cn(
-                    "relative overflow-hidden cursor-pointer group rounded-2xl sm:rounded-3xl shadow-md border border-white/10",
-                    catIdx === 0 ? "row-span-2 h-[280px] sm:h-full" : "h-[130px] sm:h-[160px]"
+                    "relative overflow-hidden cursor-pointer group rounded-2xl sm:rounded-3xl shadow-md border border-white/10 h-[200px] sm:h-[240px]"
                   )}
                 >
                   <img 
