@@ -15,12 +15,22 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ success: false, error: 'Missing orderId or ownerId' }, { status: 400 });
         }
 
-        if (!adminDb) {
-            return NextResponse.json({ success: false, error: 'Firebase Admin not configured' }, { status: 500 });
+        // Query the owner's invoices for this orderId
+        let actualOwnerId = ownerId;
+        
+        // Resolve slug if needed
+        if (actualOwnerId.length < 20) {
+            const slugDoc = await adminDb.collection('slugs').doc(actualOwnerId.toLowerCase()).get();
+            if (slugDoc.exists) {
+                actualOwnerId = slugDoc.data()?.userId;
+            }
         }
 
-        // Query the owner's invoices for this orderId
-        const invoicesRef = adminDb.collection('users').doc(ownerId).collection('invoices');
+        if (!actualOwnerId) {
+            return NextResponse.json({ success: false, error: 'Could not resolve ownerId' }, { status: 400 });
+        }
+
+        const invoicesRef = adminDb.collection('users').doc(actualOwnerId).collection('invoices');
         const snapshot = await invoicesRef.where('orderId', '==', orderId).limit(1).get();
 
         if (snapshot.empty) {

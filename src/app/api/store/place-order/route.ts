@@ -48,8 +48,14 @@ export async function POST(req: NextRequest) {
         };
 
         const orderRef = adminDb.collection('orders').doc();
-        batch.set(orderRef, orderData);
         const orderId = orderRef.id;
+        const invoiceRef = adminDb.collection('users').doc(ownerId).collection('invoices').doc();
+        const invoiceId = invoiceRef.id;
+
+        // Add invoice link to order
+        (orderData as any).invoiceId = invoiceId;
+
+        batch.set(orderRef, orderData);
 
         // 2. Create invoice in user's subcollection
         const invoiceData = {
@@ -77,7 +83,6 @@ export async function POST(req: NextRequest) {
             notes: `Auto-generated from store order ${orderNumber}`
         };
 
-        const invoiceRef = adminDb.collection('users').doc(ownerId).collection('invoices').doc();
         batch.set(invoiceRef, invoiceData);
 
         // 3. Update stock levels
