@@ -251,7 +251,7 @@ export default function CheckoutPage() {
                     if (data.clientSecret) {
                         setClientSecret(data.clientSecret);
                         setPendingOrderData({
-                            ownerId,
+                            ownerId: resolvedOwnerId || ownerId,
                             pageId: pageId || pageConfig?.id,
                             email: formData.email,
                             phone: formData.phone,
@@ -286,7 +286,7 @@ export default function CheckoutPage() {
             }
 
             const result = await storeOrderService.submitOrder({
-                ownerId,
+                ownerId: resolvedOwnerId || ownerId,
                 pageId: pageId || pageConfig?.id,
                 email: formData.email,
                 phone: formData.phone,
