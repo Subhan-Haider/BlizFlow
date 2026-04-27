@@ -209,6 +209,19 @@ service cloud.firestore {
     }
 
     // ============================================
+    // SHOP SLUGS (Mapping)
+    // ============================================
+    match /slugs/{slug} {
+      allow read: if true;
+      // Allow authenticated users to claim/update their OWN slug
+      allow write: if isAuthenticated() && 
+                    (resource == null || resource.data.ownerId == request.auth.uid) &&
+                    (request.resource.data.ownerId == request.auth.uid);
+      // Super admin has full access
+      allow write: if isSuperAdmin();
+    }
+    
+    // ============================================
     // USERS COLLECTION
     // ============================================
     
@@ -2706,6 +2719,8 @@ service cloud.firestore {
       allow read, write: if isAuthenticated() && 
                            isStaff() &&
                            (resource == null || resource.data.userId == getOwnerId());
+      // Anyone can read products (for store pages)
+      allow read: if true;
     }
     
     // POS Products Collection
@@ -4797,13 +4812,6 @@ match /faceVerificationAuditLogs/{logId} {
     allow read, write: if isSuperAdmin();
   }
 
-  // ============================================
-  // SHOP SLUGS (Public lookup)
-  // ============================================
-  match /slugs/{slug} {
-    allow read: if true;
-    // Only super admins can manage slug mappings manually
-    allow write: if isSuperAdmin();
-  }
+  // (Slugs handled at top for priority)
 }
 }
