@@ -1,12 +1,12 @@
 {
   "name": "bizflow",
   "version": "1.0.0",
-  "description": "Professional Invoice Management System - Desktop Application",
+  "description": "Premium E-commerce Storefront, POS Management, and Supply Chain Automation System.",
   "main": "electron/main.js",
   "author": "BlizFlow",
   "license": "MIT",
   "private": true,
-  "homepage": "./",
+  "homepage": "https://BlizFlow.online",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
