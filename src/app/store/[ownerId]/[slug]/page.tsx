@@ -843,10 +843,20 @@ export default function PublicProductPage() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
             {pageConfig.categoriesList.map((cat: string, catIdx: number) => {
-              const catProduct = products?.find((p: any) => 
+              // Priority 1: Check if there's a pinned product for this category
+              const pinnedProductIds = pageConfig.categoryFeaturedProducts?.[cat] || [];
+              const pinnedProduct = pinnedProductIds.length > 0 
+                ? products?.find((p: any) => p.id === pinnedProductIds[0]) 
+                : null;
+              
+              // Priority 2: Fallback to the first product found in this category
+              const catProduct = pinnedProduct || products?.find((p: any) => 
                 p.category?.toLowerCase() === cat.toLowerCase() && (p.imageUrl || (p.imageUrls && p.imageUrls.length > 0))
               );
+              
               const productImg = catProduct?.imageUrl || (catProduct?.imageUrls && catProduct.imageUrls[0]);
+              
+              // Priority 3: Use explicitly uploaded category image or default placeholder
               const imgUrl = pageConfig.categoryImages?.[cat] || productImg || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=800&auto=format&fit=crop';
               const catCount = products?.filter((p: any) => p.category?.toLowerCase() === cat.toLowerCase()).length || 0;
               
