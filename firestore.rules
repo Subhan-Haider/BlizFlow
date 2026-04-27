@@ -403,6 +403,8 @@ service cloud.firestore {
         
         // INVOICES - Owner and staff can manage
         match /invoices/{invoiceId} {
+          // Public can read invoices (for storefront viewing)
+          allow read: if true;
           // Owner can read/write their own invoices
           allow read, write: if isAuthenticated() && request.auth.uid == userId;
           // Staff can read/write owner's invoices

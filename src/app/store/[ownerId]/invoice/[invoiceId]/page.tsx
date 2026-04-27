@@ -9,16 +9,33 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 
 export default function StoreInvoicePage() {
     const params = useParams();
-    const { invoiceId } = params;
+    const { ownerId, invoiceId } = params;
     const [invoice, setInvoice] = useState<any>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const fetchInvoice = async () => {
-            if (!invoiceId) return;
+            if (!invoiceId || !ownerId) return;
 
             try {
-                const invoiceDoc = await getDoc(doc(db, 'invoices', invoiceId as string));
+                let actualOwnerId = ownerId as string;
+                
+                // Try to resolve slug if it's not a UID
+                if (actualOwnerId.length < 20) {
+                    try {
+                        const productPageModule = await import('@/services/productPageService');
+                        const service = productPageModule.default;
+                        const resolvedId = await service.getUserIdByShopSlug(actualOwnerId);
+                        if (resolvedId) {
+                            actualOwnerId = resolvedId;
+                        }
+                    } catch (e) {
+                        console.warn('Error resolving ownerId slug:', e);
+                    }
+                }
+
+                // Fetch from the owner's subcollection
+                const invoiceDoc = await getDoc(doc(db, 'users', actualOwnerId, 'invoices', invoiceId as string));
                 if (invoiceDoc.exists()) {
                     setInvoice({ id: invoiceDoc.id, ...invoiceDoc.data() });
                 }
