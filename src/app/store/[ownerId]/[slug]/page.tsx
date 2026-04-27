@@ -1110,11 +1110,11 @@ export default function PublicProductPage() {
                       <Button
                         className="rounded-2xl px-8 py-6 font-black text-base shadow-2xl hover:scale-105 transition-all text-white"
                         style={{ backgroundColor: primaryColor }}
-                        onClick={(e) => { e.stopPropagation(); addToCart(topProduct); }}
+                        onClick={() => router.push(`/store/${ownerId}/${slug}/product/${topProduct.id}?pageId=${pageConfig.id}`)}
                         disabled={(topProduct.quantity || 0) <= 0}
                       >
                         <ShoppingCart className="mr-2 h-5 w-5" />
-                        {(topProduct.quantity || 0) <= 0 ? 'Sold Out' : 'Add to Cart'}
+                        {(topProduct.quantity || 0) <= 0 ? 'Sold Out' : 'View Product'}
                       </Button>
                       <Button variant="outline" className="rounded-2xl px-6 py-6 font-black text-sm border-white/20 text-white hover:bg-white/10 bg-transparent">
                         View Details <ArrowRight className="ml-1 h-4 w-4" />
