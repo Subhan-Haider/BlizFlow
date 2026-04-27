@@ -34,6 +34,7 @@ export interface ProductPageConfig {
   footerLinks?: { label: string, url: string }[];
   categoriesList?: string[]; // Custom labels like Trending, New Arrivals
   categoryImages?: Record<string, string>; // Map category name to image URL
+  categoryFeaturedProducts?: Record<string, string[]>; // Map category name to product IDs
   about?: {
     enabled?: boolean;
     title?: string;
