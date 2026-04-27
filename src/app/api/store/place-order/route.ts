@@ -167,6 +167,93 @@ export async function POST(req: NextRequest) {
 
         await batch.commit();
 
+        // 7. Send confirmation email to customer
+        try {
+            const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online';
+            const trackingLink = `${appUrl}/store/${ownerId}/order/${orderId}`;
+            const invoiceLink = `${appUrl}/store/${ownerId}/invoice/${invoiceRef.id}`;
+            
+            const emailHtml = `
+                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 10px;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <h1 style="color: #3B82F6;">Order Confirmed!</h1>
+                        <p style="color: #666;">Thank you for your purchase from ${orderData.companyName || 'our store'}.</p>
+                    </div>
+                    
+                    <div style="background-color: #f9fafb; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
+                        <p style="margin: 0; color: #9ca3af; text-transform: uppercase; font-size: 12px; font-weight: bold;">Order Number</p>
+                        <p style="margin: 5px 0 0 0; font-size: 18px; font-weight: bold;">#${orderNumber}</p>
+                    </div>
+                    
+                    <div style="margin-bottom: 25px;">
+                        <h3 style="border-bottom: 1px solid #eee; padding-bottom: 10px;">Order Summary</h3>
+                        ${items.map((item: any) => `
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                                <span>${item.productName} x ${item.quantity}</span>
+                                <span style="font-weight: bold;">$${item.total.toFixed(2)}</span>
+                            </div>
+                        `).join('')}
+                        <div style="border-top: 2px solid #eee; padding-top: 10px; margin-top: 10px; display: flex; justify-content: space-between; font-weight: bold; font-size: 18px;">
+                            <span>Total</span>
+                            <span style="color: #3B82F6;">$${total.toFixed(2)}</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 30px; line-height: 1.6;">
+                        <p><strong>Shipping to:</strong><br>${orderData.shippingAddress}</p>
+                        <p><strong>Payment Method:</strong><br>${paymentMethod.replace(/_/g, ' ')}</p>
+                    </div>
+                    
+                    <div style="text-align: center;">
+                        <a href="${trackingLink}" style="display: inline-block; background-color: #3B82F6; color: white; padding: 12px 25px; text-decoration: none; border-radius: 8px; font-weight: bold; margin-bottom: 10px; margin-right: 10px;">Track Order Status</a>
+                        <a href="${invoiceLink}" style="display: inline-block; background-color: #10B981; color: white; padding: 12px 25px; text-decoration: none; border-radius: 8px; font-weight: bold; margin-bottom: 10px;">View Digital Invoice</a>
+                    </div>
+                    
+                    <div style="margin-top: 40px; text-align: center; font-size: 12px; color: #9ca3af;">
+                        <p>If you have any questions, please reply to this email.</p>
+                        <p>&copy; ${new Date().getFullYear()} BlizFlow. All rights reserved.</p>
+                    </div>
+                </div>
+            `;
+
+            const emailRoutingService = (await import('@/services/emailRoutingService')).default;
+            await emailRoutingService.sendEmail('notifications', {
+                to: email,
+                from: 'noreply@blizflow.online',
+                subject: `Order Confirmation - #${orderNumber}`,
+                html: emailHtml
+            });
+        } catch (emailError) {
+            console.error('Failed to send customer confirmation email:', emailError);
+        }
+
+        // 8. Notify owner via email
+        try {
+            const emailRoutingService = (await import('@/services/emailRoutingService')).default;
+            const ownerDoc = await adminDb.collection('users').doc(ownerId).get();
+            const ownerEmail = ownerDoc.data()?.email;
+            
+            if (ownerEmail) {
+                await emailRoutingService.sendEmail('notifications', {
+                    to: ownerEmail,
+                    from: 'noreply@blizflow.online',
+                    subject: `New Store Order! - #${orderNumber}`,
+                    html: `
+                        <div style="font-family: Arial, sans-serif; padding: 20px;">
+                            <h2>You have a new order!</h2>
+                            <p>Order <strong>#${orderNumber}</strong> was just placed on your store.</p>
+                            <p><strong>Customer:</strong> ${receiverName} (${email})</p>
+                            <p><strong>Total:</strong> $${total.toFixed(2)}</p>
+                            <p><strong>Method:</strong> ${paymentMethod}</p>
+                            <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online'}/business?tab=orders" style="display: inline-block; background: #3B82F6; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; margin-top: 15px;">Manage Order</a>
+                        </div>
+                    `
+                });
+            }
+        } catch (err) {
+            console.error('Failed to notify owner via email:', err);
+        }
+
         return NextResponse.json({ success: true, orderId });
     } catch (error: any) {
         console.error('Error placing order:', error);

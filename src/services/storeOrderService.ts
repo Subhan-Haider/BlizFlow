@@ -132,30 +132,29 @@ class StoreOrderService {
     /**
      * Get invoice associated with an order
      */
-    async getInvoiceByOrderId(orderId: string) {
+    async getInvoiceByOrderId(orderId: string, ownerId?: string) {
         try {
-            // First get the order to find the ownerId
-            const orderDoc = await getDoc(doc(db, 'orders', orderId));
-            if (!orderDoc.exists()) return null;
+            let resolvedOwnerId = ownerId;
             
-            const orderData = orderDoc.data();
-            const ownerId = orderData.ownerId;
-            
-            // Query the owner's invoices for this orderId
-            // Note: This may require specific Firestore rules to allow public read by orderId
-            const q = query(
-                collection(db, 'users', ownerId, 'invoices'),
-                where('orderId', '==', orderId),
-                limit(1)
-            );
-            
-            const snapshot = await getDocs(q);
-            if (!snapshot.empty) {
-                return { id: snapshot.docs[0].id, ...snapshot.docs[0].data() };
+            // If ownerId not provided, fetch the order first
+            if (!resolvedOwnerId) {
+                const orderDoc = await getDoc(doc(db, 'orders', orderId));
+                if (!orderDoc.exists()) return null;
+                resolvedOwnerId = orderDoc.data().ownerId;
+            }
+
+            if (!resolvedOwnerId) return null;
+
+            const response = await fetch(`/api/store/get-invoice?orderId=${orderId}&ownerId=${resolvedOwnerId}`);
+            if (!response.ok) return null;
+
+            const result = await response.json();
+            if (result.success) {
+                return result.invoice;
             }
             return null;
         } catch (error) {
-            console.error('Error getting invoice by order ID:', error);
+            console.error('Error getting invoice by order ID via API:', error);
             return null;
         }
     }
