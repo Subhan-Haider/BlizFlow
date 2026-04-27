@@ -72,10 +72,21 @@ export default function OrderHistoryPage() {
 
             setLoading(true);
             try {
+                // Resolve ownerId if it's a slug
+                let actualOwnerId = ownerId as string;
+                try {
+                    const resolvedId = await productPageService.getUserIdByShopSlug(ownerId as string);
+                    if (resolvedId) {
+                        actualOwnerId = resolvedId;
+                    }
+                } catch (e) {
+                    console.warn('Error resolving ownerId:', e);
+                }
+
                 const q = query(
                     collection(db, 'orders'),
                     where('customerId', '==', user.uid),
-                    where('ownerId', '==', ownerId),
+                    where('ownerId', '==', actualOwnerId),
                     orderBy('createdAt', 'desc')
                 );
                 const snapshot = await getDocs(q);
