@@ -15,6 +15,10 @@ export async function GET(req: NextRequest) {
             return NextResponse.json({ success: false, error: 'Missing orderId or ownerId' }, { status: 400 });
         }
 
+        if (!adminDb) {
+            return NextResponse.json({ success: false, error: 'Firebase Admin not configured' }, { status: 500 });
+        }
+
         // Query the owner's invoices for this orderId
         let actualOwnerId = ownerId;
         

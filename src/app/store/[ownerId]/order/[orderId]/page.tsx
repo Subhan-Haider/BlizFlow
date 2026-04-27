@@ -74,7 +74,7 @@ export default function OrderTrackingPage() {
                     }
                 }
 
-                const data = await storeOrderService.getOrderTracking(orderId as string);
+                const data = await storeOrderService.getOrderTracking(orderId as string) as any;
                 setOrder(data);
 
                 // Set invoiceId from order data if available
