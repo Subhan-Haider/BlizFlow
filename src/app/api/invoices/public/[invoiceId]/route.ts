@@ -53,8 +53,14 @@ export async function GET(
     }
 
     // Get invoice using Admin SDK (bypasses Firestore rules)
-    const invoiceRef = adminDb.collection('users').doc(userId).collection('invoices').doc(invoiceId);
-    const invoiceDoc = await invoiceRef.get();
+    let invoiceRef = adminDb.collection('users').doc(userId).collection('invoices').doc(invoiceId);
+    let invoiceDoc = await invoiceRef.get();
+
+    // Fallback for older invoices saved in the root collection before the secure path fix
+    if (!invoiceDoc.exists) {
+      invoiceRef = adminDb.collection('invoices').doc(invoiceId);
+      invoiceDoc = await invoiceRef.get();
+    }
 
     if (!invoiceDoc.exists) {
       return NextResponse.json(

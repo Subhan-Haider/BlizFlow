@@ -65,7 +65,10 @@ async function sendEmailNotification(
   data: EmailNotificationData
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const variables = data.variables || {};
+    const variables = {
+      companyName: 'BlizFlow',
+      ...(data.variables || {})
+    };
     const defaultSubject = getDefaultSubject(type);
     const subject = data.subject || replaceVariables(defaultSubject, variables);
 
@@ -137,9 +140,7 @@ function getDefaultSubject(type: EmailNotificationType): string {
  * Get default HTML template for notification type
  */
 function getDefaultHtml(type: EmailNotificationType, variables: Record<string, any>): string {
-  const appUrl = typeof window !== 'undefined'
-    ? window.location.origin
-    : process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online';
+  const appUrl = 'https://blizflow.online';
 
   const companyName = variables.companyName || 'BlizFlow';
   const baseTemplate = `

@@ -40,7 +40,12 @@ export async function GET(
     }
 
     // Get invoice from Firestore using Admin SDK (bypasses rules)
-    const invoiceDoc = await adminDb.collection('users').doc(userId).collection('invoices').doc(invoiceId).get();
+    let invoiceDoc = await adminDb.collection('users').doc(userId).collection('invoices').doc(invoiceId).get();
+
+    // Fallback for older invoices saved in the root collection
+    if (!invoiceDoc.exists) {
+      invoiceDoc = await adminDb.collection('invoices').doc(invoiceId).get();
+    }
 
     if (!invoiceDoc.exists) {
       return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });

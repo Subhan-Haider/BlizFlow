@@ -1004,13 +1004,14 @@ export default function NewInvoicePage() {
                           </option>
                         ))}
                       </select>
-                      <Input
+                      <Textarea
                         value={item.description}
                         onChange={(e) =>
                           updateLineItem(index, 'description', e.target.value)
                         }
                         placeholder="Or enter description manually"
-                        className="flex-[2] h-10 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
+                        className="flex-[2] min-h-[42px] py-2 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 resize-y"
+                        rows={1}
                       />
                     </div>
                   </div>

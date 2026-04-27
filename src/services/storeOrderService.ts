@@ -1,4 +1,4 @@
-import { collection, addDoc, doc, getDoc, updateDoc, Timestamp, query, where, getDocs, increment, limit, setDoc } from 'firebase/firestore';
+import { collection, addDoc, doc, getDoc, updateDoc, Timestamp, query, where, getDocs, increment, limit, setDoc, collectionGroup } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { emailNotifications } from '@/lib/utils/emailNotifications';
 
@@ -84,7 +84,7 @@ class StoreOrderService {
                 notes: `Auto-generated from store order ${orderData.orderNumber}`
             };
 
-            const invoiceRef = await addDoc(collection(db, 'invoices'), invoiceData);
+            const invoiceRef = await addDoc(collection(db, 'users', data.ownerId, 'invoices'), invoiceData);
             const invoiceId = invoiceRef.id;
 
             // 2.5. Send in-app notification to owner about invoice creation (Non-blocking)
@@ -354,7 +354,7 @@ class StoreOrderService {
      */
     async getInvoiceByOrderId(orderId: string) {
         try {
-            const invoicesRef = collection(db, 'invoices');
+            const invoicesRef = collectionGroup(db, 'invoices');
             const q = query(invoicesRef, where('orderId', '==', orderId), limit(1));
             const snapshot = await getDocs(q);
 
