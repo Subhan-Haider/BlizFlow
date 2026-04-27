@@ -37,7 +37,17 @@ export default function OrderTrackingPage() {
     useEffect(() => {
         const loadPageConfig = async () => {
             try {
-                const pages = await productPageService.getProductPages(ownerId as string);
+                let actualOwnerId = ownerId as string;
+                
+                // Resolve slug if needed
+                if (actualOwnerId.length < 20) {
+                    const resolvedId = await productPageService.getUserIdByShopSlug(actualOwnerId);
+                    if (resolvedId) {
+                        actualOwnerId = resolvedId;
+                    }
+                }
+
+                const pages = await productPageService.getProductPages(actualOwnerId, true);
                 if (pages && pages.length > 0) {
                     setPageConfig(pages[0]);
                 }
@@ -50,26 +60,41 @@ export default function OrderTrackingPage() {
 
     useEffect(() => {
         const fetchOrder = async () => {
-            if (!orderId) return;
+            if (!orderId || !ownerId) return;
             setLoading(true);
-            const data = await storeOrderService.getOrderTracking(orderId as string);
-            setOrder(data);
-
-            // Set invoiceId from order data if available
-            if (data?.invoiceId) {
-                setInvoiceId(data.invoiceId);
-            } else if (data) {
-                // Fallback to searching for invoice
-                const invoice = await storeOrderService.getInvoiceByOrderId(orderId as string, ownerId as string);
-                if (invoice) {
-                    setInvoiceId(invoice.id);
+            
+            try {
+                let actualOwnerId = ownerId as string;
+                
+                // Resolve slug if needed
+                if (actualOwnerId.length < 20) {
+                    const resolvedId = await productPageService.getUserIdByShopSlug(actualOwnerId);
+                    if (resolvedId) {
+                        actualOwnerId = resolvedId;
+                    }
                 }
-            }
 
-            setLoading(false);
+                const data = await storeOrderService.getOrderTracking(orderId as string);
+                setOrder(data);
+
+                // Set invoiceId from order data if available
+                if (data?.invoiceId) {
+                    setInvoiceId(data.invoiceId);
+                } else if (data) {
+                    // Fallback to searching for invoice
+                    const invoice = await storeOrderService.getInvoiceByOrderId(orderId as string, actualOwnerId);
+                    if (invoice) {
+                        setInvoiceId(invoice.id);
+                    }
+                }
+            } catch (error) {
+                console.error('Error fetching order:', error);
+            } finally {
+                setLoading(false);
+            }
         };
         fetchOrder();
-    }, [orderId]);
+    }, [orderId, ownerId]);
 
     if (loading) {
         return (
