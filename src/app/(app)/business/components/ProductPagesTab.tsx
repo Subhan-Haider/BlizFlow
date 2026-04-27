@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@/firebase/auth/use-user';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -73,7 +73,9 @@ function ProductPagesTabContent() {
   const [aboutImageUrl, setAboutImageUrl] = useState('');
   const [isUploadingAboutImage, setIsUploadingAboutImage] = useState(false);
   const [categoryImages, setCategoryImages] = useState<Record<string, string>>({});
+  const [categoryFeaturedProducts, setCategoryFeaturedProducts] = useState<Record<string, string[]>>({});
   const [isUploadingCategoryImage, setIsUploadingCategoryImage] = useState<string | null>(null);
+  const [inventoryProducts, setInventoryProducts] = useState<any[]>([]);
   const [shippingPolicy, setShippingPolicy] = useState('');
   const [returnsPolicy, setReturnsPolicy] = useState('');
   const [privacyPolicy, setPrivacyPolicy] = useState('');
@@ -210,6 +212,7 @@ function ProductPagesTabContent() {
           notifyOnOrder,
           categoriesList: categoriesList.split(',').map(s => s.trim()).filter(Boolean),
           categoryImages,
+          categoryFeaturedProducts,
           about: {
             enabled: aboutEnabled,
             title: aboutTitle,
@@ -271,6 +274,7 @@ function ProductPagesTabContent() {
           notifyOnOrder,
           categoriesList: categoriesList.split(',').map(s => s.trim()).filter(Boolean),
           categoryImages,
+          categoryFeaturedProducts,
           about: {
             enabled: aboutEnabled,
             title: aboutTitle,
@@ -349,6 +353,7 @@ function ProductPagesTabContent() {
     setAboutFeature2Desc(page.about?.feature2Desc || 'Built with a deep focus on measurable impact and conversion, blending performance with design.');
     setAboutImageUrl(page.about?.imageUrl || '');
     setCategoryImages(page.categoryImages || {});
+    setCategoryFeaturedProducts(page.categoryFeaturedProducts || {});
     setShippingPolicy(page.policies?.shipping || '');
     setReturnsPolicy(page.policies?.returns || '');
     setPrivacyPolicy(page.policies?.privacy || '');
@@ -361,6 +366,15 @@ function ProductPagesTabContent() {
     setShowNameInHeader(page.showNameInHeader || false);
     setBanners(page.banners || []);
     setFooterDescription(page.footerDescription || '');
+
+    // Load inventory products for category featured picker
+    if (page.ownerId) {
+      import('firebase/firestore').then(({ collection, getDocs }) => {
+        getDocs(collection(db, 'users', page.ownerId, 'inventory')).then(snap => {
+          setInventoryProducts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        }).catch(() => {});
+      });
+    }
     
     // Handle both old string array and new object array format
     if (page.discountCodes && page.discountCodes.length > 0) {
@@ -1275,11 +1289,61 @@ function ProductPagesTabContent() {
                                     </Button>
                                   )}
                                 </div>
-                                {isUploadingCategoryImage === cat && (
+                                  {isUploadingCategoryImage === cat && (
                                   <div className="flex items-center gap-2 text-[10px] text-primary animate-pulse font-bold">
                                     <Loader2 className="h-3 w-3 animate-spin" /> Uploading to Cloud...
                                   </div>
                                 )}
+
+                                {/* Featured Products Picker */}
+                                <div className="space-y-2 border-t pt-3">
+                                  <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400">📌 Featured Products</Label>
+                                  {inventoryProducts.length === 0 ? (
+                                    <p className="text-[10px] text-slate-400 italic">No inventory products found.</p>
+                                  ) : (
+                                    <div className="space-y-2">
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {(categoryFeaturedProducts[cat] || []).map(pid => {
+                                          const prod = inventoryProducts.find(p => p.id === pid);
+                                          return prod ? (
+                                            <span key={pid} className="inline-flex items-center gap-1 bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full border border-primary/20">
+                                              {prod.imageUrl && <img src={prod.imageUrl} className="w-3.5 h-3.5 rounded-full object-cover" />}
+                                              {prod.name}
+                                              <button
+                                                onClick={() => {
+                                                  const current = categoryFeaturedProducts[cat] || [];
+                                                  setCategoryFeaturedProducts({ ...categoryFeaturedProducts, [cat]: current.filter(id => id !== pid) });
+                                                }}
+                                                className="ml-0.5 hover:text-red-500 transition-colors"
+                                              >×</button>
+                                            </span>
+                                          ) : null;
+                                        })}
+                                      </div>
+                                      <select
+                                        className="w-full text-[11px] border rounded-lg px-2 py-1.5 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 cursor-pointer focus:outline-none focus:ring-1 focus:ring-primary"
+                                        value=""
+                                        onChange={(e) => {
+                                          const pid = e.target.value;
+                                          if (!pid) return;
+                                          const current = categoryFeaturedProducts[cat] || [];
+                                          if (!current.includes(pid)) {
+                                            setCategoryFeaturedProducts({ ...categoryFeaturedProducts, [cat]: [...current, pid] });
+                                          }
+                                          e.target.value = '';
+                                        }}
+                                      >
+                                        <option value="">+ Add product to this category...</option>
+                                        {inventoryProducts
+                                          .filter(p => !(categoryFeaturedProducts[cat] || []).includes(p.id))
+                                          .map(p => (
+                                            <option key={p.id} value={p.id}>{p.name} {p.quantity !== undefined ? `(${p.quantity} in stock)` : ''}</option>
+                                          ))
+                                        }
+                                      </select>
+                                    </div>
+                                  )}
+                                </div>
                               </div>
                             ))}
                           </div>
