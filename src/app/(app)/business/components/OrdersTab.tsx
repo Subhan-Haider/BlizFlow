@@ -5,7 +5,7 @@ import { useUser } from '@/firebase/auth/use-user';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Package, Search, Trash2, Edit, CreditCard, MapPin, Tag, Save, X, Calendar, DollarSign, Clock, Settings2, Mail, FileText, CheckCircle2 } from 'lucide-react';
+import { Package, Search, Trash2, Edit, CreditCard, MapPin, Tag, Save, X, Calendar, DollarSign, Clock, Settings2, Mail, FileText, CheckCircle2, RotateCcw } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -84,9 +84,83 @@ function OrdersTabContent() {
         setOrders(orders.map(order =>
           order.id === orderId ? { ...order, status: newStatus } : order
         ));
+        if (newStatus === 'cancelled') {
+          toast.success('Order cancelled — stock has been restored automatically.');
+        } else {
+          toast.success(`Order status updated to ${newStatus}`);
+        }
+      } else {
+        toast.error('Failed to update order status');
       }
     } catch (error) {
       console.error('Error updating order status:', error);
+      toast.error('Failed to update order status');
+    }
+  };
+
+  const handleRestoreStock = async (order: any) => {
+    if (!ownerId) return;
+    if (!confirm(`Manually restore inventory stock for order ${order.orderNumber}? This will add back the ordered quantities to your inventory.`)) return;
+
+    try {
+      const { doc, getDoc, updateDoc, increment } = await import('firebase/firestore');
+      const { db: firestore } = await import('@/firebase');
+      let restoredCount = 0;
+
+      for (const item of (order.items || [])) {
+        const isPos = item.source?.startsWith('pos_');
+        let productId: string;
+        let variantId: string | null;
+
+        if (item.variantId) {
+          productId = item.originalProductId || item.productId;
+          variantId = item.variantId;
+        } else if (item.originalProductId) {
+          productId = item.originalProductId;
+          const combinedId = item.productId;
+          variantId = combinedId.startsWith(productId + '-')
+            ? combinedId.slice(productId.length + 1)
+            : null;
+        } else {
+          productId = item.productId;
+          variantId = null;
+        }
+
+        const ownerRef = order.ownerId || order.userId || ownerId;
+
+        try {
+          if (isPos) {
+            const ref = doc(firestore, 'posProducts', productId);
+            await updateDoc(ref, { stock: increment(item.quantity) });
+            restoredCount++;
+          } else {
+            const ref = doc(firestore, 'users', ownerRef, 'inventory', productId);
+            if (variantId) {
+              const snap = await getDoc(ref);
+              if (snap.exists()) {
+                const data = snap.data();
+                const variants = data.variants || [];
+                const updatedVariants = variants.map((v: any) =>
+                  v.id === variantId ? { ...v, quantity: (v.quantity || 0) + item.quantity } : v
+                );
+                const totalQty = updatedVariants.reduce((s: number, v: any) => s + (v.quantity || 0), 0);
+                await updateDoc(ref, { variants: updatedVariants, quantity: totalQty });
+                restoredCount++;
+              }
+            } else {
+              await updateDoc(ref, { quantity: increment(item.quantity) });
+              restoredCount++;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to restore item:', productId, err);
+        }
+      }
+
+      toast.success(`✅ Stock restored for ${restoredCount} item(s) from order ${order.orderNumber}`);
+    } catch (error) {
+      console.error('Error restoring stock:', error);
+      toast.error('Failed to restore stock. Please try again.');
     }
   };
 
@@ -462,6 +536,21 @@ function OrdersTabContent() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
+
+                      {order.status === 'cancelled' && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRestoreStock(order);
+                          }}
+                          className="h-9 w-9 shrink-0 text-orange-500 hover:text-orange-700 hover:bg-orange-50 border border-orange-200 transition-colors shadow-sm bg-white"
+                          title="Restore inventory stock for this cancelled order"
+                        >
+                          <RotateCcw className="h-4 w-4" />
+                        </Button>
+                      )}
                    </div>
                 </div>
               </div>
