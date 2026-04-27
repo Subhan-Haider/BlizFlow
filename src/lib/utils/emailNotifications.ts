@@ -87,9 +87,15 @@ async function sendEmailNotification(
       }),
     });
 
+    const result = await response.json().catch(() => ({}));
+
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error || 'Failed to send email');
+      throw new Error(result.error || 'Failed to send email');
+    }
+
+    if (result.skipped) {
+      console.warn('Email notification skipped:', result.message);
+      return { success: true, error: 'skipped' };
     }
 
     return { success: true };

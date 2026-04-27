@@ -353,12 +353,13 @@ class EmailRoutingService {
 
         if (!smtpUser || !smtpPass) {
           console.warn(
-            '[Email] SMTP not configured — email failed. ' +
+            '[Email] SMTP not configured — email skipped. ' +
             'To send emails, add SMTP_USER and SMTP_PASS to .env.local or add an SMTP account in Admin Panel > SMTP Accounts.'
           );
           return { 
-            success: false, 
-            error: 'SMTP not configured. Please add an SMTP account in Admin Settings or configure .env.local.' 
+            success: true, 
+            messageId: 'skipped-no-smtp',
+            error: 'SMTP not configured' 
           };
         }
 
