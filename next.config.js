@@ -58,7 +58,77 @@ const nextConfig = {
         hostname: 'storage.lootops.me',
         port: '',
         pathname: '/**',
-      }
+      },
+      // AliExpress / AliCDN / Alibaba
+      {
+        protocol: 'https',
+        hostname: '**.alicdn.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.aliexpress.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.alibaba.com',
+        port: '',
+        pathname: '/**',
+      },
+      // Amazon
+      {
+        protocol: 'https',
+        hostname: '**.amazon.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.media-amazon.com',
+        port: '',
+        pathname: '/**',
+      },
+      // General CDNs & suppliers
+      {
+        protocol: 'https',
+        hostname: '**.temu.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.shein.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.ebay.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '**.ebayimg.com',
+        port: '',
+        pathname: '/**',
+      },
+      // Placehold & misc
+      {
+        protocol: 'https',
+        hostname: 'placehold.co',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'i.pravatar.cc',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 
