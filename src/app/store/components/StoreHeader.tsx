@@ -22,6 +22,7 @@ interface StoreHeaderProps {
     showSearch?: boolean;
     logoUrl?: string;
     showName?: boolean;
+    slug?: string;
 }
 
 export default function StoreHeader({
@@ -33,7 +34,8 @@ export default function StoreHeader({
     onSearchChange,
     showSearch = true,
     logoUrl,
-    showName = false
+    showName = false,
+    slug
 }: StoreHeaderProps) {
     const { user } = useUser();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -153,14 +155,16 @@ export default function StoreHeader({
 
                     {/* Cart Button */}
                     <div className="relative">
-                        <Button variant="ghost" size="sm" className="gap-2 px-2">
-                            <ShoppingBag className="h-5 w-5" />
-                            {cartCount > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full" style={{ backgroundColor: primaryColor }}>
-                                    {cartCount}
-                                </span>
-                            )}
-                        </Button>
+                        <Link href={slug ? `/store/${ownerId}/${slug}/cart` : '#'}>
+                            <Button variant="ghost" size="sm" className="gap-2 px-2">
+                                <ShoppingBag className="h-5 w-5" />
+                                {cartCount > 0 && (
+                                    <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full" style={{ backgroundColor: primaryColor }}>
+                                        {cartCount}
+                                    </span>
+                                )}
+                            </Button>
+                        </Link>
                     </div>
                 </div>
             </div>

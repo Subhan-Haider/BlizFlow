@@ -27,6 +27,7 @@ export interface ProductPageConfig {
   notifyOnOrder?: boolean;
   logoUrl?: string; // Custom store logo
   showNameInHeader?: boolean; // Whether to show the store name text in the header
+  taxPercentage?: number; // Store-wide tax percentage
   banners?: any[]; // Array of strings or objects with url, title, subtitle, buttonText, buttonLink
   publicUrl?: string; // Generated public URL
   footerDescription?: string; // Long description for the footer about section

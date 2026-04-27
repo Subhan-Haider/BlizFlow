@@ -21,6 +21,18 @@ export default function OrderTrackingPage() {
     const [loading, setLoading] = useState(true);
     const [pageConfig, setPageConfig] = useState<any>(null);
     const [invoiceId, setInvoiceId] = useState<string | null>(null);
+    const [cart, setCart] = useState<any[]>([]);
+
+    useEffect(() => {
+        const savedCart = localStorage.getItem(`cart_${ownerId}`);
+        if (savedCart) {
+            try {
+                setCart(JSON.parse(savedCart));
+            } catch (e) {
+                console.error('Failed to parse cart');
+            }
+        }
+    }, [ownerId]);
 
     useEffect(() => {
         const loadPageConfig = async () => {
@@ -94,9 +106,10 @@ export default function OrderTrackingPage() {
                 <StoreHeader
                     ownerId={ownerId as string}
                     storeName={pageConfig.name}
-                    cartCount={0}
+                    cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
                     primaryColor={primaryColor}
                     showSearch={false}
+                    slug={pageConfig.slug}
                 />
             )}
 
@@ -205,7 +218,12 @@ export default function OrderTrackingPage() {
                                             )}
                                         </div>
                                         <div className="flex-grow min-w-0">
-                                            <p className="font-semibold truncate">{item.productName}</p>
+                                            <p className="font-semibold truncate">
+                                                {item.productName}
+                                                {item.variantName && (
+                                                    <span className="font-normal text-muted-foreground ml-1">({item.variantName})</span>
+                                                )}
+                                            </p>
                                             <p className="text-sm text-muted-foreground">Qty: {item.quantity} × ${item.price?.toFixed(2)}</p>
                                         </div>
                                         <div className="text-right flex-shrink-0">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
+import { useCollection } from '@/firebase/firestore/use-collection';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -118,7 +119,7 @@ export default function NotificationsPage() {
         { field: 'userId', operator: '==', value: user?.uid }
       ],
       orderByField: 'createdAt',
-      orderByDirection: 'desc',
+      orderDirection: 'desc',
       limitCount: 100
     }
   );
@@ -382,7 +383,7 @@ export default function NotificationsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => loadNotifications(true)}
+              onClick={() => loadNotifications()}
               disabled={refreshing}
               className="text-xs sm:text-sm"
             >

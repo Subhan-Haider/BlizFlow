@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useUser } from '@/firebase/auth/use-user';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -124,6 +125,7 @@ function ProductPagesTabContent() {
   const [testimonials, setTestimonials] = useState<any[]>([]);
   const [faviconUrl, setFaviconUrl] = useState('');
   const [customFont, setCustomFont] = useState('Inter');
+  const [taxPercentage, setTaxPercentage] = useState<number>(0);
 
   useEffect(() => {
     const getOwnerId = async () => {
@@ -230,6 +232,7 @@ function ProductPagesTabContent() {
           logoUrl,
           showNameInHeader,
           banners,
+          taxPercentage,
           footerDescription,
           discountCodes: discountCodes as any,
           enableDiscountCodes,
@@ -290,6 +293,7 @@ function ProductPagesTabContent() {
           logoUrl,
           showNameInHeader,
           banners,
+          taxPercentage,
           footerDescription,
           discountCodes: discountCodes as any,
           enableDiscountCodes,
@@ -335,7 +339,7 @@ function ProductPagesTabContent() {
     setTrackVisits(page.trackVisits ?? true);
     setNotifyOnVisit(page.notifyOnVisit ?? false);
     setNotifyOnOrder(page.notifyOnOrder ?? true);
-    setCategoriesList(page.categoriesList?.join(', ') || 'Trending, New Arrivals, Featured, Promotions');
+    setCategoriesList(page.categoriesList ? page.categoriesList.join(', ') : 'Trending, New Arrivals, Featured, Promotions');
     setAboutEnabled(page.about?.enabled ?? true);
     setAboutTitle(page.about?.title || 'WHAT WE ARE ABOUT');
     setAboutHeading(page.about?.heading || 'WE ARE PASSIONATE ABOUT DIGITAL EXCELLENCE');
@@ -352,6 +356,7 @@ function ProductPagesTabContent() {
     setBusinessPhone(page.businessPhone || '');
     setBusinessEmail(page.businessEmail || '');
     setBusinessLocation(page.businessLocation || '');
+    setTaxPercentage(page.taxPercentage || 0);
     setLogoUrl(page.logoUrl || '');
     setShowNameInHeader(page.showNameInHeader || false);
     setBanners(page.banners || []);
@@ -482,6 +487,7 @@ function ProductPagesTabContent() {
     setTestimonials([]);
     setFaviconUrl('');
     setCustomFont('Inter');
+    setTaxPercentage(0);
   };
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1135,50 +1141,150 @@ function ProductPagesTabContent() {
                 </div>
                 <div className="space-y-4">
                   <div className="space-y-4">
-                    <Label className="text-base font-semibold">Category Gallery</Label>
-                    <div className="space-y-2">
-                      <Label htmlFor="categoriesList">Categories (Comma separated)</Label>
-                      <Input
-                        id="categoriesList"
-                        value={categoriesList}
-                        onChange={(e) => setCategoriesList(e.target.value)}
-                        placeholder="Trending, New Arrivals, Featured..."
-                      />
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col gap-1">
+                        <Label className="text-base font-semibold">Category Gallery</Label>
+                        <p className="text-xs text-muted-foreground">Manage which collections appear on your storefront</p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold text-muted-foreground">{categoriesList ? categoriesList.split(',').filter(Boolean).length : 0} Blocks</span>
+                      </div>
                     </div>
-                    
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-2">
-                      {categoriesList.split(',').map(s => s.trim()).filter(Boolean).map((cat) => (
-                        <div key={cat} className="space-y-2 p-3 border rounded-lg bg-muted/5 relative group">
-                          <Label className="text-xs uppercase font-bold tracking-wider opacity-70">{cat} Display Image</Label>
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleCategoryImageUpload(e, cat)}
-                              disabled={isUploadingCategoryImage === cat}
-                              className="h-8 text-[10px] cursor-pointer"
-                            />
-                            {isUploadingCategoryImage === cat && <span className="text-[10px] text-primary animate-pulse whitespace-nowrap">...</span>}
-                          </div>
-                          {categoryImages[cat] && (
-                            <div className="mt-2 relative rounded-md overflow-hidden aspect-[4/3] border">
-                              <img src={categoryImages[cat]} alt={cat} className="w-full h-full object-cover" />
-                              <Button
-                                variant="destructive"
-                                size="icon"
-                                className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                                onClick={() => {
-                                  const newImages = { ...categoryImages };
-                                  delete newImages[cat];
-                                  setCategoryImages(newImages);
-                                }}
+
+                    <div className="bg-muted/5 border-2 border-dashed rounded-2xl p-6 space-y-6">
+                      {/* Tags Manager */}
+                      <div className="space-y-3">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Active Category Blocks</Label>
+                        <div className="flex flex-wrap gap-2">
+                          <AnimatePresence mode="popLayout">
+                            {categoriesList.split(',').map(s => s.trim()).filter(Boolean).map((cat, idx) => (
+                              <motion.div
+                                key={cat + idx}
+                                initial={{ opacity: 0, scale: 0.8 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.8 }}
+                                className="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-full px-4 py-1.5 flex items-center gap-2 shadow-sm group hover:border-primary transition-all"
                               >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          )}
+                                <span className="text-sm font-black text-slate-700 dark:text-slate-200">{cat}</span>
+                                <button
+                                  onClick={() => {
+                                    const current = categoriesList.split(',').map(s => s.trim()).filter(Boolean);
+                                    const next = current.filter((_, i) => i !== idx);
+                                    setCategoriesList(next.join(', '));
+                                  }}
+                                  className="p-1 hover:bg-red-50 dark:hover:bg-red-900/30 text-slate-300 hover:text-red-500 rounded-full transition-all"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </motion.div>
+                            ))}
+                          </AnimatePresence>
+                          
+                          {/* Quick Add Input */}
+                          <div className="flex items-center gap-2 ml-2">
+                            <Input
+                              placeholder="Add category (e.g. Deals)"
+                              className="h-9 w-48 text-sm rounded-full border-dashed"
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const val = e.currentTarget.value.trim();
+                                  if (val) {
+                                    const current = categoriesList.split(',').map(s => s.trim()).filter(Boolean);
+                                    if (!current.includes(val)) {
+                                      setCategoriesList(current.concat(val).join(', '));
+                                      e.currentTarget.value = '';
+                                    } else {
+                                      toast.error("Category already exists");
+                                    }
+                                  }
+                                }
+                              }}
+                            />
+                            <Button 
+                              size="sm" 
+                              variant="ghost" 
+                              className="h-8 w-8 rounded-full p-0 text-primary"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                const input = e.currentTarget.previousElementSibling as HTMLInputElement;
+                                const val = input.value.trim();
+                                if (val) {
+                                  const current = categoriesList.split(',').map(s => s.trim()).filter(Boolean);
+                                  if (!current.includes(val)) {
+                                    setCategoriesList(current.concat(val).join(', '));
+                                    input.value = '';
+                                  }
+                                }
+                              }}
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
-                      ))}
+                      </div>
+                      
+                      {/* Visual Editor for each category */}
+                      {categoriesList && (
+                        <div className="space-y-4 border-t pt-6 mt-6">
+                          <Label className="text-[10px] font-black uppercase tracking-widest text-primary/70">Category Visuals & Images</Label>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {categoriesList.split(',').map(s => s.trim()).filter(Boolean).map((cat) => (
+                              <div key={cat} className="space-y-3 p-4 border rounded-2xl bg-white dark:bg-slate-900/50 shadow-sm hover:shadow-md transition-all group/card">
+                                <div className="flex items-center justify-between">
+                                  <span className="text-xs font-black uppercase tracking-widest text-slate-900 dark:text-white truncate max-w-[150px]">{cat}</span>
+                                  {categoryImages[cat] && (
+                                    <Badge variant="outline" className="bg-emerald-50 text-emerald-600 border-emerald-100 text-[8px] font-bold">IMAGE SET</Badge>
+                                  )}
+                                </div>
+                                
+                                <div className="relative rounded-xl overflow-hidden aspect-[16/10] bg-slate-50 dark:bg-slate-950 border-2 border-dashed group-hover/card:border-primary/50 transition-all">
+                                  {categoryImages[cat] ? (
+                                    <img src={categoryImages[cat]} alt={cat} className="w-full h-full object-cover" />
+                                  ) : (
+                                    <div className="flex flex-col items-center justify-center h-full gap-2 text-slate-300">
+                                      <Package className="h-6 w-6 opacity-20" />
+                                      <span className="text-[8px] font-black uppercase tracking-tighter">No Image Set</span>
+                                    </div>
+                                  )}
+                                  
+                                  <label className="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/60 opacity-0 group-hover/card:opacity-100 cursor-pointer transition-all backdrop-blur-[2px]">
+                                    <Plus className="h-6 w-6 text-white mb-1" />
+                                    <span className="text-[10px] font-black text-white uppercase">{categoryImages[cat] ? 'Change Image' : 'Upload Image'}</span>
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      onChange={(e) => handleCategoryImageUpload(e, cat)}
+                                      className="hidden"
+                                      disabled={isUploadingCategoryImage === cat}
+                                    />
+                                  </label>
+
+                                  {categoryImages[cat] && (
+                                    <Button
+                                      variant="destructive"
+                                      size="icon"
+                                      className="absolute top-2 right-2 h-7 w-7 rounded-full shadow-lg opacity-0 group-hover/card:opacity-100 transition-opacity"
+                                      onClick={() => {
+                                        const newImages = { ...categoryImages };
+                                        delete newImages[cat];
+                                        setCategoryImages(newImages);
+                                      }}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </Button>
+                                  )}
+                                </div>
+                                {isUploadingCategoryImage === cat && (
+                                  <div className="flex items-center gap-2 text-[10px] text-primary animate-pulse font-bold">
+                                    <Loader2 className="h-3 w-3 animate-spin" /> Uploading to Cloud...
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1489,7 +1595,27 @@ function ProductPagesTabContent() {
                       </div>
                     </div>
                   </div>
-              </TabsContent>
+               
+               <div className="space-y-2 mt-4 pt-4 border-t">
+                <div className="flex items-center gap-2 mb-2">
+                  <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20 text-[10px] font-black uppercase px-2 py-0.5">Financials</Badge>
+                </div>
+                <Label htmlFor="taxPercentage">Default Tax Percentage (%)</Label>
+                <div className="relative">
+                  <Input 
+                    id="taxPercentage" 
+                    type="number" 
+                    value={taxPercentage} 
+                    onChange={(e) => setTaxPercentage(parseFloat(e.target.value) || 0)} 
+                    placeholder="0.00"
+                    step="0.01"
+                    className="pr-8"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-bold">%</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground italic">This tax rate will be applied to all orders from this page unless overridden by product-specific tax settings.</p>
+               </div>
+               </TabsContent>
 
               <TabsContent value="marketing">
               {/* Testimonials Section */}

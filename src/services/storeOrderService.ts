@@ -19,6 +19,7 @@ export interface CheckoutData {
     items: any[];
     subtotal: number;
     discount?: number;
+    taxes?: number;
     total: number;
     coupon?: any;
     customerId?: string;
@@ -86,10 +87,10 @@ class StoreOrderService {
             const invoiceRef = await addDoc(collection(db, 'invoices'), invoiceData);
             const invoiceId = invoiceRef.id;
 
-            // 2.5. Send in-app notification to owner about invoice creation
-            try {
-                const pushNotificationService = (await import('./pushNotificationService')).default;
-                await pushNotificationService.sendNotification({
+            // 2.5. Send in-app notification to owner about invoice creation (Non-blocking)
+            import('./pushNotificationService').then(m => {
+                const pushNotificationService = m.default;
+                pushNotificationService.sendNotification({
                     userId: data.ownerId,
                     title: '📄 New Invoice Created',
                     body: `Invoice ${invoiceData.invoiceNumber} for ${data.receiverName} - $${data.total.toFixed(2)}`,
@@ -98,19 +99,49 @@ class StoreOrderService {
                     tag: 'new_invoice',
                     type: 'invoice',
                     requireInteraction: false,
-                });
-            } catch (notificationError) {
-                console.error('Failed to send invoice notification:', notificationError);
-                // Don't fail if notification fails
-            }
+                }).catch(err => console.error('Failed to send invoice notification:', err));
+            }).catch(err => console.error('Failed to load notification service:', err));
 
             // 3. Update inventory for each item
             for (const item of data.items) {
                 try {
-                    const productRef = doc(db, 'users', data.ownerId, 'inventory', item.productId);
-                    await updateDoc(productRef, {
-                        quantity: increment(-item.quantity)
-                    });
+                    const isPos = item.source?.startsWith('pos_');
+                    const productId = item.originalProductId || item.productId;
+                    const variantId = item.productId.includes('-') ? item.productId.split('-')[1] : null;
+
+                    if (isPos) {
+                        const productRef = doc(db, 'posProducts', productId);
+                        await updateDoc(productRef, {
+                            stock: increment(-item.quantity)
+                        });
+                    } else {
+                        const productRef = doc(db, 'users', data.ownerId, 'inventory', productId);
+                        
+                        if (variantId) {
+                            // If it's a variant, we need to update the variant inside the array
+                            const productSnap = await getDoc(productRef);
+                            if (productSnap.exists()) {
+                                const productData = productSnap.data();
+                                const variants = productData.variants || [];
+                                const updatedVariants = variants.map((v: any) => {
+                                    if (v.id === variantId) {
+                                        return { ...v, quantity: (v.quantity || 0) - item.quantity };
+                                    }
+                                    return v;
+                                });
+                                
+                                await updateDoc(productRef, {
+                                    variants: updatedVariants,
+                                    quantity: increment(-item.quantity)
+                                });
+                            }
+                        } else {
+                            // Regular inventory product
+                            await updateDoc(productRef, {
+                                quantity: increment(-item.quantity)
+                            });
+                        }
+                    }
                 } catch (error) {
                     console.error(`Failed to update inventory for product ${item.productId}:`, error);
                     // Continue with other items
@@ -118,64 +149,68 @@ class StoreOrderService {
             }
 
             // 4. Send Email Notifications
-            try {
-                // Confirmation email to customer
-                await emailNotifications.orderCreated({
-                    to: data.email,
-                    orderNumber: orderData.orderNumber,
-                    amount: data.total.toLocaleString(),
-                    variables: {
-                        name: data.receiverName,
-                        trackingLink: `${window.location.origin}/store/${data.ownerId}/order/${orderId}`
-                    }
-                });
-
-                // Send invoice email to customer
-                await emailNotifications.invoiceCreated({
-                    to: data.email,
-                    invoiceNumber: invoiceData.invoiceNumber,
-                    amount: data.total.toLocaleString(),
-                    dueDate: invoiceData.dueDate.toDate().toLocaleDateString(),
-                    variables: {
-                        name: data.receiverName,
-                        invoiceId: invoiceId,
-                        userId: data.ownerId
-                    }
-                });
-
-                // Notify owner if they have an email set
-                const ownerDoc = await getDoc(doc(db, 'users', data.ownerId));
-                const ownerData = ownerDoc.data();
-                // Get page config to check notification settings
-                let notifyOwner = true;
-                if (data.pageId) {
-                    try {
-                        const pageDoc = await getDoc(doc(db, 'users', data.ownerId, 'productPages', data.pageId));
-                        if (pageDoc.exists()) {
-                            const pageConfig = pageDoc.data();
-                            if (pageConfig.notifyOnOrder === false) {
-                                notifyOwner = false;
-                            }
-                        }
-                    } catch (e) {
-                        console.warn('Failed to fetch page config for notification check', e);
-                    }
-                }
-
-                if (notifyOwner && ownerData?.email) {
-                    await emailNotifications.sendAutomatedEmail({
-                        to: ownerData.email,
-                        templateId: 'new_order_alert',
+            // 4. Send Email Notifications (Non-blocking)
+            (async () => {
+                try {
+                    // Confirmation email to customer
+                    emailNotifications.orderCreated({
+                        to: data.email,
+                        orderNumber: orderData.orderNumber,
+                        amount: data.total.toLocaleString(),
                         variables: {
-                            orderNumber: orderData.orderNumber,
-                            customerName: data.receiverName,
-                            totalAmount: data.total.toLocaleString()
+                            name: data.receiverName,
+                            trackingLink: `${window.location.origin}/store/${data.ownerId}/order/${orderId}`
                         }
-                    });
+                    }).catch(err => console.error('Failed to send order email:', err));
+
+                    // Send invoice email to customer
+                    emailNotifications.invoiceCreated({
+                        to: data.email,
+                        invoiceNumber: invoiceData.invoiceNumber,
+                        amount: data.total.toLocaleString(),
+                        dueDate: invoiceData.dueDate.toDate().toLocaleDateString(),
+                        variables: {
+                            name: data.receiverName,
+                            invoiceId: invoiceId,
+                            userId: data.ownerId
+                        }
+                    }).catch(err => console.error('Failed to send invoice email:', err));
+
+                    // Notify owner if they have an email set
+                    const ownerDoc = await getDoc(doc(db, 'users', data.ownerId));
+                    const ownerData = ownerDoc.data();
+                    
+                    // Get page config to check notification settings
+                    let notifyOwner = true;
+                    if (data.pageId) {
+                        try {
+                            const pageDoc = await getDoc(doc(db, 'users', data.ownerId, 'productPages', data.pageId));
+                            if (pageDoc.exists()) {
+                                const pageConfig = pageDoc.data();
+                                if (pageConfig.notifyOnOrder === false) {
+                                    notifyOwner = false;
+                                }
+                            }
+                        } catch (e) {
+                            console.warn('Failed to fetch page config for notification check', e);
+                        }
+                    }
+
+                    if (notifyOwner && ownerData?.email) {
+                        emailNotifications.sendAutomatedEmail({
+                            to: ownerData.email,
+                            templateId: 'new_order_alert',
+                            variables: {
+                                orderNumber: orderData.orderNumber,
+                                customerName: data.receiverName,
+                                totalAmount: data.total.toLocaleString()
+                            }
+                        }).catch(err => console.error('Failed to send owner notification email:', err));
+                    }
+                } catch (error) {
+                    console.error('Background email notification error:', error);
                 }
-            } catch (emailError) {
-                console.error('Failed to send order emails:', emailError);
-            }
+            })();
 
             // 5. Apply coupon if one was used
             if (data.coupon && data.coupon.coupon?.id) {
@@ -257,7 +292,7 @@ class StoreOrderService {
                                 icon: '/icons/icon-192x192.png',
                                 url: `/inventory`,
                                 tag: `low_stock_${item.productId}`,
-                                type: 'inventory_alert',
+                                type: 'system',
                                 requireInteraction: true,
                             });
                         }

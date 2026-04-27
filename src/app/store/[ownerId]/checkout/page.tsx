@@ -62,10 +62,26 @@ export default function CheckoutPage() {
         paymentMethod: 'cash_on_delivery' as 'cash_on_delivery' | 'pay_now'
     });
 
+    const [resolvedOwnerId, setResolvedOwnerId] = useState<string | null>(null);
+
     useEffect(() => {
         const loadData = async () => {
             setLoading(true);
             try {
+                // Resolve ownerId if it's a slug
+                let actualOwnerId = ownerId;
+                try {
+                    const productPageModule = await import('@/services/productPageService');
+                    const service = productPageModule.default;
+                    const resolvedId = await service.getUserIdByShopSlug(ownerId);
+                    if (resolvedId) {
+                        actualOwnerId = resolvedId;
+                    }
+                } catch (e) {
+                    console.warn('Error resolving ownerId:', e);
+                }
+                setResolvedOwnerId(actualOwnerId);
+
                 const savedCart = localStorage.getItem(`cart_${ownerId}`);
                 if (!savedCart || JSON.parse(savedCart).length === 0) {
                     toast.error('Your cart is empty');
@@ -76,17 +92,25 @@ export default function CheckoutPage() {
 
                 const service = await getProductPageService();
                 let config;
+                
+                // 1. Try to get by pageId from URL
                 if (pageId) {
-                    // Get specific page config
-                    const productPageRef = doc(db, 'users', ownerId, 'productPages', pageId);
+                    const productPageRef = doc(db, 'users', actualOwnerId, 'productPages', pageId);
                     const docSnap = await getDoc(productPageRef);
                     if (docSnap.exists()) {
                         config = { id: docSnap.id, ...docSnap.data() };
                     }
                 }
 
+                // 2. Try to get by slug from URL
+                const slug = searchParams.get('slug');
+                if (!config && slug) {
+                    config = await service.getPublishedPage(ownerId, slug);
+                }
+
+                // 3. Fallback to first published page
                 if (!config) {
-                    const pages = await service.getProductPages(ownerId, true);
+                    const pages = await service.getProductPages(actualOwnerId, true);
                     if (pages && pages.length > 0) {
                         config = pages[0];
                     }
@@ -102,7 +126,7 @@ export default function CheckoutPage() {
             }
         };
         loadData();
-    }, [ownerId, router]);
+    }, [ownerId, pageId, searchParams, router]);
 
     const validateCoupon = async () => {
         if (!couponCode.trim()) {
@@ -132,7 +156,7 @@ export default function CheckoutPage() {
                 id: item.productId,
             }));
 
-            const result = await couponService.validateCoupon(ownerId, couponCode.toUpperCase(), subtotal, cartItems);
+            const result = await couponService.validateCoupon(resolvedOwnerId || ownerId, couponCode.toUpperCase(), subtotal, cartItems);
 
             if (result.valid) {
                 setAppliedCoupon({
@@ -160,10 +184,11 @@ export default function CheckoutPage() {
     };
 
     const subtotal = cart.reduce((sum, item) => sum + item.total, 0);
+    const estimatedTaxes = cart.reduce((sum, item) => sum + (item.price * item.quantity * (item.taxPercentage || 0) / 100), 0);
     const discount = appliedCoupon?.discount || 0;
     const discountedSubtotal = subtotal - discount;
     const shipping = 0; // Free shipping for now
-    const total = Math.max(0, discountedSubtotal + shipping); // Ensure total doesn't go negative
+    const total = Math.max(0, discountedSubtotal + shipping + estimatedTaxes); // Ensure total doesn't go negative
 
     // Pre-fill user data if logged in
     useEffect(() => {
@@ -241,6 +266,7 @@ export default function CheckoutPage() {
                             items: cart,
                             subtotal,
                             discount,
+                            taxes: estimatedTaxes,
                             total,
                             coupon: appliedCoupon,
                             paymentMethod: 'pay_now',
@@ -275,6 +301,7 @@ export default function CheckoutPage() {
                 items: cart,
                 subtotal,
                 discount,
+                taxes: estimatedTaxes,
                 total,
                 coupon: appliedCoupon,
                 paymentMethod: formData.paymentMethod,
@@ -524,7 +551,12 @@ export default function CheckoutPage() {
                                                 )}
                                             </div>
                                             <div className="flex-grow">
-                                                <p className="text-sm font-bold line-clamp-1">{item.productName}</p>
+                                                <p className="text-sm font-bold line-clamp-1">
+                                                    {item.productName}
+                                                    {item.variantName && (
+                                                        <span className="font-normal text-muted-foreground ml-1">({item.variantName})</span>
+                                                    )}
+                                                </p>
                                                 <p className="text-xs text-muted-foreground">{item.quantity} x ${item.price.toFixed(2)}</p>
                                             </div>
                                             <p className="text-sm font-bold">${item.total.toFixed(2)}</p>
@@ -630,6 +662,17 @@ export default function CheckoutPage() {
                                         <span className="text-muted-foreground">Shipping</span>
                                         <span className="text-green-600 font-medium">Free</span>
                                     </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-muted-foreground">
+                                            Estimated Taxes 
+                                            {subtotal > 0 && estimatedTaxes > 0 && (
+                                                <span className="ml-1 text-[10px] font-medium opacity-60">
+                                                    ({((estimatedTaxes / subtotal) * 100).toFixed(1)}%)
+                                                </span>
+                                            )}
+                                        </span>
+                                        <span className="font-medium">${estimatedTaxes.toFixed(2)}</span>
+                                    </div>
                                     <div className="flex justify-between text-xl font-black pt-4">
                                         <span>Total</span>
                                         <span>${total.toFixed(2)}</span>
@@ -654,9 +697,19 @@ export default function CheckoutPage() {
                                         </>
                                     )}
                                 </Button>
-                                <p className="text-[10px] text-center text-muted-foreground">
+                                 <p className="text-[10px] text-center text-muted-foreground">
                                     By placing an order, you agree to our terms and conditions.
                                 </p>
+
+                                <div className="pt-4 border-t border-slate-100">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3 text-center">Secure Checkout</p>
+                                    <div className="flex items-center justify-center gap-4 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/d/d6/Visa_2021.svg" alt="Visa" className="h-3 w-auto" />
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" alt="Mastercard" className="h-5 w-auto" />
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" className="h-5 w-auto" />
+                                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c7/Google_Pay_Logo_%282020%29.svg" alt="Google Pay" className="h-5 w-auto" />
+                                    </div>
+                                </div>
                             </CardContent>
                         </Card>
                     </div>

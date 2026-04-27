@@ -36,11 +36,13 @@ export default function ProductDetailPage() {
   const [relatedProducts, setRelatedProducts] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
+  const [resolvedOwnerId, setResolvedOwnerId] = useState<string | null>(null);
   const [issubmittingReview, setIsSubmittingReview] = useState(false);
   const [userRating, setUserRating] = useState(5);
   const [userComment, setUserComment] = useState('');
   const [selectedImage, setSelectedImage] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(0);
   const [cart, setCart] = useState<any[]>([]);
   const [pageConfig, setPageConfig] = useState<any>(null);
   const [selectedVariant, setSelectedVariant] = useState<any>(null);
@@ -48,26 +50,43 @@ export default function ProductDetailPage() {
   const [stickyVisible, setStickyVisible] = useState(false);
   const [openAccordion, setOpenAccordion] = useState<string | null>(null);
   const addToCartRef = useRef<HTMLDivElement>(null);
+  const [hasLoadedCart, setHasLoadedCart] = useState(false);
 
+  useEffect(() => {
     let unsubscribeProduct: () => void;
 
     const loadData = async () => {
       try {
         setLoading(true);
+        setNotFound(false);
+
+        // 1. Resolve ownerId if it's a slug
+        let actualOwnerId = ownerId;
+        try {
+          const productPageModule = await import('@/services/productPageService');
+          const service = productPageModule.default;
+          const resolvedId = await service.getUserIdByShopSlug(ownerId);
+          if (resolvedId) {
+            actualOwnerId = resolvedId;
+          }
+        } catch (e) {
+          console.warn('Error resolving ownerId:', e);
+        }
+        setResolvedOwnerId(actualOwnerId);
         
-        // Load Page Config for branding
+        // 2. Load Page Config for branding
         if (pageId) {
-          const pageDoc = await getDoc(doc(db, 'users', ownerId, 'productPages', pageId));
+          const pageDoc = await getDoc(doc(db, 'users', actualOwnerId, 'productPages', pageId));
           if (pageDoc.exists()) {
             setPageConfig({ id: pageDoc.id, ...pageDoc.data() });
           }
         }
 
-        // Setup real-time listener for Product
-        const productRef = doc(db, 'users', ownerId, 'inventory', productId);
+        // 3. Setup real-time listener for Product
+        const productRef = doc(db, 'users', actualOwnerId, 'inventory', productId);
         unsubscribeProduct = onSnapshot(productRef, (docSnap) => {
           if (docSnap.exists()) {
-            const productData = { id: docSnap.id, ...docSnap.data() };
+            const productData = { id: docSnap.id, ...docSnap.data() } as any;
             setProduct(productData);
             
             // Set initial variant if not already selected
@@ -78,7 +97,7 @@ export default function ProductDetailPage() {
             // Load related products only once or when category changes
             if (productData.category) {
               const relQuery = query(
-                collection(db, 'users', ownerId, 'inventory'),
+                collection(db, 'users', actualOwnerId, 'inventory'),
                 where('category', '==', productData.category),
                 limit(5)
               );
@@ -93,7 +112,7 @@ export default function ProductDetailPage() {
 
             // Load Reviews
             const reviewsQuery = query(
-              collection(db, 'users', ownerId, 'inventory', productId, 'reviews'),
+              collection(db, 'users', actualOwnerId, 'inventory', productId, 'reviews'),
               limit(10)
             );
             getDocs(reviewsQuery).then(reviewsSnap => {
@@ -102,16 +121,34 @@ export default function ProductDetailPage() {
 
             setLoading(false);
           } else {
-            // Try legacy products if not found in inventory
-            getDoc(doc(db, 'users', ownerId, 'products', productId)).then(legacyDoc => {
+            // Fallback 1: Try legacy products
+            getDoc(doc(db, 'users', actualOwnerId, 'products', productId)).then(legacyDoc => {
               if (legacyDoc.exists()) {
                 const legacyData = { id: legacyDoc.id, ...legacyDoc.data() };
                 setProduct(legacyData);
                 setLoading(false);
               } else {
-                toast.error("Product not found");
-                router.push(`/store/${ownerId}/${slug}`);
-                setLoading(false);
+                // Fallback 2: Try POS products
+                getDoc(doc(db, 'posProducts', productId)).then(posDoc => {
+                  if (posDoc.exists()) {
+                    const d = posDoc.data();
+                    const posData = {
+                      id: posDoc.id,
+                      ...d,
+                      price: parseFloat(d.price || '0'),
+                      stock: parseInt(d.stock || '0'),
+                      quantity: parseInt(d.stock || '0'),
+                      minOrderQuantity: d.minOrderQuantity ? parseInt(d.minOrderQuantity) : 1,
+                      maxOrderQuantity: d.maxOrderQuantity ? parseInt(d.maxOrderQuantity) : null,
+                      imageUrl: d.image || d.imageUrl || ''
+                    };
+                    setProduct(posData);
+                    setLoading(false);
+                  } else {
+                    setNotFound(true);
+                    setLoading(false);
+                  }
+                });
               }
             });
           }
@@ -137,9 +174,18 @@ export default function ProductDetailPage() {
 
   // Load cart from localStorage
   useEffect(() => {
+    if (!ownerId) return;
     const savedCart = localStorage.getItem(`cart_${ownerId}`);
     if (savedCart) setCart(JSON.parse(savedCart));
+    setHasLoadedCart(true);
   }, [ownerId]);
+
+  // Save cart to localStorage
+  useEffect(() => {
+    if (ownerId && hasLoadedCart) {
+      localStorage.setItem(`cart_${ownerId}`, JSON.stringify(cart));
+    }
+  }, [cart, ownerId, hasLoadedCart]);
 
   // Sticky add-to-cart bar
   useEffect(() => {
@@ -150,6 +196,37 @@ export default function ProductDetailPage() {
     if (addToCartRef.current) observer.observe(addToCartRef.current);
     return () => observer.disconnect();
   }, [addToCartRef]);
+
+  const effectiveMin = parseInt((selectedVariant?.minOrderQuantity) || product?.minOrderQuantity || '1');
+  const currentQuantity = parseInt(selectedVariant ? (selectedVariant.quantity || '0') : (product?.quantity || product?.stock || '0'));
+  const currentPrice = selectedVariant?.price ? parseFloat(selectedVariant.price) : (product?.price || 0);
+  const effectiveMaxOrder = (selectedVariant?.maxOrderQuantity) || product?.maxOrderQuantity ? parseInt((selectedVariant?.maxOrderQuantity) || product?.maxOrderQuantity) : null;
+  const effectiveMaxStock = currentQuantity || 999;
+  const effectiveMax = effectiveMaxOrder && effectiveMaxOrder < effectiveMaxStock ? effectiveMaxOrder : effectiveMaxStock;
+  const images = product?.imageUrls && product?.imageUrls.length > 0 
+    ? product.imageUrls 
+    : [product?.imageUrl || 'https://placehold.co/800x800?text=Premium+Product'];
+
+  // Initialize quantity to effectiveMin once product loads
+  useEffect(() => {
+    if (product && quantity === 0) {
+      setQuantity(Math.min(effectiveMin, effectiveMax));
+    }
+  }, [product, effectiveMin, effectiveMax, quantity]);
+
+  // Sync quantity with effectiveMin if it's too low, but don't exceed effectiveMax
+  useEffect(() => {
+    if (quantity === 0) return; // Wait for initialization
+    const min = Math.min(effectiveMin, effectiveMax);
+    if (quantity < min) {
+      setQuantity(min);
+    } else if (quantity > effectiveMax && effectiveMax > 0) {
+      setQuantity(effectiveMax);
+    }
+  }, [effectiveMin, effectiveMax, quantity]);
+
+  const displayQty = quantity;
+  const isStockBelowMin = effectiveMin > effectiveMax && effectiveMax > 0;
 
   const handleShare = (platform: string) => {
     const url = window.location.href;
@@ -162,10 +239,12 @@ export default function ProductDetailPage() {
   const addToCart = () => {
     if (!product) return;
     
-    const minQty = product.minOrderQuantity || 1;
+    // Prefer variant-level min/max if set, fall back to product-level
+    const minQty = (selectedVariant?.minOrderQuantity) || product.minOrderQuantity || 1;
     let maxQuantity = selectedVariant ? (selectedVariant.quantity || 0) : (product.quantity || 0);
-    if (product.maxOrderQuantity && product.maxOrderQuantity < maxQuantity) {
-      maxQuantity = product.maxOrderQuantity;
+    const maxOrderLimit = (selectedVariant?.maxOrderQuantity) || product.maxOrderQuantity;
+    if (maxOrderLimit && maxOrderLimit < maxQuantity) {
+      maxQuantity = maxOrderLimit;
     }
 
     if (quantity > maxQuantity) {
@@ -193,7 +272,15 @@ export default function ProductDetailPage() {
       
       newCart = cart.map(item =>
         item.productId === cartItemId
-          ? { ...item, quantity: newTotalQuantity, total: newTotalQuantity * itemPrice }
+          ? { 
+              ...item, 
+              quantity: newTotalQuantity, 
+              total: newTotalQuantity * itemPrice,
+              minOrderQuantity: effectiveMin,
+              maxOrderQuantity: effectiveMaxOrder,
+              stockQuantity: currentQuantity,
+              taxPercentage: product.taxPercentage || pageConfig?.taxPercentage || 0
+            }
           : item
       );
     } else {
@@ -205,12 +292,17 @@ export default function ProductDetailPage() {
         total: quantity * itemPrice,
         imageUrl: product.imageUrls?.[0] || product.imageUrl || null,
         variantName: selectedVariant?.name || null,
-        originalProductId: product.id
+        originalProductId: product.id,
+        taxPercentage: product.taxPercentage || pageConfig?.taxPercentage || 0,
+        minOrderQuantity: effectiveMin,
+        maxOrderQuantity: effectiveMaxOrder,
+        stockQuantity: currentQuantity,
+        source: product.source || (product.sourceKey ? `pos_${ownerId}` : null)
       }];
     }
     
     setCart(newCart);
-    localStorage.setItem(`cart_${ownerId}`, JSON.stringify(newCart));
+    localStorage.setItem(`cart_${resolvedOwnerId || ownerId}`, JSON.stringify(newCart));
     toast.success(`Added ${quantity} item(s) to cart`);
   };
 
@@ -232,7 +324,7 @@ export default function ProductDetailPage() {
             verified: true // In a real app, check order history
         };
 
-        await setDoc(doc(collection(db, 'users', ownerId, 'inventory', productId, 'reviews')), reviewData);
+        await setDoc(doc(collection(db, 'users', resolvedOwnerId || ownerId, 'inventory', productId, 'reviews')), reviewData);
         setReviews([reviewData, ...reviews]);
         setUserComment('');
         toast.success("Review submitted! Thank you for your feedback.");
@@ -257,15 +349,8 @@ export default function ProductDetailPage() {
 
   if (!product) return null;
 
-  const images = product.imageUrls && product.imageUrls.length > 0 
-    ? product.imageUrls 
-    : [product.imageUrl || 'https://placehold.co/800x800?text=Premium+Product'];
-
   const primaryColor = pageConfig?.theme?.primaryColor || '#3B82F6';
   
-  const currentQuantity = selectedVariant ? (selectedVariant.quantity || 0) : (product.quantity || 0);
-  const currentPrice = selectedVariant?.price ? parseFloat(selectedVariant.price) : (product.price || 0);
-
   return (
     <div className="min-h-screen bg-[#F8FAFC] dark:bg-gray-950 font-sans pb-20">
       <StoreHeader 
@@ -275,6 +360,7 @@ export default function ProductDetailPage() {
         primaryColor={primaryColor}
         logoUrl={pageConfig?.logoUrl}
         showName={pageConfig?.showNameInHeader}
+        slug={slug}
       />
 
       {/* Sticky Add to Cart Bar */}
@@ -383,15 +469,27 @@ export default function ProductDetailPage() {
                   {product.category || 'Limited Edition'}
                 </Badge>
                 {currentQuantity <= 0 ? (
-                  <Badge className="bg-red-500 text-white border-none px-5 py-2 rounded-full font-black shadow-xl">
+                  <Badge className="bg-red-500 text-white border-none px-5 py-2 rounded-full font-black shadow-xl uppercase tracking-[0.2em] text-[10px]">
                     SOLD OUT
                   </Badge>
                 ) : (
-                  <Badge className={cn(
-                    "px-5 py-2 rounded-full font-bold border-none shadow-sm",
-                    currentQuantity < 10 ? "bg-orange-500/10 text-orange-600 animate-pulse" : "bg-primary/10 text-primary"
-                  )} style={ currentQuantity >= 10 ? { backgroundColor: `${primaryColor}15`, color: primaryColor } : {} }>
-                    {currentQuantity < 10 ? `ONLY ${currentQuantity} UNITS LEFT` : `IN STOCK: ${currentQuantity} PIECES`}
+                  <Badge 
+                    className={cn(
+                      "px-5 py-2 rounded-full font-black shadow-sm uppercase tracking-[0.2em] text-[10px] border-none",
+                      currentQuantity < 5 ? "bg-amber-500 text-white" : "bg-emerald-500 text-white"
+                    )}
+                  >
+                    {currentQuantity < 5 ? 'LOW STOCK' : 'IN STOCK'}
+                  </Badge>
+                )}
+                {effectiveMin > 1 && (
+                  <Badge className="bg-blue-500 text-white border-none px-5 py-2 rounded-full font-black shadow-xl uppercase tracking-[0.2em] text-[10px]">
+                    MIN ORDER: {effectiveMin}
+                  </Badge>
+                )}
+                {effectiveMaxOrder && (
+                  <Badge className="bg-slate-700 text-white border-none px-5 py-2 rounded-full font-black shadow-xl uppercase tracking-[0.2em] text-[10px]">
+                    LIMIT: {effectiveMaxOrder}
                   </Badge>
                 )}
               </div>
@@ -433,28 +531,46 @@ export default function ProductDetailPage() {
                     <span className="text-xs font-bold text-muted-foreground">{product.variants.length} options available</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {product.variants.map((variant: any) => (
-                      <Button
-                        key={variant.id}
-                        variant={selectedVariant?.id === variant.id ? "default" : "outline"}
-                        className={cn(
-                          "rounded-2xl border-2 h-16 sm:h-20 font-bold transition-all w-full flex flex-col items-center justify-center gap-1",
-                          selectedVariant?.id === variant.id ? "shadow-lg scale-[1.02]" : "hover:border-primary/50 text-muted-foreground hover:text-foreground bg-transparent"
-                        )}
-                        style={selectedVariant?.id === variant.id ? { backgroundColor: primaryColor, borderColor: primaryColor } : {}}
-                        onClick={() => {
-                          setSelectedVariant(variant);
-                          setQuantity(Math.max(product.minOrderQuantity || 1, 1));
-                        }}
-                      >
-                        <span className="text-[11px] sm:text-xs font-black uppercase tracking-widest truncate w-full px-2">
-                          {variant.name || 'Standard'}
-                        </span>
-                        <span className="text-sm sm:text-base font-black opacity-90 tracking-tight">
-                          ${parseFloat(variant.price || '0').toFixed(2)}
-                        </span>
-                      </Button>
-                    ))}
+                    {product.variants.map((variant: any, vIdx: number) => {
+                      const isSelected = selectedVariant?.id === variant.id;
+                      const variantLabel = variant.name || `Model ${vIdx + 1}`;
+                      return (
+                        <button
+                          key={variant.id}
+                          onClick={() => {
+                            setSelectedVariant(variant);
+                            // Reset qty to this variant's min order qty
+                            const varMin = variant.minOrderQuantity || product.minOrderQuantity || 1;
+                            setQuantity(varMin);
+                          }}
+                          className={cn(
+                            "relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 h-20 sm:h-24 w-full px-3 transition-all duration-200 overflow-hidden",
+                            isSelected
+                              ? "border-transparent shadow-xl scale-[1.02] text-white"
+                              : "border-border bg-white hover:border-primary/50 hover:bg-primary/5"
+                          )}
+                          style={isSelected ? { backgroundColor: primaryColor } : {}}
+                        >
+                          {isSelected && (
+                            <span className="absolute top-2 right-2 w-4 h-4 bg-white/30 rounded-full flex items-center justify-center">
+                              <CheckCircle2 className="h-3 w-3 text-white" />
+                            </span>
+                          )}
+                          <span className={cn(
+                            "text-[11px] sm:text-xs font-black uppercase tracking-widest w-full text-center leading-tight line-clamp-2",
+                            isSelected ? "text-white" : "text-slate-800"
+                          )}>
+                            {variantLabel}
+                          </span>
+                          <span className={cn(
+                            "text-sm sm:text-base font-black tracking-tight",
+                            isSelected ? "text-white/80" : "text-slate-500"
+                          )}>
+                            ${parseFloat(variant.price || '0').toFixed(2)}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -462,32 +578,27 @@ export default function ProductDetailPage() {
               {/* Purchase Section */}
               <div ref={addToCartRef} className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-white/50 dark:border-white/10 mb-8 relative overflow-hidden group">
                 <div className="absolute -top-32 -right-32 w-64 h-64 opacity-20 group-hover:opacity-30 transition-opacity duration-700 blur-[60px] rounded-full pointer-events-none" style={{ backgroundColor: primaryColor }} />
-                
+
                 <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-4 mb-8">
                   <div className="flex items-center bg-gray-100/80 dark:bg-gray-800/80 rounded-2xl p-1.5 border border-border/50 xl:w-40 w-full justify-between shadow-inner">
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all"
-                      onClick={() => setQuantity(Math.max(product.minOrderQuantity || 1, quantity - 1))}
+                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                      onClick={() => setQuantity(Math.max(Math.min(effectiveMin, effectiveMax), displayQty - 1))}
+                      disabled={displayQty <= Math.min(effectiveMin, effectiveMax)}
                     >
                       <Minus className="h-5 w-5" />
                     </Button>
                     <span className="w-12 text-center text-xl font-black">
-                      {quantity < (product.minOrderQuantity || 1) ? product.minOrderQuantity || 1 : quantity}
+                      {displayQty}
                     </span>
                     <Button 
                       variant="ghost" 
                       size="icon" 
-                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all"
-                      onClick={() => {
-                        const nextQty = quantity + 1;
-                        let maxLimit = currentQuantity || 999;
-                        if (product.maxOrderQuantity && product.maxOrderQuantity < maxLimit) {
-                          maxLimit = product.maxOrderQuantity;
-                        }
-                        setQuantity(Math.min(maxLimit, nextQty));
-                      }}
+                      className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                      onClick={() => setQuantity(Math.min(effectiveMax, displayQty + 1))}
+                      disabled={displayQty >= effectiveMax}
                     >
                       <Plus className="h-5 w-5" />
                     </Button>

@@ -136,6 +136,7 @@ const menuCategories: SidebarCategory[] = [
       { href: '/notes', label: 'Notes', icon: StickyNote, feature: 'notes' },
       { href: '/file-manager', label: 'File Manager', icon: Folder, feature: 'file_manager' },
       { href: '/documents', label: 'Documents', icon: FileStack, feature: 'documents' },
+      { href: '/profit-split', label: 'Profit Split', icon: TrendingUp, feature: 'dashboard' },
     ],
   },
 

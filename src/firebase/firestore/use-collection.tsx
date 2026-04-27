@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useMemo, useRef } from 'react';
-import { collection, onSnapshot, query, orderBy, limit, Query } from 'firebase/firestore';
+import { collection, onSnapshot, query, orderBy, limit, Query, where } from 'firebase/firestore';
 import { db } from '@/firebase';
 
 // Custom hook to memoize Firestore collection references
@@ -15,10 +15,11 @@ interface UseCollectionOptions {
   enabled?: boolean;
   orderByField?: string;
   orderDirection?: 'asc' | 'desc';
+  whereConditions?: { field: string; operator: any; value: any }[];
 }
 
 export function useCollection(path: string | null, options: UseCollectionOptions = {}) {
-  const { limitCount, enabled = true, orderByField = 'createdAt', orderDirection = 'desc' } = options;
+  const { limitCount, enabled = true, orderByField = 'createdAt', orderDirection = 'desc', whereConditions } = options;
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -31,24 +32,32 @@ export function useCollection(path: string | null, options: UseCollectionOptions
     return collection(db, path);
   }, [path, enabled]);
 
-          // Memoize the query with optional limit
-          // Note: orderBy might fail if field doesn't exist or index is missing
-          // We'll handle that in the error callback instead
+          // Memoize the query with optional limit and where conditions
           const firestoreQuery = useMemoFirebase(() => {
             if (!collectionRef) return null;
             
             // Always use limit to reduce data transfer (default to 20 if not specified)
             const effectiveLimit = limitCount || 20;
             
-            // Create query with orderBy - if it fails at execution time, error handler will catch it
             try {
-              const baseQuery = query(collectionRef as Query, orderBy(orderByField, orderDirection));
-              return query(baseQuery, limit(effectiveLimit));
-            } catch {
-              // If orderBy fails, use simple query with limit
+              let q = query(collectionRef as Query);
+
+              // Apply where conditions if provided
+              if (whereConditions && whereConditions.length > 0) {
+                const wheres = whereConditions.map(w => where(w.field, w.operator, w.value));
+                q = query(q, ...wheres);
+              }
+
+              // Apply orderBy
+              q = query(q, orderBy(orderByField, orderDirection));
+              
+              // Apply limit
+              return query(q, limit(effectiveLimit));
+            } catch (err) {
+              // If complex query fails (e.g. missing index), use simple query with limit
               return query(collectionRef as Query, limit(effectiveLimit));
             }
-          }, [collectionRef, limitCount, orderByField, orderDirection]);
+          }, [collectionRef, limitCount, orderByField, orderDirection, JSON.stringify(whereConditions)]);
 
   useEffect(() => {
     if (!firestoreQuery || !enabled) {

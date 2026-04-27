@@ -508,7 +508,9 @@ function ProductForm({
               sku: '', 
               barcode: '', 
               price: price || '0', 
-              buyPrice: buyPrice || '0' 
+              buyPrice: buyPrice || '0',
+              minOrderQuantity: 1,
+              maxOrderQuantity: ''
             }])}
             className="border-blue-200 hover:bg-blue-50 text-blue-600"
           >
@@ -629,6 +631,40 @@ function ProductForm({
                     />
                   </div>
                 </div>
+
+                {/* Min / Max Order Qty per variant */}
+                <div className="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-dashed border-gray-200 dark:border-gray-700">
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-gray-500">Min Order Qty</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="1"
+                      value={variant.minOrderQuantity ?? 1}
+                      onChange={(e) => {
+                        const newVariants = [...variants];
+                        newVariants[index].minOrderQuantity = parseInt(e.target.value) || 1;
+                        setVariants(newVariants);
+                      }}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase font-bold text-gray-500">Max Buy Limit</Label>
+                    <Input
+                      type="number"
+                      min="1"
+                      placeholder="No limit"
+                      value={variant.maxOrderQuantity ?? ''}
+                      onChange={(e) => {
+                        const newVariants = [...variants];
+                        newVariants[index].maxOrderQuantity = e.target.value ? parseInt(e.target.value) : '';
+                        setVariants(newVariants);
+                      }}
+                      className="h-9 text-sm"
+                    />
+                  </div>
+                </div>
               </div>
             ))}
             <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-100 dark:border-blue-800 text-[10px] text-blue-600 dark:text-blue-400 space-y-1">
@@ -651,7 +687,9 @@ function ProductForm({
               sku: '', 
               barcode: '', 
               price: price || '0', 
-              buyPrice: buyPrice || '0' 
+              buyPrice: buyPrice || '0',
+              minOrderQuantity: 1,
+              maxOrderQuantity: ''
             }])}
           >
             <Plus className="h-6 w-6 text-gray-400 mb-2" />

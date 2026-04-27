@@ -100,6 +100,7 @@ export default function PublicProductPage() {
   const [productsLoading, setProductsLoading] = useState(true);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [isSubscribing, setIsSubscribing] = useState(false);
+  const [hasLoadedCart, setHasLoadedCart] = useState(false);
   const [couponCode, setCouponCode] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
   const [couponError, setCouponError] = useState('');
@@ -196,6 +197,7 @@ export default function PublicProductPage() {
 
   // Load cart from localStorage
   useEffect(() => {
+    if (!ownerId) return;
     const savedCart = localStorage.getItem(`cart_${ownerId}`);
     if (savedCart) {
       try {
@@ -204,14 +206,15 @@ export default function PublicProductPage() {
         console.error('Failed to parse cart');
       }
     }
+    setHasLoadedCart(true);
   }, [ownerId]);
 
   // Save cart to localStorage
   useEffect(() => {
-    if (ownerId && cart.length > 0) {
+    if (ownerId && hasLoadedCart) {
       localStorage.setItem(`cart_${ownerId}`, JSON.stringify(cart));
     }
-  }, [cart, ownerId]);
+  }, [cart, ownerId, hasLoadedCart]);
 
   // Get products with direct Firestore query
   // Comprehensive product loading from multiple possible sources
@@ -228,7 +231,18 @@ export default function PublicProductPage() {
       const invRef = collection(db, 'users', id, 'inventory');
       const invQuery = query(invRef, where('visibleToCustomers', '==', true));
       const unsubscribeInv = onSnapshot(invQuery, (snapshot) => {
-        const data = snapshot.docs.map(doc => ({ id: doc.id, source: `inv_${id}`, ...doc.data() }));
+        const data = snapshot.docs.map(doc => {
+          const d = doc.data();
+          return {
+            id: doc.id,
+            source: `inv_${id}`,
+            ...d,
+            price: parseFloat(d.price || '0'),
+            quantity: parseInt(d.quantity || '0'),
+            minOrderQuantity: d.minOrderQuantity ? parseInt(d.minOrderQuantity) : 1,
+            maxOrderQuantity: d.maxOrderQuantity ? parseInt(d.maxOrderQuantity) : null
+          };
+        });
         updateMergedProducts(data, `inv_${id}`);
       }, (err) => console.error(`Error loading inventory for ${id}:`, err));
       unsubscribes.push(unsubscribeInv);
@@ -237,7 +251,18 @@ export default function PublicProductPage() {
       const legacyRef = collection(db, 'users', id, 'products');
       const legacyQuery = query(legacyRef, where('visibleToCustomers', '==', true));
       const unsubscribeLegacy = onSnapshot(legacyQuery, (snapshot) => {
-        const data = snapshot.docs.map(doc => ({ id: doc.id, source: `legacy_${id}`, ...doc.data() }));
+        const data = snapshot.docs.map(doc => {
+          const d = doc.data();
+          return {
+            id: doc.id,
+            source: `legacy_${id}`,
+            ...d,
+            price: parseFloat(d.price || '0'),
+            quantity: parseInt(d.quantity || '0'),
+            minOrderQuantity: d.minOrderQuantity ? parseInt(d.minOrderQuantity) : 1,
+            maxOrderQuantity: d.maxOrderQuantity ? parseInt(d.maxOrderQuantity) : null
+          };
+        });
         updateMergedProducts(data, `legacy_${id}`);
       }, (err) => console.error(`Error loading legacy for ${id}:`, err));
       unsubscribes.push(unsubscribeLegacy);
@@ -251,8 +276,11 @@ export default function PublicProductPage() {
             id: doc.id,
             source: `pos_${id}`,
             ...d,
-            stock: d.stock || 0,
-            quantity: d.stock || 0, // normalization
+            price: parseFloat(d.price || '0'),
+            stock: parseInt(d.stock || '0'),
+            quantity: parseInt(d.stock || '0'), // normalization
+            minOrderQuantity: d.minOrderQuantity ? parseInt(d.minOrderQuantity) : 1,
+            maxOrderQuantity: d.maxOrderQuantity ? parseInt(d.maxOrderQuantity) : null,
             imageUrl: d.image || d.imageUrl || '',
             visibleToCustomers: true // POS products are usually public if enabled
           };
@@ -294,9 +322,9 @@ export default function PublicProductPage() {
     );
   }) || [];
 
-  const addToCart = (product: any) => {
+  const addToCart = (product: any, requestedQuantity?: number) => {
     const minQty = product.minOrderQuantity || 1;
-    const quantity = productQuantities[product.id] || minQty;
+    const quantity = requestedQuantity !== undefined ? requestedQuantity : (productQuantities[product.id] || minQty);
     
     // First figure out the theoretical max limit allowed taking inventory stock into account
     let maxQuantity = product.quantity || 0;
@@ -325,7 +353,15 @@ export default function PublicProductPage() {
 
       newCart = cart.map(item =>
         item.productId === product.id
-          ? { ...item, quantity: newTotalQuantity, total: newTotalQuantity * item.price }
+          ? { 
+              ...item, 
+              quantity: newTotalQuantity, 
+              total: newTotalQuantity * item.price,
+              minOrderQuantity: product.minOrderQuantity || 1,
+              maxOrderQuantity: product.maxOrderQuantity || null,
+              stockQuantity: product.quantity || 0,
+              taxPercentage: product.taxPercentage || pageConfig?.taxPercentage || 0
+            }
           : item
       );
     } else {
@@ -335,7 +371,13 @@ export default function PublicProductPage() {
         price: product.price,
         quantity: quantity,
         total: quantity * product.price,
-        imageUrl: product.imageUrl || null
+        imageUrl: product.imageUrl || null,
+        minOrderQuantity: product.minOrderQuantity || 1,
+        maxOrderQuantity: product.maxOrderQuantity || null,
+        stockQuantity: product.quantity || 0,
+        taxPercentage: product.taxPercentage || pageConfig?.taxPercentage || 0,
+        originalProductId: product.id,
+        source: product.source || null
       }];
     }
     setCart(newCart);
@@ -511,16 +553,16 @@ export default function PublicProductPage() {
 
   return (
     <div className="min-h-screen font-sans" style={{ backgroundColor: theme.backgroundColor || '#F8FAFC' }}>
-      <StoreHeader
-        ownerId={ownerId}
-        storeName={pageConfig.name}
-        cartCount={cartCount}
+      <StoreHeader 
+        ownerId={ownerId} 
+        storeName={pageConfig?.name || 'Store'} 
+        cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
         primaryColor={primaryColor}
         searchTerm={searchQuery}
         onSearchChange={setSearchQuery}
-        showSearch={pageConfig.enableSearch}
-        logoUrl={pageConfig.logoUrl}
-        showName={pageConfig.showNameInHeader}
+        logoUrl={pageConfig?.logoUrl}
+        showName={pageConfig?.showNameInHeader}
+        slug={slug}
       />
 
       {/* Premium Announcement Bar */}
@@ -1369,6 +1411,16 @@ export default function PublicProductPage() {
                               <span className="bg-white/90 backdrop-blur-md text-[9px] font-black px-3 py-1.5 rounded-xl border border-slate-100 shadow-sm uppercase tracking-[0.2em] text-slate-600">
                                 {product.category || 'Curated'}
                               </span>
+                              {product.minOrderQuantity > 1 && (
+                                <span className="bg-blue-500 text-white text-[9px] font-black px-3 py-1.5 rounded-xl shadow-lg shadow-blue-500/20 uppercase tracking-[0.2em] flex items-center gap-1.5">
+                                  Min Order: {product.minOrderQuantity}
+                                </span>
+                              )}
+                              {product.maxOrderQuantity && (
+                                <span className="bg-slate-700 text-white text-[9px] font-black px-3 py-1.5 rounded-xl shadow-lg shadow-slate-700/20 uppercase tracking-[0.2em] flex items-center gap-1.5">
+                                  Limit: {product.maxOrderQuantity}
+                                </span>
+                              )}
                               {(product.quantity || 0) <= 0 ? (
                                 <span className="bg-red-500 text-white text-[9px] font-black px-3 py-1.5 rounded-xl shadow-lg shadow-red-500/20 uppercase tracking-[0.2em]">
                                   Sold Out
@@ -1421,11 +1473,12 @@ export default function PublicProductPage() {
                           
                           {!product.variants || product.variants.length === 0 ? (
                             <div className="flex items-center bg-slate-50 rounded-2xl p-1 border border-slate-100 shadow-inner">
-                              <Button 
+                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl hover:bg-white hover:shadow-md transition-all active:scale-90"
+                                className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl hover:bg-white hover:shadow-md transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
                                 onClick={(e) => { e.stopPropagation(); updateQuantity(product, (productQuantities[product.id] || product.minOrderQuantity || 1) - 1); }}
+                                disabled={(productQuantities[product.id] || product.minOrderQuantity || 1) <= (product.minOrderQuantity || 1)}
                               >
                                 <Minus className="h-3.5 w-3.5" />
                               </Button>
@@ -1435,8 +1488,9 @@ export default function PublicProductPage() {
                               <Button 
                                 variant="ghost" 
                                 size="icon" 
-                                className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl hover:bg-white hover:shadow-md transition-all active:scale-90"
+                                className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl hover:bg-white hover:shadow-md transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed"
                                 onClick={(e) => { e.stopPropagation(); updateQuantity(product, (productQuantities[product.id] || product.minOrderQuantity || 1) + 1); }}
+                                disabled={(productQuantities[product.id] || product.minOrderQuantity || 1) >= (product.maxOrderQuantity || product.quantity || 999)}
                               >
                                 <Plus className="h-3.5 w-3.5" />
                               </Button>

@@ -132,7 +132,7 @@ export default function DashboardPage() {
     { 
       whereConditions: [{ field: 'userId', operator: '==', value: user?.uid }],
       orderByField: 'createdAt',
-      orderByDirection: 'desc',
+      orderDirection: 'desc',
       limitCount: 10
     }
   );

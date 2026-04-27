@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import { addDoc, collection, doc, deleteDoc, updateDoc, getDoc, runTransaction } from 'firebase/firestore';
+import { addDoc, collection, doc, deleteDoc, updateDoc, getDoc, runTransaction, increment } from 'firebase/firestore';
 import { db } from '@/firebase';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,6 @@ import {
   Edit,
   Sparkles,
   Zap,
-  TrendingUp,
   History,
   Bot
 } from 'lucide-react';
@@ -165,7 +164,12 @@ export default function PurchasesTab() {
           });
           finalProductId = inventoryRef.id;
         }
-
+        await addDoc(collection(db, `users/${ownerId}/purchases`), {
+          ...purchaseData,
+          productId: finalProductId,
+          productName: finalProductName,
+          status: 'pending',
+          date: new Date().toISOString(),
           createdAt: new Date().toISOString(),
           createdBy: user?.uid
         });
@@ -510,6 +514,7 @@ export default function PurchasesTab() {
           </DialogContent>
         </Dialog>
       </div>
+    </div>
 
       {smartPlan && (
         <Card className="border-indigo-200 bg-indigo-50/30 overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">

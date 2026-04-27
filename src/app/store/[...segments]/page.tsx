@@ -203,6 +203,7 @@ export default function UniversalStorePage() {
         onSearchChange={setSearchQuery}
         showSearch={pageConfig.enableSearch}
         logoUrl={pageConfig.logoUrl}
+        slug={pageConfig.slug}
       />
 
       <section className="pt-32 pb-24 container mx-auto px-4 text-center">
