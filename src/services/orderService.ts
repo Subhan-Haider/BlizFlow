@@ -172,6 +172,52 @@ class OrderService {
         updatedAt: Timestamp.now(),
       });
 
+      // If order is cancelled, restore inventory
+      if (status === 'cancelled' && orderData.status !== 'cancelled') {
+        const { increment } = await import('firebase/firestore');
+        for (const item of orderData.items) {
+          try {
+            const isPos = (item as any).source?.startsWith('pos_');
+            const productId = (item as any).originalProductId || item.productId;
+            const variantId = item.productId.includes('-') ? item.productId.split('-')[1] : null;
+
+            if (isPos) {
+              const productRef = doc(db, 'posProducts', productId);
+              await updateDoc(productRef, {
+                stock: increment(item.quantity)
+              });
+            } else {
+              const productRef = doc(db, 'users', orderData.ownerId, 'inventory', productId);
+              
+              if (variantId) {
+                const productSnap = await getDoc(productRef);
+                if (productSnap.exists()) {
+                  const productDataInfo = productSnap.data();
+                  const variants = productDataInfo.variants || [];
+                  const updatedVariants = variants.map((v: any) => {
+                    if (v.id === variantId) {
+                      return { ...v, quantity: (v.quantity || 0) + item.quantity };
+                    }
+                    return v;
+                  });
+                  
+                  await updateDoc(productRef, {
+                    variants: updatedVariants,
+                    quantity: increment(item.quantity)
+                  });
+                }
+              } else {
+                await updateDoc(productRef, {
+                  quantity: increment(item.quantity)
+                });
+              }
+            }
+          } catch (error) {
+            console.error(`Failed to restore inventory for product ${item.productId}:`, error);
+          }
+        }
+      }
+
       // Send email notification based on status
       if (orderData.customerEmail) {
         try {

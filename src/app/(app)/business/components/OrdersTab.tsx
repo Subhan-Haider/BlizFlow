@@ -304,14 +304,21 @@ function OrdersTabContent() {
                 {/* Column 2: Order Snapshot */}
                 <div className="lg:col-span-5 space-y-3 lg:border-l lg:border-gray-100 lg:pl-6">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b border-gray-100 pb-1">Order Summary</p>
-                  <div className="space-y-1.5 max-h-[120px] overflow-y-auto pr-2 custom-scrollbar">
+                  <div className="space-y-2 max-h-[160px] overflow-y-auto pr-2 custom-scrollbar">
                     {order.items?.map((item: any, index: number) => (
-                      <div key={index} className="flex justify-between items-center text-sm py-1">
-                         <div className="flex items-center gap-2 truncate pr-3">
-                           <span className="bg-gray-100 text-gray-600 font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded shrink-0">{item.quantity}</span> 
-                           <span className="truncate flex-1 tracking-tight">{item.productName}</span>
+                      <div key={index} className="flex justify-between items-start text-sm py-1.5 border-b border-gray-50 last:border-0">
+                         <div className="flex items-start gap-2 pr-3">
+                           <span className="bg-gray-100 text-gray-600 font-bold text-[10px] w-5 h-5 flex items-center justify-center rounded shrink-0 mt-0.5">{item.quantity}</span> 
+                           <div className="flex flex-col">
+                             <span className="tracking-tight font-medium text-gray-800 leading-snug">{item.productName}</span>
+                             {item.variantName && (
+                               <span className="text-[10px] uppercase font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 inline-block px-1.5 py-0.5 rounded mt-1 w-fit shadow-sm">
+                                 Model: {item.variantName}
+                               </span>
+                             )}
+                           </div>
                          </div>
-                         <span className="font-semibold text-gray-700 whitespace-nowrap text-xs">${(item.price * item.quantity).toFixed(2)}</span>
+                         <span className="font-semibold text-gray-700 whitespace-nowrap text-xs mt-0.5">${(item.price * item.quantity).toFixed(2)}</span>
                       </div>
                     ))}
                   </div>
