@@ -594,8 +594,8 @@ export default function PublicProductPage() {
           >
             {pageConfig.logoUrl ? (
               <div className="flex justify-center mb-6 sm:mb-10">
-                <div className="relative group">
-                  <div className="absolute -inset-4 bg-primary/20 rounded-full blur-lg group-hover:bg-primary/30 transition-all duration-500" />
+                <div className="relative group overflow-hidden rounded-full p-4">
+                  <div className="absolute inset-0 bg-primary/20 rounded-full blur-lg group-hover:bg-primary/30 transition-all duration-500" style={{ backgroundColor: `${primaryColor}30` }} />
                   <img src={pageConfig.logoUrl} alt={pageConfig.name} className="relative h-16 sm:h-24 md:h-36 w-auto object-contain" />
                 </div>
               </div>
