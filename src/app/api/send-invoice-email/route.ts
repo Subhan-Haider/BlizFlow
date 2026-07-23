@@ -34,10 +34,12 @@ export async function POST(request: NextRequest) {
     if (userId && !emailFormat) {
       try {
         const { adminDb } = await import('@/lib/firebase-admin');
-        const invoiceSettingsDoc = await adminDb.collection(`users/${userId}/settings`).doc('invoice').get();
-        if (invoiceSettingsDoc.exists) {
-          const settings = invoiceSettingsDoc.data()!;
-          userEmailFormat = settings.emailFormat || 'both';
+        if (adminDb) {
+          const invoiceSettingsDoc = await adminDb.collection(`users/${userId}/settings`).doc('invoice').get();
+          if (invoiceSettingsDoc.exists) {
+            const settings = invoiceSettingsDoc.data()!;
+            userEmailFormat = settings.emailFormat || 'both';
+          }
         }
       } catch (error) {
         console.warn('Could not load user email format setting, using default:', error);
@@ -57,7 +59,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Try to get SMTP account from admin panel first
-    let smtpAccount = null;
+    let smtpAccount: any = null;
     try {
       // In a server environment, we can't reliably use the client SDK for this query without permissions.
       // We'll rely on the .env.local fallback for now to prevent permission-denied noise in the console.
