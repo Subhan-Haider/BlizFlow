@@ -1,7 +1,6 @@
 // Expense Receipt Scanner Service
 import { collection, addDoc, getDocs, query, where, orderBy, deleteDoc, doc, updateDoc, Timestamp } from 'firebase/firestore';
-import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import { db, storage } from '@/firebase';
+import { db } from '@/firebase';
 import lootopsStorageService from './lootopsStorageService';
 
 export interface ScannedReceipt {
@@ -244,15 +243,7 @@ class ReceiptScannerService {
       if (!receiptDoc.empty) {
         const receipt = receiptDoc.docs[0].data() as ScannedReceipt;
 
-        // Delete file from storage
-        if (receipt.receiptUrl) {
-          try {
-            const fileRef = ref(storage, receipt.receiptUrl);
-            await deleteObject(fileRef);
-          } catch (storageError) {
-            console.warn('Error deleting receipt from storage:', storageError);
-          }
-        }
+        // Note: The file deletion from custom storage should be implemented on the backend side if required.
       }
 
       // Delete receipt record

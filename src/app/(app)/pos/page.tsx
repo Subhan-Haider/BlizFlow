@@ -24,8 +24,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import ReceiptTemplate from '@/components/pos/ReceiptTemplate';
-import { storage } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db } from '@/firebase';
 import GiftCardsTab from './components/GiftCardsTab';
 import CouponsTab from './components/CouponsTab';
 import BarcodeScanner from '@/components/pos/BarcodeScanner';

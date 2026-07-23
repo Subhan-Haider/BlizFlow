@@ -15,8 +15,7 @@ import { Save, Upload, Image as ImageIcon, Settings, Gift, ExternalLink, Ticket,
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { storage } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL, uploadBytesResumable } from 'firebase/storage';
+import { db } from '@/firebase';
 import { optimizeImage, formatFileSize } from '@/lib/utils/imageOptimizer';
 import giftCardCouponSettingsService, { GiftCardCouponSettings } from '@/services/giftCardCouponSettingsService';
 import emailThemeService from '@/services/emailThemeService';

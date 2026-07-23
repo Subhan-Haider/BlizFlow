@@ -85,47 +85,6 @@ async function uploadToLootopsStorage(
   }
 }
 
-/** Upload to Firebase Storage */
-async function uploadToFirebase(
-  file: File,
-  fileName: string,
-  path: string,
-  onProgress?: (p: number) => void
-): Promise<ImageUploadResult> {
-  try {
-    const { ref, uploadBytesResumable, getDownloadURL } = await import('firebase/storage');
-    const { storage } = await import('@/firebase');
-
-    const storageRef = ref(storage, `${path}${fileName}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
-
-    return new Promise((resolve, reject) => {
-      uploadTask.on(
-        'state_changed',
-        (snapshot) => {
-          if (onProgress) {
-            const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-            onProgress(progress);
-          }
-        },
-        (error) => {
-          resolve({ success: false, error: error.message });
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve({
-            success: true,
-            url: downloadURL,
-            storageProvider: 'firebase',
-          });
-        }
-      );
-    });
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Firebase upload failed' };
-  }
-}
-
 // ── Main export ────────────────────────────────────────────────────────────────
 
 /**
@@ -189,19 +148,9 @@ export async function uploadImage(
       return { ...sharedResult, originalSize, optimizedSize: optimizedSize || originalSize };
     }
 
-    // Shared storage failed — fallback to Firebase Storage (Project Native)
-    console.warn('[ImageUpload] Shared Storage upload failed, falling back to Firebase:', sharedResult.error);
-    if (showProgress) toast.warning('Primary storage failed — trying secondary cloud fallback...');
-
-    const firebaseResult = await uploadToFirebase(fileToUpload, finalFileName, path, onProgress);
-    if (firebaseResult.success) {
-      if (showProgress) toast.success('File uploaded to backup Cloud storage', { duration: 2000 });
-      return { ...firebaseResult, originalSize, optimizedSize: optimizedSize || originalSize };
-    }
-
-    // Both Cloud providers failed — fallback to local browser storage
-    console.warn('[ImageUpload] Both Cloud providers failed, falling back to browser storage:', firebaseResult.error);
-    if (showProgress) toast.warning('All Cloud providers failed — saving locally to browser');
+    // Primary storage failed — fallback to local browser storage
+    console.warn('[ImageUpload] Primary Storage upload failed, falling back to browser storage:', sharedResult.error);
+    if (showProgress) toast.warning('Primary storage failed — saving locally to browser');
 
     // ── Path C: Browser storage (IndexedDB) ──
     if (showProgress) toast.info('Saving to browser storage...', { duration: 2000 });

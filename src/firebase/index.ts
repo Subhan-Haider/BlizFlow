@@ -2,8 +2,6 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth";
 import { getFirestore, enableIndexedDbPersistence, setLogLevel } from "firebase/firestore";
 import { getMessaging, isSupported } from "firebase/messaging";
-import { getStorage } from "firebase/storage";
-
 // Firebase Configuration - Use environment variables with fallbacks for development
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU",
@@ -105,7 +103,6 @@ if (typeof window !== 'undefined') {
   });
 }
 export const db = getFirestore(app);
-export const storage = getStorage(app);
 
 // Initialize Firebase Cloud Messaging (only in browser)
 let messaging: any = null;

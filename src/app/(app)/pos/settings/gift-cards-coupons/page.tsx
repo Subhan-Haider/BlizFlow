@@ -14,8 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from 'sonner';
 import { Save, Upload, Image as ImageIcon, Settings, Gift, Ticket, Palette, Mail, QrCode, Scan, ArrowLeft, Loader2 } from 'lucide-react';
 import Image from 'next/image';
-import { storage } from '@/firebase';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { db } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { compressLogo, compressBackground } from '@/lib/utils/imageCompression';
 import { Progress } from '@/components/ui/progress';
