@@ -125,7 +125,7 @@ export function Footer() {
                 </Link>
               </div>
               <p className="text-gray-400 mb-4 text-sm md:text-base">
-                AI-powered business management platform. Streamline your operations and grow faster.
+                Advanced business management platform. Streamline your operations and grow faster.
               </p>
               <div className="flex gap-2">
                 <Link href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors">

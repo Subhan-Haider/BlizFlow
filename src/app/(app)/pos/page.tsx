@@ -32,7 +32,7 @@ import BarcodeScanner from '@/components/pos/BarcodeScanner';
 import posReceiptService, { ReceiptSettings } from '@/services/posReceiptService';
 import receiptThemeService from '@/services/receiptThemeService';
 import { Switch } from '@/components/ui/switch';
-import AIPOSAssistant from '@/components/pos/AIPOSAssistant';
+
 import { optimizeImage, formatFileSize } from '@/lib/utils/imageOptimizer';
 import lootopsStorageService from '@/services/lootopsStorageService';
 
@@ -1409,25 +1409,7 @@ export default function POSPage() {
 
           {/* Sales Tab */}
           <TabsContent value="sales" className="space-y-4 sm:space-y-6 mt-4 sm:mt-6">
-            {/* AI Assistant */}
-            {user && (
-              <AIPOSAssistant
-                userId={businessId || ''}
-                currentCart={cart.map(item => ({
-                  id: item.id!,
-                  name: item.name,
-                  category: products.find(p => p.id === item.id)?.category,
-                }))}
-                customerEmail={customerEmail}
-                customerName={customerName}
-                onProductAdd={(productId) => {
-                  const product = products.find(p => p.id === productId);
-                  if (product) {
-                    addToCart(product);
-                  }
-                }}
-              />
-            )}
+
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               {/* Products Grid */}

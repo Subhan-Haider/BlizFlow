@@ -25,7 +25,7 @@ export default function ChangelogPage() {
       title: 'New Features & Improvements',
       changes: [
         'Added Calendar integration',
-        'Added File Manager',
+
         'Added Notes feature',
         'Improved invoice templates',
         'Enhanced client management',

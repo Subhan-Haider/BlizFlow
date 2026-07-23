@@ -38,7 +38,7 @@ class FeatureManagementService {
       { id: 'custom_branding', name: 'Custom Branding', description: 'Customize app branding', category: 'Branding', locked: false, enabled: false },
 
       // Premium Features
-      { id: 'advanced_ai', name: 'Advanced AI Features', description: 'AI-powered tools and insights', category: 'AI', locked: false, enabled: false },
+      { id: 'advanced_ai', name: 'Advanced Automation Features', description: 'Automated tools and insights', category: 'Automation', locked: false, enabled: false },
 
       // Additional Features
       { id: 'time_tracking', name: 'Time Tracking', description: 'Track work hours', category: 'Productivity', locked: false, enabled: true },
@@ -47,18 +47,16 @@ class FeatureManagementService {
       { id: 'email_marketing', name: 'Email Marketing', description: 'Email campaigns', category: 'Marketing', locked: false, enabled: false },
       { id: 'budgeting', name: 'Budgeting', description: 'Budget planning and tracking', category: 'Finance', locked: false, enabled: true },
       { id: 'sales_forecasting', name: 'Sales Forecasting', description: 'Predict future sales', category: 'Analytics', locked: false, enabled: false },
-      { id: 'documents', name: 'Documents', description: 'Document management', category: 'Storage', locked: false, enabled: true },
       { id: 'notifications', name: 'Push Notifications', description: 'Real-time notifications', category: 'Communication', locked: false, enabled: true },
       { id: 'orders', name: 'Orders', description: 'Order management', category: 'Sales', locked: false, enabled: true },
       { id: 'product_pages', name: 'Product Pages', description: 'Custom product pages', category: 'E-commerce', locked: false, enabled: true },
       { id: 'search', name: 'Smart Search', description: 'Advanced search functionality', category: 'Productivity', locked: false, enabled: false },
-      { id: 'text_analysis', name: 'Text Analysis', description: 'AI-powered text analysis', category: 'AI', locked: false, enabled: false },
+      { id: 'text_analysis', name: 'Text Analysis', description: 'Automated text analysis', category: 'Automation', locked: false, enabled: false },
 
       // New Productivity Features
       { id: 'tasks', name: 'Task Management', description: 'Create and manage tasks and to-dos', category: 'Productivity', locked: false, enabled: true },
       { id: 'notes', name: 'Notes & Quick Notes', description: 'Take notes and save quick reminders', category: 'Productivity', locked: false, enabled: true },
       { id: 'calendar', name: 'Calendar & Events', description: 'Schedule events and manage calendar', category: 'Productivity', locked: false, enabled: true },
-      { id: 'file_manager', name: 'File Manager', description: 'Organize and manage files', category: 'Storage', locked: false, enabled: true },
       { id: 'workflows', name: 'Workflow Automation', description: 'Automate business workflows', category: 'Automation', locked: false, enabled: true },
       { id: 'tags', name: 'Tags & Categories', description: 'Organize items with tags and categories', category: 'Organization', locked: false, enabled: true },
       { id: 'templates', name: 'Templates Library', description: 'Access pre-built templates', category: 'Productivity', locked: false, enabled: true },
@@ -114,7 +112,7 @@ class FeatureManagementService {
       // Advanced Analytics
       { id: 'custom_dashboards', name: 'Custom Dashboards', description: 'Create custom dashboard views', category: 'Analytics', locked: false, enabled: false },
       { id: 'real_time_analytics', name: 'Real-Time Analytics', description: 'Live analytics and metrics', category: 'Analytics', locked: false, enabled: false },
-      { id: 'predictive_analytics', name: 'Predictive Analytics', description: 'AI-powered predictions', category: 'Analytics', locked: false, enabled: false },
+      { id: 'predictive_analytics', name: 'Predictive Analytics', description: 'Automated predictions', category: 'Analytics', locked: false, enabled: false },
 
 
 

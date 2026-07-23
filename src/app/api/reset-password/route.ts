@@ -456,7 +456,7 @@ export async function POST(request: NextRequest) {
 
               <div class="footer-links">
                 <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/contact">Contact Support</a>
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/help-center">Help Center</a>
+                
                 <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/privacy">Privacy Policy</a>
               </div>
 

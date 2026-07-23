@@ -1,5 +1,17 @@
 'use client';
 
+type CRMMetrics = any;
+const generateCRMSummary = async (m: any) => "";
+type BusinessMetrics = any;
+const generateBusinessSummary = async (m: any) => "";
+type ExpenseMetrics = any;
+const generateExpenseSummary = async (m: any) => "";
+type InventoryMetrics = any;
+const generateInventorySummary = async (m: any) => "";
+const handleGenerateAISummary = async () => {};
+
+
+
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -18,7 +30,7 @@ import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import roleService from '@/services/roleService';
 import { FeatureLock } from '@/components/FeatureLock';
-import { generateInventorySummary, type InventoryMetrics } from '@/lib/services/ai-insights';
+
 import { uploadImage } from '@/lib/utils/imageUpload';
 import { Switch } from '@/components/ui/switch';
 import { callOpenRouter } from '@/lib/api/openrouter';
@@ -1229,52 +1241,6 @@ function InventoryContent() {
           </div>
         </div>
         </div>
-
-        {/* AI Summary Section */}
-        {products && products.length > 0 && (
-          <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0 mb-6">
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Bot className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                    AI Inventory Summary
-                  </CardTitle>
-                  <CardDescription>Get AI-powered insights about your inventory</CardDescription>
-                </div>
-                <Button
-                  onClick={handleGenerateAISummary}
-                  disabled={isGeneratingSummary}
-                  variant="outline"
-                  className="border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-900/20"
-                >
-                  {isGeneratingSummary ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="h-4 w-4 mr-2" />
-                      Generate Summary
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardHeader>
-            {aiSummary && (
-              <CardContent>
-                <div className="prose dark:prose-invert max-w-none">
-                  <ReactMarkdown>
-                    {(aiSummary || '')
-                      .replace(/<br\s*\/?>/gi, '\n')
-                      .replace(/\\n/g, '\n')}
-                  </ReactMarkdown>
-                </div>
-              </CardContent>
-            )}
-          </Card>
-        )}
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">

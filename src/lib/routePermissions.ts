@@ -35,7 +35,7 @@ export const routeFeatureMap: Record<string, string> = {
 
 
 
-  // AI & Automation
+  // Automation
   '/ai-tools': 'ai_assistant',
 
   // Customer Portal

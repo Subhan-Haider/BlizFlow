@@ -98,7 +98,7 @@ export default function PricingPage() {
         standard: {
           name: 'Standard',
           description: 'For growing businesses',
-          features: ['Everything in Basic', 'Advanced CRM', 'Inventory management', 'AI Assistant', 'Priority support', 'Advanced analytics'],
+          features: ['Everything in Basic', 'Advanced CRM', 'Inventory management', 'Smart Assistant', 'Priority support', 'Advanced analytics'],
           popular: true,
           icon: Rocket,
           gradient: 'from-blue-600 to-indigo-700',
@@ -107,7 +107,7 @@ export default function PricingPage() {
         premium: {
           name: 'Premium',
           description: 'For established businesses',
-          features: ['Everything in Standard', 'Advanced AI features', 'White-label options', 'Dedicated support', 'Custom branding', 'API access'],
+          features: ['Everything in Standard', 'Advanced automation features', 'White-label options', 'Dedicated support', 'Custom branding', 'API access'],
           popular: false,
           icon: Sparkles,
           gradient: 'from-purple-600 to-pink-600',
@@ -226,7 +226,7 @@ export default function PricingPage() {
 
   const plans = visiblePlans.length > 0 ? visiblePlans : [
     { id: 'free', name: 'Free', price: '$0', period: '/month', description: 'Small start', features: ['7 invoices/month', 'Unlimited customers', 'Basic reports'], popular: false, icon: Target, gradient: 'from-emerald-500 to-teal-600' },
-    { id: 'standard', name: 'Standard', price: '$79', period: '/month', description: 'Growing fast', features: ['Unlimited invoices', 'AI Assistant', 'Priority support'], popular: true, icon: Rocket, gradient: 'from-blue-600 to-indigo-700' },
+    { id: 'standard', name: 'Standard', price: '$79', period: '/month', description: 'Growing fast', features: ['Unlimited invoices', 'Smart Assistant', 'Priority support'], popular: true, icon: Rocket, gradient: 'from-blue-600 to-indigo-700' },
   ];
 
   return (

@@ -38,19 +38,8 @@ export default function ProfilePage() {
   // Profile fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
-  const [company, setCompany] = useState('');
-  const [bio, setBio] = useState('');
   const [avatar, setAvatar] = useState('');
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
-  const [phoneVerified, setPhoneVerified] = useState(false);
-  const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
-  const [isVerifyingPhone, setIsVerifyingPhone] = useState(false);
-  const [showCodeDialog, setShowCodeDialog] = useState(false);
-  const [verificationCode, setVerificationCode] = useState('');
-  const [confirmationResult, setConfirmationResult] = useState<any>(null);
-  const [recaptchaVerifier, setRecaptchaVerifier] = useState<any>(null);
 
 
   const [verificationSent, setVerificationSent] = useState(false);
@@ -114,22 +103,9 @@ export default function ProfilePage() {
         const userData = userDoc.data();
         setName(userData.name || user.displayName || '');
         setEmail(userData.email || user.email || '');
-        setPhone(userData.phone || '');
-        
-        // Handle address if it's an object (common in some Firebase schemas)
-        const addr = userData.address;
-        if (addr && typeof addr === 'object') {
-          setAddress(Object.values(addr).filter(Boolean).join(', '));
-        } else {
-          setAddress(addr || '');
-        }
-
-        setCompany(userData.company || '');
-        setBio(userData.bio || '');
         setAvatar(userData.avatar || user.photoURL || '');
         setAvatarUrlInput(userData.avatar || user.photoURL || '');
-        setPhoneVerified(userData.phoneVerified || false);
-        setTwoFactorEnabled(userData.twoFactorEnabled || false);
+
 
       } else {
         // Use auth data if Firestore doc doesn't exist
@@ -156,117 +132,6 @@ export default function ProfilePage() {
     }
   };
 
-  const handleVerifyPhone = async () => {
-    if (!phone) {
-      toast.error('Please enter a phone number in international format (e.g., +1234567890)');
-      return;
-    }
-
-    if (!phone.startsWith('+')) {
-      toast.error('Phone number must include country code (e.g., +1)');
-      return;
-    }
-
-    setIsVerifyingPhone(true);
-    try {
-      try {
-        // Clear previous verifier if any, ensuring DOM is fresh
-        if (recaptchaVerifier) {
-          try { recaptchaVerifier.clear(); } catch (e) { }
-        }
-
-        const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
-          size: 'invisible',
-          callback: () => {
-            console.log('reCAPTCHA verified');
-          }
-        });
-        setRecaptchaVerifier(verifier);
-
-        const result = await linkWithPhoneNumber(auth.currentUser!, phone, verifier);
-        setConfirmationResult(result);
-        setShowCodeDialog(true);
-      } catch (err: any) {
-        console.error('Recaptcha Setup Error:', err);
-        throw err;
-      }
-      toast.success('Verification code sent to ' + phone);
-    } catch (error: any) {
-
-      console.error('Raw Phone Verification Error:', error); // Added for debugging
-      console.error('Phone Verification Details:', {
-        errorCode: error.code,
-        message: error.message,
-        phone: phone
-      });
-
-      if (error.code === 'auth/invalid-phone-number') {
-        toast.error('Invalid phone number format. Please use international format (e.g., +1234567890).');
-      } else if (error.code === 'auth/too-many-requests') {
-        toast.error('Too many requests. SMS services might be temporarily restricted for this number.');
-      } else if (error.code === 'auth/operation-not-allowed') {
-        toast.error('Phone authentication is not enabled or its SMS region is restricted. Please enable "Phone" in Firebase Console > Auth > Sign-in Method, and check "SMS Region Policy".');
-      } else if (error.code === 'auth/billing-not-enabled') {
-        toast.error('Firebase SMS services require a billing plan. Please upgrade to the Blaze plan in the Firebase Console to enable phone verification.');
-      } else if (error.code === 'auth/provider-already-linked') {
-        // If already linked in auth but not in Firestore
-        setPhoneVerified(true);
-        if (user) await updateDoc(doc(db, 'users', user.uid), { phoneVerified: true });
-        toast.success('Phone number is already verified');
-      } else {
-        toast.error(error.message || 'Failed to send verification code. Ensure your number is correct.');
-      }
-    } finally {
-      setIsVerifyingPhone(false);
-    }
-
-  };
-
-  const handleConfirmCode = async () => {
-    if (!verificationCode || !confirmationResult) return;
-
-    setIsVerifyingPhone(true);
-    try {
-      await confirmationResult.confirm(verificationCode);
-
-      // Update Firestore
-      if (user) {
-        await updateDoc(doc(db, 'users', user.uid), {
-          phone: phone,
-          phoneVerified: true,
-          updatedAt: new Date().toISOString(),
-        });
-        setPhoneVerified(true);
-        setShowCodeDialog(false);
-        setVerificationCode('');
-        toast.success('Phone number verified successfully!');
-      }
-    } catch (error: any) {
-      console.error('Error confirming code:', error);
-      if (error.code === 'auth/invalid-verification-code') {
-        toast.error('Invalid code. Please check and try again.');
-      } else {
-        toast.error('Verification failed. Please try sending a new code.');
-      }
-    } finally {
-      setIsVerifyingPhone(false);
-    }
-  };
-
-  const handleToggleTwoFactor = async (checked: boolean) => {
-    if (!user) return;
-    try {
-      await updateDoc(doc(db, 'users', user.uid), {
-        twoFactorEnabled: checked,
-        updatedAt: new Date().toISOString(),
-      });
-      setTwoFactorEnabled(checked);
-      toast.success(`Two-step verification ${checked ? 'enabled' : 'disabled'}`);
-    } catch (error: any) {
-      console.error('Error updating 2FA:', error);
-      toast.error('Failed to update security settings');
-    }
-  };
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
 
@@ -294,10 +159,6 @@ export default function ProfilePage() {
         await updateDoc(doc(db, 'users', user.uid), {
           name,
           email: user.email || email,
-          phone: phone || null,
-          address: address || null,
-          company: company || null,
-          bio: bio || null,
           avatar: avatar || null,
           updatedAt: new Date().toISOString(),
         });
@@ -308,10 +169,6 @@ export default function ProfilePage() {
           await setDoc(doc(db, 'users', user.uid), {
             name,
             email: user.email || email,
-            phone: phone || null,
-            address: address || null,
-            company: company || null,
-            bio: bio || null,
             avatar: avatar || null,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -755,40 +612,6 @@ export default function ProfilePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Content Column */}
         <div className="lg:col-span-2 space-y-8">
-          {/* Security Settings */}
-          <Card className="shadow-lg border-border/50 overflow-hidden">
-            <CardHeader className="border-b bg-muted/30 pb-4">
-              <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-primary" />
-                <CardTitle className="text-xl">Security & Sign In</CardTitle>
-              </div>
-              <CardDescription>Manage your account security and authentication preferences</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-8 space-y-6">
-              <div className="flex items-center justify-between p-4 rounded-xl border border-border/60 bg-card/50">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Label className="text-base font-semibold">Two-Step Verification</Label>
-                    <Badge variant={twoFactorEnabled ? 'default' : 'outline'} className={twoFactorEnabled ? 'bg-green-600' : ''}>
-                      {twoFactorEnabled ? 'ENABLED' : 'DISABLED'}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground max-w-sm">
-                    Protect your account by requiring an additional email verification code when signing in.
-                  </p>
-                </div>
-                <Switch
-                  checked={twoFactorEnabled}
-                  onCheckedChange={handleToggleTwoFactor}
-                />
-              </div>
-              <div className="text-xs text-muted-foreground bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg flex gap-2">
-                <Lock className="h-4 w-4 flex-shrink-0 text-blue-600" />
-                <p>When enabled, you will need to verify your identity via email each time you sign in to a new session.</p>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Personal Information */}
           <Card className="shadow-lg border-border/50 overflow-hidden">
             <CardHeader className="border-b bg-muted/30 pb-4">
@@ -833,93 +656,7 @@ export default function ProfilePage() {
                     )}
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <Label htmlFor="phone" className="text-sm font-semibold">Phone Number</Label>
-                      {phoneVerified && (
-                        <Badge variant="secondary" className="bg-green-100 text-green-700 border-green-200 text-[10px] h-5 px-2">
-                          <CheckCircle className="h-3 w-3 mr-1" />
-                          Verified
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="relative group">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        id="phone"
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => {
-                          setPhone(e.target.value);
-                          if (phoneVerified) setPhoneVerified(false);
-                        }}
-                        placeholder="+1 234 567 8900"
-                        className={`pl-12 h-11 transition-all ${phoneVerified ? 'border-green-200 bg-green-50/10' : ''}`}
-                      />
-                      {!phoneVerified && phone && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleVerifyPhone}
-                          disabled={isVerifyingPhone}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 h-9 px-3 text-xs text-primary hover:bg-primary/5 font-bold"
-                        >
-                          {isVerifyingPhone ? (
-                            <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <div className="flex items-center gap-1">
-                              <Sparkles className="h-3.5 w-3.5" />
-                              Verify Now
-                            </div>
-                          )}
-                        </Button>
-                      )}
-                    </div>
                   </div>
-
-                  <div className="space-y-3">
-                    <Label htmlFor="company" className="text-sm font-semibold">Company / Organization</Label>
-                    <div className="relative group">
-                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        id="company"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                        placeholder="Acme Inc."
-                        className="pl-12 h-11"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label htmlFor="address" className="text-sm font-semibold">Full Address</Label>
-                  <div className="relative group">
-                    <MapPin className="absolute left-3 top-3 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                    <Textarea
-                      id="address"
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      placeholder="123 Main St, City, Country"
-                      className="pl-12 min-h-[100px] transition-all focus:ring-2 focus:ring-primary/20"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <Label htmlFor="bio" className="text-sm font-semibold">Bio</Label>
-                  <Textarea
-                    id="bio"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder="Tell us a bit about yourself..."
-                    className="min-h-[120px] transition-all focus:ring-2 focus:ring-primary/20"
-                  />
-                  <div className="flex justify-end">
-                    <span className="text-[10px] text-muted-foreground uppercase font-bold">{bio.length} / 500 characters</span>
-                  </div>
-                </div>
 
                 <div className="pt-6 border-t flex justify-end gap-4">
                   <Button variant="outline" type="button" onClick={() => loadUserProfile()} disabled={saving || loading}>
@@ -1164,47 +901,6 @@ export default function ProfilePage() {
 
       <div id="recaptcha-container"></div>
 
-      {/* Verification Code Dialog */}
-      <Dialog open={showCodeDialog} onOpenChange={setShowCodeDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-              <Shield className="h-6 w-6 text-primary" />
-            </div>
-            <DialogTitle className="text-2xl font-black">Security Challenge</DialogTitle>
-            <DialogDescription className="text-base">
-              Verification sequence initiated. Check SMS on {phone}.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-8">
-            <div className="space-y-4">
-              <Label className="text-center block text-[10px] font-black tracking-[0.5em] text-muted-foreground uppercase mb-2">ACCESS PINCODE</Label>
-              <Input
-                id="code"
-                type="text"
-                placeholder="0 0 0 0 0 0"
-                maxLength={6}
-                value={verificationCode}
-                onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
-                className="text-center text-4xl tracking-[0.2em] font-black h-20 bg-muted/30 border-2 focus:ring-4 focus:ring-primary/10 rounded-2xl"
-              />
-            </div>
-          </div>
-          <div className="flex flex-col gap-3">
-            <Button onClick={handleConfirmCode} disabled={isVerifyingPhone || verificationCode.length !== 6} className="h-14 rounded-2xl text-lg font-black shadow-xl shadow-primary/20">
-              {isVerifyingPhone ? (
-                <div className="flex items-center gap-2">
-                  <div className="h-5 w-5 border-2 border-background border-t-transparent rounded-full animate-spin" />
-                  AUTHENTICATING...
-                </div>
-              ) : 'CONFIRM ACCESS'}
-            </Button>
-            <Button variant="ghost" onClick={() => setShowCodeDialog(false)} disabled={isVerifyingPhone} className="rounded-xl h-11 opacity-50 hover:opacity-100">
-              ABORT SEQUENCE
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

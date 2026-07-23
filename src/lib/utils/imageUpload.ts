@@ -50,64 +50,7 @@ async function getAdminUid(): Promise<string | null> {
   return _cachedAdminUid || null;
 }
 
-/** Load the admin's saved Google Drive tokens from Firestore. */
-async function getAdminDriveTokens(): Promise<{ accessToken: string; refreshToken: string } | null> {
-  const adminUid = await getAdminUid();
-  if (!adminUid) return null;
 
-  try {
-    const { doc, getDoc } = await import('firebase/firestore');
-    const { db } = await import('@/firebase');
-
-    // Each user (admin/owner) checks their own Google Drive settings.
-    // This respects security rules and allows individual connections.
-    const snap = await getDoc(doc(db, 'users', adminUid, 'settings', 'googleDrive'));
-    if (!snap.exists()) return null;
-
-    const data = snap.data();
-    if (data?.accessToken && data?.refreshToken) {
-      return { accessToken: data.accessToken, refreshToken: data.refreshToken };
-    }
-    return null;
-  } catch (error) {
-    // If we get a permission error here, it means the user isn't logged in correctly 
-    // or doesn't have a settings doc. We just skip Google Drive.
-    return null;
-  }
-}
-
-/** Upload a file to admin's Google Drive using their stored OAuth tokens. */
-async function uploadToAdminDrive(
-  file: File,
-  fileName: string,
-  folderPath: string,
-  onProgress?: (p: number) => void
-): Promise<ImageUploadResult> {
-  try {
-    const googleDriveService = (await import('@/services/googleDriveService')).default;
-    const tokens = await getAdminDriveTokens();
-    if (!tokens) {
-      return { success: false, error: 'Admin Google Drive not connected' };
-    }
-
-    // Initialize service with admin tokens
-    await googleDriveService.initialize(tokens.accessToken, tokens.refreshToken);
-
-    const result = await googleDriveService.uploadImage(file, fileName, folderPath, onProgress);
-
-    if (result.success && result.webViewLink) {
-      return {
-        success: true,
-        url: result.webViewLink,
-        storageProvider: 'google-drive',
-      };
-    }
-
-    return { success: false, error: result.error || 'Upload to Google Drive failed' };
-  } catch (error: any) {
-    return { success: false, error: error.message || 'Google Drive upload failed' };
-  }
-}
 async function uploadToLootopsStorage(
   file: File,
   fileName: string,
@@ -233,26 +176,6 @@ export async function uploadImage(
     const timestamp = Date.now();
     const finalFileName = fileName || `${timestamp}_${file.name}`;
 
-    // 5. Check admin Google Drive
-    const adminTokens = await getAdminDriveTokens();
-    const adminDriveAvailable = !!adminTokens;
-
-    if (adminDriveAvailable) {
-      // ── Path A: Admin Google Drive ──
-      if (showProgress) toast.info('Uploading to Google Drive...', { duration: 3000 });
-
-      const folderPath = `BlizFlow/${path.replace(/^\/|\/$/g, '').replace(/users\/[^/]+\//, '')}`;
-      const driveResult = await uploadToAdminDrive(fileToUpload, finalFileName, folderPath, onProgress);
-
-      if (driveResult.success) {
-        if (showProgress) toast.success('Uploaded to Google Drive!', { duration: 2000 });
-        return { ...driveResult, originalSize, optimizedSize: optimizedSize || originalSize };
-      }
-
-      // Drive upload failed — warn and fall through to Firebase
-      console.warn('[ImageUpload] Admin Drive upload failed, falling back to Firebase Storage:', driveResult.error);
-      if (showProgress) toast.warning('Google Drive upload failed — trying Firebase Storage...');
-    }
 
     // ── Path B: Lootops Storage (Primary Shared) ──
     if (showProgress) toast.info('Uploading to Cloud Storage...', { duration: 2000 });
@@ -261,7 +184,7 @@ export async function uploadImage(
 
     if (sharedResult.success) {
       if (showProgress) {
-        toast.success(adminDriveAvailable ? 'Successfully uploaded to Cloud Storage (as backup)' : 'File uploaded successfully', { duration: 2000 });
+        toast.success('File uploaded successfully', { duration: 2000 });
       }
       return { ...sharedResult, originalSize, optimizedSize: optimizedSize || originalSize };
     }

@@ -99,27 +99,13 @@ export default function FeaturesPage() {
       gradient: 'from-purple-600 to-pink-600',
       reversed: true,
       subFeatures: [
-        { label: 'Attendance AI', icon: UserCheck },
+        { label: 'Smart Attendance', icon: UserCheck },
         { label: 'Tax Automation', icon: Calculator },
         { label: 'Employee Portal', icon: ExternalLink },
         { label: 'Achievement Tracking', icon: Star }
       ]
     },
-    {
-      id: 'ai-insights',
-      title: 'Business Intelligence AI',
-      description: 'Leverage our proprietary AI models to gain deep insights into your business performance, predicted trends, and automated report generation.',
-      icon: Bot,
-      image: '/images/features/ai_insights_visualization_mockup_v2_1766766927320.png',
-      badge: 'AI Powered',
-      gradient: 'from-emerald-600 to-teal-700',
-      subFeatures: [
-        { label: 'Trend Prediction', icon: TrendingUp },
-        { label: 'Smart Summaries', icon: Sparkles },
-        { label: 'Custom Reports', icon: BarChart3 },
-        { label: 'Voice Assistant', icon: Mic }
-      ]
-    },
+
     {
       id: 'online-store',
       title: 'Dynamic Online Store',
@@ -293,7 +279,7 @@ export default function FeaturesPage() {
                   <span className="text-blue-600">Global Nervous System.</span>
                 </h2>
                 <p className="text-lg text-slate-500 font-medium leading-relaxed">
-                  Our architecture is distributed across 30+ regions globally, ensuring sub-100ms latency for your retail operations and real-time AI processing.
+                  Our architecture is distributed across 30+ regions globally, ensuring sub-100ms latency for your retail operations and real-time processing.
                 </p>
                 <div className="space-y-4">
                   <div className="flex items-center gap-4 text-slate-900 font-black tracking-tight border-b border-slate-200 pb-4">

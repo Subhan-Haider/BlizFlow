@@ -1,5 +1,17 @@
 'use client';
 
+type CRMMetrics = any;
+const generateCRMSummary = async (m: any) => "";
+type BusinessMetrics = any;
+const generateBusinessSummary = async (m: any) => "";
+type ExpenseMetrics = any;
+const generateExpenseSummary = async (m: any) => "";
+type InventoryMetrics = any;
+const generateInventorySummary = async (m: any) => "";
+const handleGenerateAISummary = async () => {};
+
+
+
 import { useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -15,7 +27,7 @@ import { Plus, Trash2, Phone, Mail, Building, User, Sparkles, Loader2, ShoppingC
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import { FeatureLock } from '@/components/FeatureLock';
-import { generateCRMSummary, type CRMMetrics } from '@/lib/services/ai-insights';
+
 
 const dealStages = ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
 
@@ -326,48 +338,7 @@ function CRMContent() {
         </div>
       </div>
 
-      {/* AI Summary Section */}
-      {((contacts && contacts.length > 0) || (deals && deals.length > 0)) && (
-        <Card className="mb-6">
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-purple-600" />
-                  AI CRM Summary
-                </CardTitle>
-                <CardDescription>Get AI-powered insights about your CRM</CardDescription>
-              </div>
-              <Button
-                onClick={handleGenerateAISummary}
-                disabled={isGeneratingSummary}
-                variant="outline"
-              >
-                {isGeneratingSummary ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    Generate Summary
-                  </>
-                )}
-              </Button>
-            </div>
-          </CardHeader>
-          {aiSummary && (
-            <CardContent className="prose prose-sm dark:prose-invert max-w-none">
-              <ReactMarkdown>
-                {(aiSummary || '')
-                  .replace(/<br\s*\/?>/gi, '\n')
-                  .replace(/\\n/g, '\n')}
-              </ReactMarkdown>
-            </CardContent>
-          )}
-        </Card>
-      )}
+
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">

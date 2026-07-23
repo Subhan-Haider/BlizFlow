@@ -18,9 +18,6 @@ export interface FreeSubscriptionSettings {
     reports: {
       enabled: boolean;
     };
-    aiAssistant: {
-      enabled: boolean;
-    };
     emailMarketing: {
       enabled: boolean;
     };
@@ -66,9 +63,6 @@ const DEFAULT_SETTINGS: FreeSubscriptionSettings = {
     },
     reports: {
       enabled: true,
-    },
-    aiAssistant: {
-      enabled: false,
     },
     emailMarketing: {
       enabled: false,

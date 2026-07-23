@@ -20,12 +20,9 @@ const allSettingsLinks = [
 
   // Business/Owner settings - only for owners/admins
   { href: '/settings', label: 'General', icon: Settings, roles: ['owner', 'admin'] },
-  { href: '/settings/payment-methods', label: 'Payment Methods', icon: CreditCard, roles: ['owner', 'admin'] },
 
-  { href: '/settings/backup-restore', label: 'Backup & Restore', icon: Archive, roles: ['owner', 'admin', 'staff', 'customer'] },
 
-  // Support & Help - Restored but restricted to Super Admin
-  { href: '/settings/help-center', label: 'Help Center', icon: HelpCircle, roles: ['super_admin'] },
+
 
 
 

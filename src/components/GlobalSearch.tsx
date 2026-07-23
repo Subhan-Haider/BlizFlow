@@ -30,9 +30,7 @@ const SEARCH_INDEX = [
     { label: 'Productivity', href: '/productivity', icon: Clock, category: 'Pages', keywords: ['time', 'track', 'hours', 'productivity'] },
     { label: 'Projects', href: '/projects', icon: FolderKanban, category: 'Pages', keywords: ['project', 'kanban', 'task', 'board'] },
     { label: 'Notes', href: '/notes', icon: StickyNote, category: 'Pages', keywords: ['note', 'memo', 'write'] },
-    { label: 'File Manager', href: '/file-manager', icon: Folder, category: 'Pages', keywords: ['file', 'document', 'upload', 'storage'] },
     // --- AI ---
-    { label: 'AI Tools', href: '/ai-tools', icon: Bot, category: 'Pages', keywords: ['ai', 'artificial intelligence', 'assistant', 'automation'] },
     // --- Integrations ---
     { label: 'Integrations', href: '/integrations', icon: Plug, category: 'Pages', keywords: ['integration', 'api', 'connect', 'third-party'] },
     // --- Settings ---

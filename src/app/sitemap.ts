@@ -25,7 +25,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         '/tutorials',
         '/pos',
         '/changelog',
-        '/help-center',
+
         '/sign-in',
         '/sign-up',
         '/forgot-password',

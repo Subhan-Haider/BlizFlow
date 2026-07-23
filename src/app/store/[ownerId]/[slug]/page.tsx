@@ -454,7 +454,7 @@ export default function PublicProductPage() {
     classic: "group overflow-hidden rounded-lg border border-border bg-white shadow-sm hover:shadow-md transition-all duration-300 h-full flex flex-col relative",
   };
 
-  // Local AI Description Component
+  // Description Component
   const SmartDescription = ({ text, color }: { text: string, color: string }) => {
     const [displayedText, setDisplayedText] = useState('');
     const [isGenerating, setIsGenerating] = useState(true);
@@ -513,7 +513,7 @@ export default function PublicProductPage() {
                   style={{ backgroundColor: color }}
                 />
               </div>
-              Generating AI Summary...
+              Generating Summary...
             </motion.div>
           ) : (
             <motion.div
@@ -528,7 +528,7 @@ export default function PublicProductPage() {
               {text.length > 120 && (
                 <div className="flex items-center gap-1.5 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
                   <Star className="h-2.5 w-2.5 text-yellow-500 fill-yellow-500" />
-                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">✨ AI Optimized Description</span>
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">✨ Optimized Description</span>
                 </div>
               )}
             </motion.div>

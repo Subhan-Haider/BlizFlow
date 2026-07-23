@@ -19,7 +19,6 @@ export default function NotificationsSettingsPage() {
   const [settings, setSettings] = useState({
     emailNotifications: true,
     pushNotifications: true,
-    smsNotifications: false,
     invoiceCreated: true,
     invoicePaid: true,
     invoiceOverdue: true,
@@ -130,20 +129,7 @@ export default function NotificationsSettingsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <MessageSquare className="h-4 w-4 text-muted-foreground" />
-              <div>
-                <Label htmlFor="sms-notifications">SMS Notifications</Label>
-                <p className="text-sm text-muted-foreground">Receive SMS notifications (requires phone number)</p>
-              </div>
-            </div>
-            <Switch
-              id="sms-notifications"
-              checked={settings.smsNotifications}
-              onCheckedChange={(checked) => setSettings({ ...settings, smsNotifications: checked })}
-            />
-          </div>
+
         </CardContent>
       </Card>
 

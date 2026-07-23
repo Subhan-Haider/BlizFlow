@@ -247,47 +247,16 @@ class TwoFactorService {
   /**
    * Enable phone-based 2FA (SIM)
    */
-  async enablePhone2FA(userId: string, phone: string): Promise<{ success: boolean; message: string }> {
-    try {
-      // Logic for sending SMS would go here (e.g. via Twilio or Firebase linkWithPhoneNumber)
-      // Since linkWithPhoneNumber is handled on UI, we just mark the intention
-      await setDoc(doc(db, 'users', userId, 'security', 'twoFactor'), {
-        enabled: false,
-        method: 'phone',
-        phone,
-        updatedAt: serverTimestamp(),
-      }, { merge: true });
+  async enablePhone2FA() { return { success: false, message: 'Phone 2FA is disabled' }; }
 
-      return {
-        success: true,
-        message: 'Phone 2FA initiated. Please verify the code sent to your phone.',
-      };
-    } catch (error: any) {
-      console.error('Error enabling phone 2FA:', error);
-      return { success: false, message: error.message || 'Failed to initiate phone 2FA' };
-    }
-  }
+
 
   /**
    * Verify and enable phone 2FA
    */
-  async verifyAndEnablePhone2FA(userId: string, phone: string): Promise<boolean> {
-    try {
-      // In this system, we rely on the frontend having already verified the phone via linkWithPhoneNumber
-      // This call just marks it as officially "Enabled for MFA" in our custom service
-      await updateDoc(doc(db, 'users', userId, 'security', 'twoFactor'), {
-        enabled: true,
-        method: 'phone',
-        phone,
-        enabledAt: serverTimestamp(),
-      });
+  async verifyAndEnablePhone2FA() { return false; }
 
-      return true;
-    } catch (error) {
-      console.error('Error enabling phone 2FA:', error);
-      return false;
-    }
-  }
+
 
   /**
    * Generate backup codes
@@ -331,32 +300,9 @@ class TwoFactorService {
   /**
    * Send 2FA code via phone (SMS)
    */
-  async sendPhone2FACode(userId: string): Promise<{ success: boolean; message?: string }> {
-    try {
-      const twoFactorDoc = await getDoc(doc(db, 'users', userId, 'security', 'twoFactor'));
+  async sendPhone2FACode() { return { success: false, message: 'Phone 2FA is disabled' }; }
 
-      if (!twoFactorDoc.exists() || twoFactorDoc.data().method !== 'phone') {
-        return { success: false, message: 'Phone 2FA not configured' };
-      }
 
-      const phone = twoFactorDoc.data().phone;
-
-      if (!phone) {
-        return { success: false, message: 'Phone number not found' };
-      }
-
-      // In a real app, you'd use Twilio/AWS SNS here.
-      // For now, we'll use our internal OTP service but mock the SMS sending.
-      const otp = await initiateOtpFlow(phone);
-
-      console.log(`📱 [MOCK SMS] 2FA code for ${phone}: ${otp}`);
-
-      return { success: true, message: '2FA code sent to your phone' };
-    } catch (error: any) {
-      console.error('Error sending phone 2FA code:', error);
-      return { success: false, message: error.message || 'Failed to send 2FA code' };
-    }
-  }
   private generateRandomSecret(): string {
     // Generate a 32-character base32 secret
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

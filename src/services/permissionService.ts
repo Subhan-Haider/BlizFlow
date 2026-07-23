@@ -63,8 +63,6 @@ class PermissionService {
           { value: 'calendar', label: 'Calendar', description: 'View and manage calendar events' },
           { value: 'time_tracking', label: 'Time Tracking', description: 'Track time spent on tasks' },
           { value: 'projects', label: 'Projects', description: 'Manage projects and project tasks' },
-          { value: 'file_manager', label: 'File Manager', description: 'Organize and manage files' },
-          { value: 'documents', label: 'Documents', description: 'Manage documents' },
           { value: 'workflows', label: 'Workflows', description: 'Create and manage workflows' },
         ],
       },

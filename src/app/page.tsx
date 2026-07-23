@@ -120,12 +120,12 @@ export default function HomePage() {
   }, [user, mounted, router]);
 
   const features = [
-    { icon: FileText, title: 'Smart Invoicing', description: 'AI-powered invoice generation in seconds', color: 'from-blue-500 to-blue-600' },
+    { icon: FileText, title: 'Smart Invoicing', description: 'Automated invoice generation in seconds', color: 'from-blue-500 to-blue-600' },
     { icon: Users, title: 'Advanced CRM', description: 'Complete customer relationship management', color: 'from-purple-500 to-purple-600' },
     { icon: Package, title: 'Inventory Control', description: 'Real-time stock tracking and alerts', color: 'from-pink-500 to-pink-600' },
     { icon: DollarSign, title: 'Financial Reports', description: 'Profit & loss, cash flow, analytics', color: 'from-green-500 to-green-600' },
-    { icon: BarChart3, title: 'Business Insights', description: 'AI-powered predictions and trends', color: 'from-orange-500 to-orange-600' },
-    { icon: Bot, title: 'AI Assistant', description: 'Automate workflows with intelligent automation', color: 'from-indigo-500 to-indigo-600' },
+    { icon: BarChart3, title: 'Business Insights', description: 'Automated predictions and trends', color: 'from-orange-500 to-orange-600' },
+    
 
   ];
 
@@ -473,7 +473,7 @@ export default function HomePage() {
       name: 'Standard',
       price: '$79',
       period: '/month',
-      features: ['Everything in Basic', 'Advanced CRM (unlimited)', 'Inventory management', 'AI Assistant', 'Priority support', 'Advanced analytics'],
+      features: ['Everything in Basic', 'Advanced CRM (unlimited)', 'Inventory management', 'Smart Assistant', 'Priority support', 'Advanced analytics'],
       popular: true,
       gradient: 'from-blue-500 to-purple-600',
       icon: Rocket,
@@ -484,7 +484,7 @@ export default function HomePage() {
       name: 'Premium',
       price: '$149',
       period: '/month',
-      features: ['Everything in Standard', 'Advanced AI features', 'White-label options', 'Dedicated support', 'Custom branding', 'API access'],
+      features: ['Everything in Standard', 'Advanced automation features', 'White-label options', 'Dedicated support', 'Custom branding', 'API access'],
       popular: false,
       gradient: 'from-purple-500 to-pink-600',
       icon: Sparkles,
@@ -510,7 +510,7 @@ export default function HomePage() {
             <div className="transition-all duration-1000 opacity-100 translate-y-0 text-center lg:text-left order-1 lg:order-none">
               <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/20 rounded-full text-xs sm:text-sm mb-4 sm:mb-6 backdrop-blur-sm border border-white/30">
                 <Sparkles className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                <span className="whitespace-nowrap">AI-Powered Business Management</span>
+                <span className="whitespace-nowrap">Automated Business Management</span>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl font-extrabold mb-4 sm:mb-6 leading-[1.15] tracking-tight">
                 Manage Everything.
@@ -524,7 +524,7 @@ export default function HomePage() {
                   All-in-one invoicing, CRM, inventory, expenses & reporting. Streamline your entire business workflow in one powerful platform.
                 </p>
                 <p>
-                  Let AI automate your workflow and boost productivity. Get intelligent insights, automate repetitive tasks, and make data-driven decisions that drive growth.
+                  Let our tools automate your workflow and boost productivity. Get intelligent insights, automate repetitive tasks, and make data-driven decisions that drive growth.
                 </p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4 sm:mb-6 justify-center lg:justify-start">
@@ -567,8 +567,8 @@ export default function HomePage() {
                   <div className="space-y-2 sm:space-y-3">
                     <div className="bg-gray-800 rounded-lg p-2 sm:p-3">
                       <div className="text-green-400 font-mono text-[10px] sm:text-xs mb-1 break-words">User: Generate invoice for Sarah, $500</div>
-                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">AI: ✓ Invoice created</div>
-                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">AI: ✓ Email sent</div>
+                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">System: ✓ Invoice created</div>
+                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">System: ✓ Email sent</div>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                       <div className="bg-blue-600/20 rounded p-1.5 sm:p-2 text-center">
@@ -944,7 +944,7 @@ export default function HomePage() {
                         premium: 'Advanced'
                       },
                       {
-                        feature: 'AI Assistant',
+                        feature: 'Smart Assistant',
                         basic: false,
                         standard: true,
                         premium: true
@@ -1045,7 +1045,7 @@ export default function HomePage() {
                     { feature: 'Invoices', value: 'Unlimited' },
                     { feature: 'Clients', value: activeComparisonIndex === 0 ? '50' : 'Unlimited' },
                     { feature: 'Inventory', value: activeComparisonIndex === 0 ? 'Basic' : 'Advanced' },
-                    { feature: 'AI Assistant', value: activeComparisonIndex !== 0 },
+                    { feature: 'Smart Assistant', value: activeComparisonIndex !== 0 },
                     { feature: 'Priority Support', value: activeComparisonIndex !== 0 },
                     { feature: 'White Label', value: activeComparisonIndex === 2 },
                     { feature: 'API Access', value: activeComparisonIndex === 2 },
@@ -1306,7 +1306,7 @@ export default function HomePage() {
                 <ul className="space-y-3 mb-8">
                   {[
                     'Complete invoice management in minutes',
-                    'AI-powered automation and insights',
+                    'Automated automation and insights',
                     'Real-time analytics and reporting',
                     'Seamless client communication',
                   ].map((item, index) => (
@@ -1367,7 +1367,7 @@ export default function HomePage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[
-              { title: 'Smart Invoice Generation', description: 'AI-powered invoice creation with automatic calculations and professional templates', icon: FileText, color: 'text-blue-600' },
+              { title: 'Smart Invoice Generation', description: 'Automated invoice creation with automatic calculations and professional templates', icon: FileText, color: 'text-blue-600' },
               { title: 'Payment Processing', description: 'Accept payments via Stripe, PayPal, and bank transfers with automatic reconciliation', icon: CreditCard, color: 'text-green-600' },
               { title: 'Client Management', description: 'Complete CRM with contact history, notes, and communication tracking', icon: Users, color: 'text-purple-600' },
               { title: 'Inventory Tracking', description: 'Real-time stock levels, low stock alerts, and automated reordering', icon: Package, color: 'text-pink-600' },
@@ -1375,7 +1375,7 @@ export default function HomePage() {
               { title: 'Advanced Financial Analytics', description: 'Profit & loss, cash flow, tax reports, and custom analytics', icon: BarChart3, color: 'text-indigo-600' },
               { title: 'Time Tracking', description: 'Track billable hours, project time, and generate time reports', icon: Clock, color: 'text-blue-600' },
               { title: 'Project Management', description: 'Manage projects, tasks, deadlines, and team collaboration', icon: Briefcase, color: 'text-purple-600' },
-              { title: 'Intelligent AI Automation', description: 'Get business insights, automate tasks, and make data-driven decisions', icon: Bot, color: 'text-pink-600' },
+              
               { title: 'Email Marketing', description: 'Create campaigns, track performance, and engage with customers', icon: Mail, color: 'text-red-600' },
               { title: 'Mobile App', description: 'Access your business data anywhere with iOS and Android apps', icon: Smartphone, color: 'text-blue-600' },
               { title: 'API Access', description: 'Integrate with your existing tools using our powerful API', icon: Link2, color: 'text-gray-600' },

@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useMemo, useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -7,9 +8,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { BarChart3, DollarSign, TrendingUp, FileText, Bot, Loader2, Zap, RefreshCw } from 'lucide-react';
 import { FeatureLock } from '@/components/FeatureLock';
-import { generateReportSummary, type ReportData } from '@/lib/services/ai-insights';
+
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
+
+export type ReportData = {
+  totalRevenue: number;
+  totalExpenses: number;
+  netProfit: number;
+  topCategories: Array<{ category: string; amount: number }>;
+  topClients: Array<{ name: string; amount: number }>;
+  monthlyRevenue: Array<{ month: string; amount: number }>;
+};
+
 
 export default function ReportsPage() {
   return (
@@ -34,8 +44,8 @@ function ReportsContent() {
     { limitCount: 50 } // Reduced for better performance
   );
 
-  const [aiReportSummary, setAiReportSummary] = useState<string | null>(null);
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  
+  
 
   // Memoize expensive calculations
   const reportData = useMemo(() => {
@@ -93,22 +103,7 @@ function ReportsContent() {
     };
   }, [invoices, expenses]);
 
-  const handleGenerateReportSummary = async () => {
-    setIsGeneratingSummary(true);
-    try {
-      const summary = await generateReportSummary(
-        reportData,
-        invoices?.length || 0,
-        clients?.length || 0
-      );
-      setAiReportSummary(summary);
-    } catch (error: any) {
-      console.error('Error generating report summary:', error);
-      toast.error(error.message || 'Failed to generate report summary. Please check your AI API configuration.');
-    } finally {
-      setIsGeneratingSummary(false);
-    }
-  };
+  
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
@@ -122,78 +117,11 @@ function ReportsContent() {
               </h1>
               <p className="text-muted-foreground mt-2 text-sm sm:text-base">View detailed reports and analytics</p>
             </div>
-            {!aiReportSummary && (
-              <Button
-                onClick={handleGenerateReportSummary}
-                disabled={isGeneratingSummary}
-                className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg hover:shadow-xl transition-all"
-              >
-                {isGeneratingSummary ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Generating...
-                  </>
-                ) : (
-                  <>
-                    <Zap className="h-4 w-4 mr-2" />
-                    AI Summary
-                  </>
-                )}
-              </Button>
-            )}
+            
           </div>
         </div>
 
-      {/* AI Report Summary */}
-      {aiReportSummary && (
-        <Card className="mb-6 border-purple-200 dark:border-purple-800">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Bot className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                <CardTitle>AI Report Summary</CardTitle>
-              </div>
-              <Button
-                onClick={handleGenerateReportSummary}
-                disabled={isGeneratingSummary}
-                variant="outline"
-                size="sm"
-              >
-                {isGeneratingSummary ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Regenerating...
-                  </>
-                ) : (
-                  <>
-                    <RefreshCw className="h-4 w-4 mr-2" />
-                    Regenerate
-                  </>
-                )}
-              </Button>
-            </div>
-            <CardDescription>
-              AI-powered analysis of your financial reports and key takeaways
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isGeneratingSummary ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-purple-600" />
-                <span className="ml-2 text-muted-foreground">Analyzing your reports...</span>
-              </div>
-            ) : (
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                <ReactMarkdown>
-                  {(aiReportSummary || '')
-                    .replace(/<br\s*\/?>/gi, '\n')
-                    .replace(/\\n/g, '\n')}
-                </ReactMarkdown>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      
 
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6">

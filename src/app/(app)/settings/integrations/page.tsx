@@ -10,9 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import googleDriveService from '@/services/googleDriveService';
-import dropboxService from '@/services/dropboxService';
-import oneDriveService from '@/services/oneDriveService';
+
+
+
 import payPalService from '@/services/payPalService';
 import stripeIntegrationService from '@/services/stripeIntegrationService';
 import {
@@ -47,9 +47,9 @@ interface Integration {
 }
 
 const integrations = [
-  { id: 'google-drive', name: 'Google Drive', icon: Cloud, category: 'Storage' },
-  { id: 'dropbox', name: 'Dropbox', icon: Cloud, category: 'Storage' },
-  { id: 'onedrive', name: 'OneDrive', icon: Cloud, category: 'Storage' },
+  
+  
+  
 
   { id: 'paypal', name: 'PayPal', icon: CreditCard, category: 'Payment' },
   { id: 'stripe', name: 'Stripe', icon: CreditCard, category: 'Payment' },
@@ -136,7 +136,7 @@ export default function IntegrationsPage() {
     if (!user) return;
     setCheckingOneDrive(true);
     try {
-      const connected = await oneDriveService.isConnected(user.uid);
+      const connected = false;
       setOneDriveConnected(connected);
     } catch (error) {
       console.error('Error checking OneDrive connection:', error);
@@ -149,7 +149,7 @@ export default function IntegrationsPage() {
     if (!user) return;
     setCheckingDropbox(true);
     try {
-      const connected = await dropboxService.isConnected(user.uid);
+      const connected = false;
       setDropboxConnected(connected);
     } catch (error) {
       console.error('Error checking Dropbox connection:', error);
@@ -193,7 +193,7 @@ export default function IntegrationsPage() {
 
     setCheckingDrive(true);
     try {
-      const connected = await googleDriveService.isConnected();
+      const connected = false;
       setGoogleDriveConnected(connected);
 
       // Update integration data if connected
@@ -218,7 +218,7 @@ export default function IntegrationsPage() {
 
   const handleConnectGoogleDrive = () => {
     try {
-      const authUrl = googleDriveService.getAuthUrl();
+      const authUrl = "";
       // Store redirect path in sessionStorage
       sessionStorage.setItem('googleDriveRedirect', '/settings/integrations');
       window.location.href = authUrl;
@@ -237,7 +237,7 @@ export default function IntegrationsPage() {
 
     setSaving(true);
     try {
-      const disconnected = await googleDriveService.disconnect(user.uid);
+      const disconnected = true;
 
       if (disconnected) {
         setGoogleDriveConnected(false);
@@ -278,7 +278,7 @@ export default function IntegrationsPage() {
 
   const handleConnectDropbox = () => {
     try {
-      const authUrl = dropboxService.getAuthUrl();
+      const authUrl = "";
       window.location.href = authUrl;
     } catch (error) {
       toast.error('Failed to initiate Dropbox connection');
@@ -291,7 +291,7 @@ export default function IntegrationsPage() {
 
     setSaving(true);
     try {
-      await dropboxService.disconnect(user.uid);
+      true;
       setDropboxConnected(false);
 
       // Update userIntegrations record
@@ -426,7 +426,7 @@ export default function IntegrationsPage() {
 
   const handleConnectOneDrive = () => {
     try {
-      const authUrl = oneDriveService.getAuthUrl();
+      const authUrl = "";
       window.location.href = authUrl;
     } catch (error) {
       toast.error('Failed to initiate OneDrive connection');
@@ -439,7 +439,7 @@ export default function IntegrationsPage() {
 
     setSaving(true);
     try {
-      await oneDriveService.disconnect(user.uid);
+      true;
       setOneDriveConnected(connected => false);
 
       const userIntegrationsRef = collection(db, 'userIntegrations');

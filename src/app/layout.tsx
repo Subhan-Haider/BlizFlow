@@ -4,7 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/professional/ErrorBoundary";
-import { AIErrorHandler } from "@/components/professional/AIErrorHandler";
+
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ClientOnlyComponents } from "@/components/ClientOnlyComponents";
 
@@ -119,7 +119,7 @@ export default function RootLayout({
       </head>
       <body className={`${inter.className}`} suppressHydrationWarning={true}>
         <ErrorBoundary>
-          <AIErrorHandler />
+          
           <ThemeProvider>
             {children}
             <Toaster />

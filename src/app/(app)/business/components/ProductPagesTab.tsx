@@ -17,7 +17,7 @@ import { uploadImage } from '@/lib/utils/imageUpload';
 import { Plus, Edit, Trash2, Eye, Copy, Palette, Layout, Package, Zap, Loader2, Sparkles, Store, ExternalLink, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import productPageService, { ProductPageConfig } from '@/services/productPageService';
-import ProductPageAIAssistant from '@/components/business/ProductPageAIAssistant';
+
 import roleService from '@/services/roleService';
 import { useRouter } from 'next/navigation';
 import { FeatureLock } from '@/components/FeatureLock';
@@ -899,13 +899,7 @@ function ProductPagesTabContent() {
               <div className="space-y-2 pt-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="description">Description</Label>
-                  <ProductPageAIAssistant
-                    pageName={name || 'Your Page'}
-                    businessName={name}
-                    onContentGenerated={(type, content) => {
-                      if (type === 'description') setDescription(content);
-                    }}
-                  />
+                  
                 </div>
                 <Textarea
                   id="description"
@@ -1528,13 +1522,7 @@ function ProductPagesTabContent() {
                   <div className="space-y-2 pt-2">
                     <div className="flex items-center justify-between">
                       <Label htmlFor="footerDescription">Footer "About Us" Description</Label>
-                      <ProductPageAIAssistant
-                        pageName={name || 'Your Page'}
-                        businessName={name}
-                        onContentGenerated={(type, content) => {
-                          if (type === 'description') setFooterDescription(content);
-                        }}
-                      />
+                      
                     </div>
                     <Textarea
                       id="footerDescription"
@@ -1629,16 +1617,7 @@ function ProductPagesTabContent() {
                   <div className="space-y-4 border-t pt-4">
                     <div className="flex items-center justify-between">
                       <Label className="font-bold">Customer Service Policies</Label>
-                      <ProductPageAIAssistant
-                        pageName={name || 'Your Page'}
-                        businessName={name}
-                        onContentGenerated={(type, content) => {
-                          if (type === 'shipping') setShippingPolicy(content);
-                          else if (type === 'returns') setReturnsPolicy(content);
-                          else if (type === 'privacy') setPrivacyPolicy(content);
-                          else if (type === 'terms') setTermsPolicy(content);
-                        }}
-                      />
+                      
                     </div>
                     <div className="space-y-3">
                       <div className="space-y-2">

@@ -34,19 +34,19 @@ export function HeroSection() {
               {/* Badge */}
               <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-sm font-medium animate-slideInUp" style={{ animationDelay: '0.2s' }}>
                 <Bot className="h-4 w-4" />
-                <span>AI-Powered Business Management</span>
+                <span>Advanced Business Management</span>
               </div>
 
               {/* Main Heading */}
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold mb-6 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent leading-tight animate-slideInUp" style={{ animationDelay: '0.3s' }}>
                 Streamline Your Business
                 <br />
-                <span className="text-gray-900 dark:text-white">With AI-Powered Tools</span>
+                <span className="text-gray-900 dark:text-white">With Advanced Tools</span>
               </h1>
 
               {/* Subheading */}
               <p className="text-lg sm:text-xl md:text-2xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto leading-relaxed animate-slideInUp" style={{ animationDelay: '0.4s' }}>
-                Manage invoices, track expenses, handle inventory, and grow your business with our comprehensive, AI-enhanced platform. Trusted by thousands of businesses worldwide.
+                Manage invoices, track expenses, handle inventory, and grow your business with our comprehensive, feature-rich platform. Trusted by thousands of businesses worldwide.
               </p>
 
               {/* CTA Buttons */}

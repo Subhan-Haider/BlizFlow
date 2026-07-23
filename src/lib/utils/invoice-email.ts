@@ -191,24 +191,7 @@ export async function sendInvoiceEmail(
   let text: string;
 
   // Use AI to generate email content if enabled
-  if (useAI) {
-    try {
-      const { generateAIEmailContent } = await import('@/lib/utils/ai-email');
-      const aiContent = await generateAIEmailContent(invoice, customInstructions);
-      subject = aiContent.subject;
-      html = aiContent.html;
-      text = aiContent.body;
-    } catch (aiError: any) {
-      // Silently fallback to default email if AI fails
-      // This ensures email sending always works
-      if (!aiError.message?.includes('AI_UNAVAILABLE')) {
-        console.warn('AI email generation unavailable, using default template:', aiError.message);
-      }
-      subject = `Invoice ${invoice.invoiceNumber} from BlizFlow`;
-      html = generateInvoiceEmailHTML(invoice); // This function is defined below
-      text = generateInvoiceEmailText(invoice); // This function is defined below
-    }
-  } else {
+  {
     // Use default email template
     subject = `Invoice ${invoice.invoiceNumber} from BlizFlow`;
     html = generateInvoiceEmailHTML(invoice);

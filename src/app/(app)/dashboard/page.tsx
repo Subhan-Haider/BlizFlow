@@ -1,5 +1,17 @@
 'use client';
 
+type CRMMetrics = any;
+const generateCRMSummary = async (m: any) => "";
+type BusinessMetrics = any;
+const generateBusinessSummary = async (m: any) => "";
+type ExpenseMetrics = any;
+const generateExpenseSummary = async (m: any) => "";
+type InventoryMetrics = any;
+const generateInventorySummary = async (m: any) => "";
+const handleGenerateAISummary = async () => {};
+
+
+
 import { useMemo, useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useRouter } from 'next/navigation';
@@ -17,7 +29,7 @@ import { StatCard } from '@/components/professional/StatCard';
 import { AnimatedCard } from '@/components/professional/AnimatedCard';
 import { DashboardSkeleton } from '@/components/professional/LoadingSkeleton';
 import { EmptyState } from '@/components/professional/EmptyState';
-import { generateBusinessSummary, type BusinessMetrics } from '@/lib/services/ai-insights';
+
 import { Bot, Loader2, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
@@ -433,103 +445,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* AI Business Summary */}
-        <AnimatedCard delay={0.5}>
-          <Card className="border-0 shadow-lg bg-white dark:bg-gray-800/50">
-            <CardHeader className="bg-indigo-600 text-white rounded-t-lg py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-white/10 rounded-lg backdrop-blur-sm shadow-sm">
-                    <Bot className="h-4 w-4 text-white" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-white text-lg font-bold">AI Business Summary</CardTitle>
-                    <CardDescription className="text-indigo-100/80 text-xs mt-0.5 font-medium">
-                      Intelligent insights for your business
-                    </CardDescription>
-                    <div className="mt-2 flex items-center gap-1 text-xs bg-white/20 rounded-full px-2 py-1 backdrop-blur-sm">
-                      <div className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse"></div>
-                      <span className="text-white/90">Local AI Ready</span>
-                    </div>
-                  </div>
-                </div>
-                {!aiSummary && (
-                  <Button
-                    onClick={handleGenerateAISummary}
-                    disabled={isGeneratingSummary}
-                    variant="secondary"
-                    size="sm"
-                    className="bg-white/20 hover:bg-white/30 text-white border-white/30 backdrop-blur-sm h-8 px-3 text-xs"
-                  >
-                    {isGeneratingSummary ? (
-                      <>
-                        <Loader2 className="h-3 w-3 mr-1.5 animate-spin" />
-                        Generating...
-                      </>
-                    ) : (
-                      <>
-                        <Zap className="h-3 w-3 mr-1.5" />
-                        Generate
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-            </CardHeader>
-            <CardContent className="p-4">
-              {isGeneratingSummary ? (
-                <div className="flex flex-col items-center justify-center py-6">
-                  <div className="relative">
-                    <Loader2 className="h-6 w-6 animate-spin text-indigo-600 dark:text-indigo-400" />
-                    <Bot className="h-4 w-4 text-indigo-400 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-50" />
-                  </div>
-                  <span className="mt-3 text-sm text-gray-600 dark:text-gray-400">Analyzing your business data...</span>
-                </div>
-              ) : aiSummary ? (
-                <div className="space-y-3">
-                  <div className="prose prose-sm dark:prose-invert max-w-none bg-white dark:bg-gray-800/50 rounded-lg p-4 border border-gray-200 dark:border-gray-700">
-                    <ReactMarkdown>
-                      {(aiSummary || '')
-                        .replace(/<br\s*\/?>/gi, '\n')
-                        .replace(/\\n/g, '\n')}
-                    </ReactMarkdown>
-                  </div>
-                  <Button
-                    onClick={handleGenerateAISummary}
-                    variant="outline"
-                    size="sm"
-                    className="w-full border-purple-200 text-purple-700 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-300 dark:hover:bg-purple-900/20 text-xs h-8"
-                  >
-                    <Zap className="h-3 w-3 mr-2" />
-                    Regenerate Summary
-                  </Button>
-                </div>
-              ) : (
-                <div className="text-center py-6">
-                  <div className="relative inline-block mb-3">
-                    <div className="absolute inset-0 bg-gradient-to-r from-purple-400 to-blue-400 rounded-full blur-lg opacity-30 animate-pulse"></div>
-                    <Bot className="h-10 w-10 mx-auto text-indigo-600 dark:text-indigo-400 relative z-10" />
-                  </div>
-                  <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">
-                    AI-Powered Business Insights
-                  </h3>
-                  <p className="text-sm text-gray-600 dark:text-gray-400 mb-4 max-w-sm mx-auto">
-                    Get intelligent insights about your business performance, trends, and actionable recommendations.
-                  </p>
-                  <Button
-                    onClick={handleGenerateAISummary}
-                    disabled={isGeneratingSummary}
-                    className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md hover:shadow-lg transition-all px-6 py-2.5 text-sm h-9"
-                    size="sm"
-                  >
-                    <Zap className="h-4 w-4 mr-2" />
-                    Generate AI Summary
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </AnimatedCard>
+
 
         {/* Live Activity Feed */}
         <AnimatedCard delay={0.6}>

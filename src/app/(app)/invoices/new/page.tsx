@@ -17,7 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML } from '@/lib/utils/invoice-pdf';
 import { generateInvoiceNumber } from '@/services/invoiceNumberService';
-import { AIInvoiceAssistant } from '@/components/ai/AIInvoiceAssistant';
+
 import { uploadImage } from '@/lib/utils/imageUpload';
 import { callOpenRouter } from '@/lib/api/openrouter';
 
@@ -671,41 +671,7 @@ export default function NewInvoicePage() {
           {/* AI Invoice Assistant */}
           {clientId && (
             <div className="mb-6">
-              <AIInvoiceAssistant
-                clientId={clientId}
-                onSuggestionApply={(field, value) => {
-                  switch (field) {
-                    case 'clientName':
-                      setCustomerName(value);
-                      break;
-                    case 'clientEmail':
-                      setCustomerEmail(value);
-                      break;
-                    case 'items':
-                      if (Array.isArray(value) && value.length > 0) {
-                        setLineItems(value.map((item: any) => ({
-                          description: item.description || '',
-                          quantity: item.quantity || 1,
-                          unitPrice: item.price || 0,
-                          total: (item.quantity || 1) * (item.price || 0),
-                        })));
-                      }
-                      break;
-                    case 'dueDate':
-                      setDueDate(value);
-                      break;
-                    case 'terms':
-                      setNotes(value);
-                      break;
-                    case 'taxRate':
-                      setTaxRate(value);
-                      break;
-                    case 'notes':
-                      setNotes(value);
-                      break;
-                  }
-                }}
-              />
+              
             </div>
           )}
 

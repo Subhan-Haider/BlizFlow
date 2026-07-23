@@ -1,5 +1,17 @@
 'use client';
 
+type CRMMetrics = any;
+const generateCRMSummary = async (m: any) => "";
+type BusinessMetrics = any;
+const generateBusinessSummary = async (m: any) => "";
+type ExpenseMetrics = any;
+const generateExpenseSummary = async (m: any) => "";
+type InventoryMetrics = any;
+const generateInventorySummary = async (m: any) => "";
+const handleGenerateAISummary = async () => {};
+
+
+
 import { useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -16,7 +28,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
 import { FeatureLock } from '@/components/FeatureLock';
-import { generateExpenseSummary, type ExpenseMetrics } from '@/lib/services/ai-insights';
+
 
 const expenseCategories = [
   'Office Supplies',
@@ -419,52 +431,6 @@ function ExpensesContent() {
             </CardContent>
           </Card>
         </div>
-
-        {/* AI Summary Section */}
-        {expenses && expenses.length > 0 && (
-          <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0 mb-6">
-            <CardHeader>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                    AI Expense Summary
-                  </CardTitle>
-                  <CardDescription>Get AI-powered insights about your expenses</CardDescription>
-                </div>
-                <Button
-                  onClick={handleGenerateAISummary}
-                  disabled={isGeneratingSummary}
-                  variant="outline"
-                  className="border-purple-200 dark:border-purple-800 hover:bg-purple-50 dark:hover:bg-purple-900/20"
-                >
-                  {isGeneratingSummary ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Generating...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4 mr-2" />
-                      Generate Summary
-                    </>
-                  )}
-                </Button>
-              </div>
-            </CardHeader>
-            {aiSummary && (
-              <CardContent>
-                <div className="prose dark:prose-invert max-w-none">
-                  <ReactMarkdown>
-                    {(aiSummary || '')
-                      .replace(/<br\s*\/?>/gi, '\n')
-                      .replace(/\\n/g, '\n')}
-                  </ReactMarkdown>
-                </div>
-              </CardContent>
-            )}
-          </Card>
-        )}
 
         {/* Expenses List */}
         {loading ? (

@@ -3,7 +3,8 @@
  * Used as final fallback when all AI services (including Local AI) fail
  */
 
-import type { BusinessMetrics } from './ai-insights';
+export type BusinessMetrics = any;
+
 
 /**
  * Generate business summary from built-in templates based on metrics

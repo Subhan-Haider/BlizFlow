@@ -28,8 +28,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         errorMessage.includes('webpack') ||
         errorMessage.includes('chunks') ||
         errorMessage.includes('options.factory') ||
-        errorMessage.includes('__webpack_require__') ||
-        errorMessage.includes('AIEmailComposer')) {
+        errorMessage.includes('__webpack_require__') ) {
       // Don't show error boundary for these, just log
       console.warn('Module loading error (ignored):', errorMessage);
       return { hasError: false, error: null };
@@ -44,8 +43,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         errorMessage.includes('webpack') ||
         errorMessage.includes('chunks') ||
         errorMessage.includes('options.factory') ||
-        errorMessage.includes('__webpack_require__') ||
-        errorMessage.includes('AIEmailComposer')) {
+        errorMessage.includes('__webpack_require__') ) {
       console.warn('Module loading error (ignored):', errorMessage);
       return;
     }

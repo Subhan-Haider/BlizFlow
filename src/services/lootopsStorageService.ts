@@ -4,8 +4,7 @@
  * Powered by lootops.me storage API.
  */
 
-const STORAGE_API_URL = 'https://storage.lootops.me/upload/';
-const STORAGE_SECRET_KEY = 'sh202620252009sh';
+const LOCAL_API_URL = '/api/storage/upload';
 
 export interface UploadResult {
   success: boolean;
@@ -15,7 +14,7 @@ export interface UploadResult {
 
 class LootopsStorageService {
   /**
-   * Upload a file to Lootops storage
+   * Upload a file to Lootops storage via internal API
    * @param file The file to upload (File object)
    * @returns Promise with success status and the publicly accessible URL
    */
@@ -28,20 +27,16 @@ class LootopsStorageService {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(STORAGE_API_URL, {
+      const response = await fetch(LOCAL_API_URL, {
         method: 'POST',
-        headers: {
-          'Authorization': STORAGE_SECRET_KEY
-        },
         body: formData
       });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Upload failed with status ${response.status}`);
-      }
-
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || `Upload failed with status ${response.status}`);
+      }
       
       if (data && data.url) {
         return {

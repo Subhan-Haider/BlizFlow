@@ -1,5 +1,6 @@
 'use client';
 
+
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -36,7 +37,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import roleService from '@/services/roleService';
-import { generateSmartReplenishmentPlan } from '@/lib/services/ai-insights';
+
 import ReactMarkdown from 'react-markdown';
 
 interface PurchaseOrder {
@@ -88,7 +89,7 @@ export default function PurchasesTab() {
   const [editingPurchase, setEditingPurchase] = useState<PurchaseOrder | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  
   const [smartPlan, setSmartPlan] = useState<string | null>(null);
 
   // Form State
@@ -320,42 +321,7 @@ export default function PurchasesTab() {
     }
   };
 
-  const handleSmartAnalysis = async () => {
-    if (!products || products.length === 0) {
-      toast.error('No inventory data to analyze');
-      return;
-    }
-    
-    const lowStock = products.filter(p => (p.quantity || 0) <= (p.lowStockThreshold || 5));
-    if (lowStock.length === 0) {
-      toast.success('Inventory looks healthy! No immediate replenishment needed.');
-      return;
-    }
-
-    setIsAnalyzing(true);
-    try {
-      const plan = await generateSmartReplenishmentPlan(
-        lowStock.map(p => ({
-          name: p.name,
-          quantity: p.quantity || 0,
-          buyPrice: p.buyPrice || 0,
-          price: p.price || 0,
-          category: p.category || 'general'
-        })),
-        suppliers?.map(s => ({
-          name: s.name,
-          category: s.category || 'other',
-          rating: s.rating || 3
-        })) || []
-      );
-      setSmartPlan(plan);
-      toast.success('Smart replenishment plan generated!');
-    } catch (error) {
-      toast.error('AI analysis failed');
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
+  
 
   return (
     <div className="space-y-6">
@@ -369,15 +335,7 @@ export default function PurchasesTab() {
         </div>
 
         <div className="flex gap-2">
-          <Button 
-            variant="outline" 
-            className="border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-            onClick={handleSmartAnalysis}
-            disabled={isAnalyzing}
-          >
-            {isAnalyzing ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
-            Smart Analysis
-          </Button>
+          
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">
@@ -516,35 +474,7 @@ export default function PurchasesTab() {
       </div>
     </div>
 
-      {smartPlan && (
-        <Card className="border-indigo-200 bg-indigo-50/30 overflow-hidden animate-in fade-in slide-in-from-top-4 duration-500">
-           <CardHeader className="bg-indigo-600 text-white py-3">
-             <div className="flex items-center justify-between">
-               <div className="flex items-center gap-2">
-                 <Bot className="h-5 w-5" />
-                 <CardTitle className="text-base font-bold">AI Replenishment Strategy</CardTitle>
-               </div>
-               <Button variant="ghost" size="sm" className="h-7 text-white hover:bg-white/20" onClick={() => setSmartPlan(null)}>
-                 Hide Plan
-               </Button>
-             </div>
-           </CardHeader>
-           <CardContent className="p-6">
-              <div className="prose prose-indigo prose-sm max-w-none dark:prose-invert">
-                <ReactMarkdown>{smartPlan}</ReactMarkdown>
-              </div>
-              <div className="mt-6 flex items-center gap-4 p-4 bg-white rounded-2xl border border-indigo-100 shadow-sm">
-                 <div className="p-3 bg-yellow-100 rounded-xl">
-                   <TrendingUp className="h-6 w-6 text-yellow-700" />
-                 </div>
-                 <div>
-                   <p className="text-sm font-bold text-gray-900">Profit Maximization Mode</p>
-                   <p className="text-[10px] text-muted-foreground">The AI is currently prioritizing items with the highest margin and lowest stock levels.</p>
-                 </div>
-              </div>
-           </CardContent>
-        </Card>
-      )}
+      
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="bg-indigo-50 border-indigo-100">
@@ -695,3 +625,7 @@ export default function PurchasesTab() {
     </div>
   );
 }
+
+
+const generateSmartReplenishmentPlan = async (...args: any[]) => null;
+

@@ -18,7 +18,7 @@ import { db } from '@/firebase';
 
 export interface CloudStorageProvider {
   id: string;
-  name: 'google-drive' | 'onedrive' | 'dropbox' | 'aws-s3';
+  name: 'aws-s3';
   displayName: string;
   icon: string;
   color: string;
@@ -34,7 +34,6 @@ export interface CloudStorageProvider {
     encryptBackups: boolean;
     folders: {
       users: string;
-      ai: string;
       backups: string;
       logs: string;
       analytics: string;

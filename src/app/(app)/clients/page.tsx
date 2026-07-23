@@ -1,5 +1,11 @@
 'use client';
 
+type ClientData = any;
+const handleGenerateClientNotes = async (m: any) => {};
+const handleGenerateEmailDraft = async () => {};
+
+
+
 import { useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -15,7 +21,7 @@ import { Plus, Mail, Phone, Trash2, Building, Send, Sparkles, Loader2, X, Users,
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
 import { FeatureLock } from '@/components/FeatureLock';
-import { generateClientNotes, type ClientData } from '@/lib/services/ai-insights';
+
 import { callOpenRouter } from '@/lib/api/openrouter';
 import { updateDoc } from 'firebase/firestore';
 
@@ -152,66 +158,9 @@ function ClientsContent() {
     }
   };
 
-  const handleGenerateClientNotes = async (client: any) => {
-    setSelectedClientForNotes(client);
-    setShowClientNotesModal(true);
-    setClientNotes(null);
-    setIsGeneratingNotes(true);
+  
 
-    try {
-      const clientData: ClientData = {
-        id: client.id,
-        name: client.name,
-        email: client.email,
-        phone: client.phone,
-        company: client.company,
-        address: client.address,
-      };
 
-      // Get related invoices for this client
-      const relatedInvoices = invoices?.filter((inv: any) => inv.clientId === client.id || inv.clientName === client.name) || [];
-
-      const notes = await generateClientNotes(clientData, relatedInvoices);
-      setClientNotes(notes);
-    } catch (error: any) {
-      console.error('Error generating client notes:', error);
-      toast.error(error.message || 'Failed to generate client notes. Please check your AI API configuration.');
-    } finally {
-      setIsGeneratingNotes(false);
-    }
-  };
-
-  const handleGenerateEmailDraft = async () => {
-    if (!selectedClient) return;
-    setIsGeneratingEmail(true);
-    
-    try {
-      const messages = [
-        {
-          role: 'system' as const,
-          content: 'You are a professional business assistant. Write a short, friendly, and professional email to a client. Use proper formatting. Do not include subject line placeholders like [Subject: ...], just write the email body.'
-        },
-        {
-          role: 'user' as const,
-          content: `Write a short, friendly check-in email to my client, ${selectedClient.name}. We use BlizFlow for our business management.`
-        }
-      ];
-      
-      const content = await callOpenRouter(messages);
-      if (content) {
-        setEmailContent(content);
-        if (!emailSubject) {
-          setEmailSubject(`Following up - ${user?.displayName || 'Your Team'}`);
-        }
-        toast.success('Email draft generated!');
-      }
-    } catch (error: any) {
-      console.error('Error generating email draft:', error);
-      toast.error('Failed to generate draft. Please try again.');
-    } finally {
-      setIsGeneratingEmail(false);
-    }
-  };
 
   const handleSaveClientNotes = async () => {
     if (!selectedClientForNotes || !user || !clientNotes) return;
@@ -554,15 +503,7 @@ function ClientsContent() {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleGenerateClientNotes(client)}
-                    className="flex-1 bg-gradient-to-r from-purple-50 to-purple-100 hover:from-purple-100 hover:to-purple-200 dark:from-purple-900/20 dark:to-purple-900/30 dark:hover:from-purple-900/30 dark:hover:to-purple-900/40 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 font-medium"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 mr-1.5" />
-                    AI Notes
-                  </Button>
+                  
                   {client.email && (
                     <Button
                       variant="outline"
