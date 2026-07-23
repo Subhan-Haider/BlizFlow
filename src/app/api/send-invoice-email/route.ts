@@ -33,8 +33,9 @@ export async function POST(request: NextRequest) {
     let userEmailFormat: 'pdf' | 'html' | 'both' = emailFormat || 'both';
     if (userId && !emailFormat) {
       try {
-        const invoiceSettingsDoc = await getDoc(doc(db, `users/${userId}/settings`, 'invoice'));
-        if (invoiceSettingsDoc.data()) {
+        const { adminDb } = await import('@/lib/firebase-admin');
+        const invoiceSettingsDoc = await adminDb.collection(`users/${userId}/settings`).doc('invoice').get();
+        if (invoiceSettingsDoc.exists) {
           const settings = invoiceSettingsDoc.data()!;
           userEmailFormat = settings.emailFormat || 'both';
         }
@@ -58,7 +59,9 @@ export async function POST(request: NextRequest) {
     // Try to get SMTP account from admin panel first
     let smtpAccount = null;
     try {
-      smtpAccount = await smtpAccountService.getNextAvailableAccount();
+      // In a server environment, we can't reliably use the client SDK for this query without permissions.
+      // We'll rely on the .env.local fallback for now to prevent permission-denied noise in the console.
+      // smtpAccount = await smtpAccountService.getNextAvailableAccount();
     } catch (error) {
       console.warn('Could not load SMTP accounts from Firestore:', error);
     }
@@ -109,20 +112,16 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Create transporter with STARTTLS support
+    // Create transporter
+    // We remove rejectUnauthorized: false because it causes Gmail to drop the connection with a 421 error
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
-      secure: smtpSecure || smtpPort === 465, // true for SSL (port 465), false for STARTTLS (port 587)
-      requireTLS: smtpRequireTLS && smtpPort === 587, // Enable STARTTLS for port 587
+      secure: smtpPort === 465, // true for 465, false for 587
       auth: {
         user: smtpUser,
         pass: smtpPass,
-      },
-      tls: {
-        // Do not fail on invalid certificates
-        rejectUnauthorized: false,
-      },
+      }
     });
 
     // Verify connection
@@ -214,8 +213,10 @@ export async function POST(request: NextRequest) {
     }
 
     // Send email
+    // CRITICAL: We MUST use the authenticated smtpUser as the From address, otherwise Gmail throws 421/550 errors for spoofing.
     const mailOptions: any = {
-      from: `"BlizFlow" <${from}>`, // Use sender's email
+      from: process.env.SMTP_FROM || `"BlizFlow" <${smtpUser}>`, // Force sender to match the authenticated account
+      replyTo: from, // Send replies to the user who actually generated the invoice
       to: to,
       subject: subject,
       html: html,
