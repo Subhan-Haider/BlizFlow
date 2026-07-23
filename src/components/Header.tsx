@@ -70,7 +70,7 @@ export function Header() {
   // Determine nav classes
   const getNavClasses = () => {
     return cn(
-      "hidden md:flex items-center gap-6",
+      "hidden lg:flex items-center gap-6",
       mounted && config?.navigation?.position === 'left' && "justify-start",
       mounted && config?.navigation?.position === 'right' && "justify-end",
       (!mounted || !config?.navigation?.position || config?.navigation?.position === 'center') && "justify-center absolute left-1/2 -translate-x-1/2"
