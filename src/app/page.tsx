@@ -498,116 +498,162 @@ export default function HomePage() {
       <Header />
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-purple-600 to-pink-600 text-white">
+      <section className="relative overflow-hidden bg-slate-950 text-white min-h-[90vh] flex items-center">
         <div className="absolute inset-0">
-          <div className="absolute top-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-          <div className="absolute top-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-          <div className="absolute bottom-0 left-1/2 w-64 sm:w-96 h-64 sm:h-96 bg-pink-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#4f4f4f2e_1px,transparent_1px),linear-gradient(to_bottom,#4f4f4f2e_1px,transparent_1px)] bg-[size:14px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500 rounded-full mix-blend-screen filter blur-[128px] opacity-40 animate-blob"></div>
+          <div className="absolute top-0 right-1/4 w-96 h-96 bg-purple-500 rounded-full mix-blend-screen filter blur-[128px] opacity-40 animate-blob animation-delay-2000"></div>
+          <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-pink-500 rounded-full mix-blend-screen filter blur-[128px] opacity-40 animate-blob animation-delay-4000"></div>
         </div>
 
-        <div className="container mx-auto px-4 sm:px-6 pt-24 sm:pt-32 pb-12 sm:pb-16 md:pb-20 lg:pb-24 xl:pb-32 relative z-10">
-          <div className="flex flex-col lg:grid lg:grid-cols-2 gap-10 sm:gap-12 lg:gap-16 items-center">
-            <div className="transition-all duration-1000 opacity-100 translate-y-0 text-center lg:text-left order-1 lg:order-none">
-              <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-white/20 rounded-full text-xs sm:text-sm mb-4 sm:mb-6 backdrop-blur-sm border border-white/30">
-                <Sparkles className="h-3 w-3 sm:h-4 sm:w-4 flex-shrink-0" />
-                <span className="whitespace-nowrap">Automated Business Management</span>
-              </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl font-extrabold mb-4 sm:mb-6 leading-[1.15] tracking-tight">
+        <div className="container mx-auto px-4 sm:px-6 pt-24 pb-20 relative z-10">
+          <div className="flex flex-col lg:grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+            <div className="text-center lg:text-left order-1 lg:order-none relative z-20">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white/5 rounded-full text-sm font-medium mb-8 backdrop-blur-md border border-white/10 shadow-[0_0_15px_rgba(255,255,255,0.05)]"
+              >
+                <Sparkles className="h-4 w-4 text-purple-400" />
+                <span className="text-white/90">Automated Business Management</span>
+              </motion.div>
+              <motion.h1 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+                className="text-5xl sm:text-6xl lg:text-7xl font-extrabold mb-6 leading-[1.1] tracking-tight"
+              >
                 Manage Everything.
                 <br />
-                <span className="bg-gradient-to-r from-yellow-300 via-pink-300 to-yellow-300 bg-clip-text text-transparent bg-[length:200%_auto] animate-gradient-x">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 animate-gradient-x">
                   Grow Faster.
                 </span>
-              </h1>
-              <div className="text-sm sm:text-base md:text-lg lg:text-xl mb-5 sm:mb-6 md:mb-8 text-blue-100 leading-relaxed max-w-xl mx-auto lg:mx-0 space-y-2">
+              </motion.h1>
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2 }}
+                className="text-lg sm:text-xl mb-10 text-slate-300 leading-relaxed max-w-xl mx-auto lg:mx-0 font-light"
+              >
                 <p>
                   All-in-one invoicing, CRM, inventory, expenses & reporting. Streamline your entire business workflow in one powerful platform.
                 </p>
-                <p>
-                  Let our tools automate your workflow and boost productivity. Get intelligent insights, automate repetitive tasks, and make data-driven decisions that drive growth.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-4 sm:mb-6 justify-center lg:justify-start">
-                <Link href="/sign-up" className="w-full sm:w-auto">
-                  <Button size="lg" className="w-full sm:w-auto bg-white text-blue-600 hover:bg-blue-50 text-sm sm:text-base md:text-lg px-5 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 shadow-2xl min-h-[48px] touch-manipulation font-semibold">
+              </motion.div>
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.3 }}
+                className="flex flex-col sm:flex-row gap-4 mb-8 justify-center lg:justify-start"
+              >
+                <Link href="/sign-up" className="w-full sm:w-auto group">
+                  <Button size="lg" className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white text-lg px-8 py-7 shadow-[0_0_30px_rgba(59,130,246,0.5)] transition-all duration-300 rounded-full font-semibold border border-white/10">
                     Start Free Trial
-                    <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5" />
+                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
                   </Button>
                 </Link>
-                <Link href="/contact" className="w-full sm:w-auto">
-                  <Button size="lg" variant="outline" className="w-full sm:w-auto border-2 border-white text-white hover:bg-white/20 bg-white/10 backdrop-blur-sm text-sm sm:text-base md:text-lg px-5 sm:px-6 md:px-8 py-4 sm:py-5 md:py-6 min-h-[48px] touch-manipulation font-semibold">
+                <Link href="/contact" className="w-full sm:w-auto group">
+                  <Button size="lg" variant="outline" className="w-full sm:w-auto border-white/20 text-white hover:bg-white/10 hover:text-white bg-white/5 backdrop-blur-md text-lg px-8 py-7 rounded-full font-medium transition-all duration-300">
+                    <Play className="mr-2 h-5 w-5 group-hover:text-purple-400 transition-colors" />
                     Watch Demo
                   </Button>
                 </Link>
-              </div>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 lg:gap-6 text-xs sm:text-sm text-blue-100 justify-center lg:justify-start bg-white/5 p-3 rounded-lg border border-white/10 backdrop-blur-sm">
+              </motion.div>
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.4 }}
+                className="flex flex-col sm:flex-row sm:items-center gap-4 lg:gap-6 text-sm text-slate-400 justify-center lg:justify-start"
+              >
                 <div className="flex items-center gap-2">
-                  <BadgeCheck className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-300" />
+                  <BadgeCheck className="h-5 w-5 text-emerald-400" />
                   <span>7-day free trial</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Lock className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-300" />
+                  <Lock className="h-5 w-5 text-emerald-400" />
                   <span>Secure & Private</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Rocket className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-300" />
+                  <Rocket className="h-5 w-5 text-emerald-400" />
                   <span>Cancel anytime</span>
                 </div>
-              </div>
+              </motion.div>
             </div>
-            <div className="relative transition-all duration-1000 delay-300 opacity-100 translate-y-0 lg:mt-0 order-2 lg:order-none w-full max-w-md mx-auto" suppressHydrationWarning>
-              <div className="bg-white/10 backdrop-blur-xl rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 border border-white/20 shadow-2xl">
-                <div className="bg-gray-900 rounded-lg sm:rounded-xl p-3 sm:p-4 md:p-6 mb-3 sm:mb-4 shadow-xl">
-                  <div className="flex items-center gap-2 mb-3 sm:mb-4">
-                    <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-red-500 flex-shrink-0"></div>
-                    <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-yellow-500 flex-shrink-0"></div>
-                    <div className="w-2 h-2 sm:w-3 sm:h-3 rounded-full bg-green-500 flex-shrink-0"></div>
-                    <div className="ml-auto text-[10px] sm:text-xs font-black tracking-tighter text-blue-400 whitespace-nowrap">BlizFlow <span className="text-gray-500 font-medium tracking-normal">Dashboard</span></div>
+            
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.7, delay: 0.2 }}
+              className="relative order-2 lg:order-none w-full max-w-xl mx-auto" 
+              suppressHydrationWarning
+            >
+              <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-purple-500/20 rounded-3xl blur-3xl"></div>
+              <div className="bg-slate-900/60 backdrop-blur-2xl rounded-3xl p-6 border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative z-10">
+                <div className="bg-slate-950 rounded-2xl p-5 mb-5 shadow-inner border border-white/5">
+                  <div className="flex items-center gap-2 mb-5 border-b border-white/5 pb-4">
+                    <div className="w-3 h-3 rounded-full bg-rose-500"></div>
+                    <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+                    <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                    <div className="ml-auto text-xs font-bold tracking-widest text-slate-400 uppercase">BlizFlow</div>
                   </div>
-                  <div className="space-y-2 sm:space-y-3">
-                    <div className="bg-gray-800 rounded-lg p-2 sm:p-3">
-                      <div className="text-green-400 font-mono text-[10px] sm:text-xs mb-1 break-words">User: Generate invoice for Sarah, $500</div>
-                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">System: ✓ Invoice created</div>
-                      <div className="text-gray-300 font-mono text-[10px] sm:text-xs">System: ✓ Email sent</div>
+                  <div className="space-y-4">
+                    <div className="bg-slate-900 rounded-xl p-4 border border-white/5">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Bot className="h-4 w-4 text-purple-400" />
+                        <span className="text-purple-400 font-mono text-xs font-semibold">AI Assistant</span>
+                      </div>
+                      <div className="text-slate-300 font-mono text-xs leading-relaxed">
+                        &gt; User: Generate invoice for Sarah, $500<br/>
+                        &gt; System: <span className="text-emerald-400">✓ Invoice created</span><br/>
+                        &gt; System: <span className="text-emerald-400">✓ Email sent successfully</span>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                      <div className="bg-blue-600/20 rounded p-1.5 sm:p-2 text-center">
-                        <div className="text-white text-[10px] sm:text-xs font-bold">$12.5K</div>
-                        <div className="text-gray-400 text-[9px] sm:text-xs">Revenue</div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-3 text-center transition-all hover:bg-blue-500/20">
+                        <div className="text-blue-400 text-lg font-bold mb-1">$12.5K</div>
+                        <div className="text-slate-500 text-xs font-medium uppercase tracking-wider">Revenue</div>
                       </div>
-                      <div className="bg-purple-600/20 rounded p-1.5 sm:p-2 text-center">
-                        <div className="text-white text-[10px] sm:text-xs font-bold">48</div>
-                        <div className="text-gray-400 text-[9px] sm:text-xs">Invoices</div>
+                      <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 text-center transition-all hover:bg-purple-500/20">
+                        <div className="text-purple-400 text-lg font-bold mb-1">48</div>
+                        <div className="text-slate-500 text-xs font-medium uppercase tracking-wider">Invoices</div>
                       </div>
-                      <div className="bg-pink-600/20 rounded p-1.5 sm:p-2 text-center">
-                        <div className="text-white text-[10px] sm:text-xs font-bold">92%</div>
-                        <div className="text-gray-400 text-[9px] sm:text-xs">Paid</div>
+                      <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-center transition-all hover:bg-emerald-500/20">
+                        <div className="text-emerald-400 text-lg font-bold mb-1">92%</div>
+                        <div className="text-slate-500 text-xs font-medium uppercase tracking-wider">Paid</div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
 
       {/* Benefits Row */}
-      <section className="py-12 sm:py-16 bg-white border-y border-gray-100">
-        <div className="container mx-auto px-4 sm:px-6">
+      <section className="py-16 sm:py-20 bg-white border-y border-gray-100 relative overflow-hidden">
+        <div className="absolute inset-0 bg-slate-50/50"></div>
+        <div className="container mx-auto px-4 sm:px-6 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {benefits.map((benefit, index) => {
               const Icon = benefit.icon;
               return (
-                <div key={index} className="group flex items-start gap-4 p-6 rounded-2xl bg-gray-50/50 hover:bg-white border border-transparent hover:border-blue-100 hover:shadow-xl transition-all duration-300">
-                  <div className={`p-3 rounded-xl ${benefit.color} bg-opacity-20 flex-shrink-0 group-hover:scale-110 transition-transform duration-300`}>
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  key={index} 
+                  className="group flex items-start gap-5 p-6 rounded-3xl bg-white border border-gray-100 shadow-sm hover:shadow-[0_10px_40px_rgba(0,0,0,0.06)] hover:border-blue-100 transition-all duration-300 transform hover:-translate-y-1"
+                >
+                  <div className={`p-3.5 rounded-2xl ${benefit.color} bg-opacity-10 flex-shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300 shadow-sm`}>
                     <Icon className="h-6 w-6" />
                   </div>
                   <div>
-                    <span className="text-lg font-bold text-gray-900 block mb-1">{benefit.text}</span>
-                    <p className="text-sm text-gray-500">Professional tools designed for your success.</p>
+                    <span className="text-lg font-bold text-slate-800 block mb-1.5">{benefit.text}</span>
+                    <p className="text-sm text-slate-500 leading-relaxed">Professional tools designed for your success.</p>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
@@ -661,28 +707,49 @@ export default function HomePage() {
       </section>
 
       {/* Features Section */}
-      <section className="py-20 sm:py-32 bg-gray-50 relative overflow-hidden">
-        <div className="container mx-auto px-4 sm:px-6">
+      <section className="py-20 sm:py-32 bg-slate-50 relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-blue-500/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-purple-500/5 rounded-full blur-3xl translate-y-1/3 -translate-x-1/3"></div>
+        <div className="container mx-auto px-4 sm:px-6 relative z-10">
           <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-24">
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-6 text-gray-900 tracking-tight">
-              Powerful tools, <span className="text-blue-600">limitless possibilities.</span>
-            </h2>
-            <p className="text-lg sm:text-xl text-gray-600">
+            <motion.h2 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-4xl sm:text-5xl lg:text-6xl font-black mb-6 text-slate-900 tracking-tight"
+            >
+              Powerful tools, <br className="hidden sm:block" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">limitless possibilities.</span>
+            </motion.h2>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="text-lg sm:text-xl text-slate-600"
+            >
               Stop juggling multiple apps. BlizFlow brings your entire business operations into a single, cohesive ecosystem.
-            </p>
+            </motion.p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
             {features.map((feature, index) => {
               const Icon = feature.icon;
               return (
-                <div key={index} className="group relative p-8 bg-white rounded-3xl shadow-sm hover:shadow-2xl transition-all duration-500 border border-gray-100 overflow-hidden">
-                  <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-5 transition-opacity -mr-16 -mt-16 rounded-full`}></div>
-                  <div className={`inline-flex items-center justify-center p-4 bg-gradient-to-br ${feature.color} rounded-2xl text-white mb-6 shadow-lg transform group-hover:rotate-6 transition-transform duration-300`}>
+                <motion.div 
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-50px" }}
+                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  key={index} 
+                  className="group relative p-8 bg-white rounded-3xl shadow-sm hover:shadow-[0_20px_50px_rgba(0,0,0,0.08)] transition-all duration-500 border border-slate-100 overflow-hidden transform hover:-translate-y-2"
+                >
+                  <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500 -mr-16 -mt-16 rounded-full blur-xl`}></div>
+                  <div className={`inline-flex items-center justify-center p-4 bg-gradient-to-br ${feature.color} rounded-2xl text-white mb-6 shadow-md transform group-hover:rotate-6 group-hover:scale-110 transition-all duration-500`}>
                     <Icon className="h-6 w-6 sm:h-7 sm:w-7" />
                   </div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                  <p className="text-gray-600 leading-relaxed">{feature.description}</p>
-                </div>
+                  <h3 className="text-xl sm:text-2xl font-bold text-slate-900 mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-slate-900 group-hover:to-slate-600 transition-colors">{feature.title}</h3>
+                  <p className="text-slate-600 leading-relaxed group-hover:text-slate-700 transition-colors">{feature.description}</p>
+                </motion.div>
               );
             })}
           </div>
@@ -690,77 +757,92 @@ export default function HomePage() {
       </section>
 
       {/* Testimonials */}
-      <section className="py-8 sm:py-12 md:py-16 lg:py-20 bg-gradient-to-br from-gray-50 to-blue-50">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="text-center mb-8 sm:mb-10 md:mb-12 lg:mb-16">
-            <div className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-purple-100 text-purple-600 rounded-full text-xs sm:text-sm font-semibold mb-3 sm:mb-4">
+      <section className="py-20 sm:py-32 bg-white relative overflow-hidden">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#f1f5f9_1px,transparent_1px),linear-gradient(to_bottom,#f1f5f9_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)]"></div>
+        <div className="container mx-auto px-4 sm:px-6 relative z-10">
+          <div className="text-center mb-16 sm:mb-24">
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="inline-flex items-center px-4 py-2 bg-slate-100 text-slate-800 rounded-full text-sm font-semibold mb-6 border border-slate-200"
+            >
               Testimonials
-            </div>
-            <h2 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-2 sm:mb-3 md:mb-4 px-2">Loved by Businesses Worldwide</h2>
+            </motion.div>
+            <motion.h2 
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.1 }}
+              className="text-4xl sm:text-5xl lg:text-6xl font-black mb-4 px-2 text-slate-900 tracking-tight"
+            >
+              Loved by Businesses Worldwide
+            </motion.h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {testimonials.map((testimonial, index) => (
-              <Card key={index} className="hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border-0 shadow-lg">
-                <CardContent className="p-5 sm:p-6 md:p-8">
-                  <div className="flex mb-3 sm:mb-4">
-                    {[...Array(testimonial.rating)].map((_, i) => (
-                      <Star key={i} className="h-4 w-4 sm:h-5 sm:w-5 fill-yellow-400 text-yellow-400" />
-                    ))}
-                  </div>
-                  <p className="text-gray-700 mb-4 sm:mb-6 text-base sm:text-lg italic leading-relaxed">"{testimonial.text}"</p>
-                  <div className="flex items-center gap-3">
-                    <div className="text-3xl sm:text-4xl flex-shrink-0">{testimonial.avatar}</div>
-                    <div>
-                      <div className="font-bold text-base sm:text-lg">{testimonial.name}</div>
-                      <div className="text-xs sm:text-sm text-gray-600">{testimonial.role}</div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-50px" }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+                key={index}
+              >
+                <Card className="h-full bg-white/50 backdrop-blur-sm hover:bg-white hover:shadow-[0_20px_50px_rgba(0,0,0,0.06)] transition-all duration-500 transform hover:-translate-y-2 border border-slate-100 rounded-3xl overflow-hidden">
+                  <CardContent className="p-8 sm:p-10 relative">
+                    <div className="absolute top-0 right-0 p-8 text-8xl text-slate-100 font-serif leading-none select-none -mt-4 opacity-50">"</div>
+                    <div className="flex mb-6">
+                      {[...Array(testimonial.rating)].map((_, i) => (
+                        <Star key={i} className="h-5 w-5 fill-amber-400 text-amber-400 drop-shadow-sm" />
+                      ))}
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                    <p className="text-slate-700 mb-8 text-lg italic leading-relaxed relative z-10">"{testimonial.text}"</p>
+                    <div className="flex items-center gap-4 mt-auto">
+                      <div className="text-4xl flex-shrink-0 bg-slate-50 p-2 rounded-2xl border border-slate-100 shadow-sm">{testimonial.avatar}</div>
+                      <div>
+                        <div className="font-bold text-lg text-slate-900">{testimonial.name}</div>
+                        <div className="text-sm text-slate-500 font-medium">{testimonial.role}</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
 
       {/* Pricing Preview */}
-      <section className="py-8 sm:py-12 md:py-16 lg:py-20 bg-gradient-to-b from-white via-gray-50 to-white relative overflow-visible">
+      <section className="py-20 sm:py-32 bg-gradient-to-b from-white via-slate-50 to-white relative overflow-visible">
         {/* Animated background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-          <div className="absolute top-40 right-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-          <div className="absolute bottom-20 left-1/2 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-4000"></div>
+          <div className="absolute top-20 left-10 w-96 h-96 bg-blue-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-blob"></div>
+          <div className="absolute top-40 right-10 w-96 h-96 bg-purple-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-2000"></div>
+          <div className="absolute bottom-20 left-1/2 w-96 h-96 bg-pink-500/10 rounded-full mix-blend-multiply filter blur-3xl animate-blob animation-delay-4000"></div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 relative z-10">
-          <div className="text-center mb-8 sm:mb-10 md:mb-12 lg:mb-16">
+          <div className="text-center mb-16 sm:mb-24">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5 }}
-              className="inline-block px-3 sm:px-4 py-1.5 sm:py-2 bg-gradient-to-r from-green-100 to-emerald-100 text-green-700 rounded-full text-xs sm:text-sm font-semibold mb-3 sm:mb-4 shadow-sm"
+              className="inline-flex items-center px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-semibold mb-6 border border-blue-100 shadow-sm"
             >
-              <Sparkles className="inline h-3 w-3 sm:h-4 sm:w-4 mr-1.5 sm:mr-2" />
-              Pricing
+              <Sparkles className="inline h-4 w-4 mr-2 text-blue-500" />
+              Simple, Transparent Pricing
             </motion.div>
             <motion.h2
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold mb-2 sm:mb-3 md:mb-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent px-2"
+              className="text-4xl sm:text-5xl lg:text-6xl font-black mb-6 px-2 text-slate-900 tracking-tight"
             >
-              Simple, Transparent Pricing
+              Choose the plan that <br className="hidden sm:block" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">fits your business</span>
             </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="text-sm sm:text-base md:text-lg text-gray-600 px-4"
-            >
-              Choose the plan that fits your business
-            </motion.p>
           </div>
           {/* Desktop Pricing Grid */}
           <div className="hidden lg:grid grid-cols-3 gap-8 max-w-6xl mx-auto pt-6">
@@ -783,29 +865,32 @@ export default function HomePage() {
                     </div>
                   )}
 
-                  <Card className={`relative h-full overflow-hidden transition-all duration-500 ${plan.popular ? 'border-2 border-blue-500 shadow-2xl scale-105 z-10 bg-gradient-to-br from-blue-50 to-purple-50' : 'border border-gray-200 shadow-xl bg-white'}`}>
+                  <Card className={`relative h-full overflow-hidden transition-all duration-500 rounded-3xl ${plan.popular ? 'border-2 border-purple-500 shadow-[0_30px_60px_rgba(168,85,247,0.15)] scale-105 z-10 bg-white' : 'border border-slate-200 shadow-lg hover:shadow-xl bg-slate-50/50'}`}>
+                    {plan.popular && <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500"></div>}
                     <CardHeader className="text-center pt-10 pb-6 px-6">
-                      <div className={`w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br ${plan.gradient} flex items-center justify-center shadow-xl`}>
-                        <PlanIcon className="h-10 w-10 text-white" />
+                      <div className={`w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br ${plan.gradient} flex items-center justify-center shadow-lg transform -rotate-3 hover:rotate-0 transition-transform duration-300`}>
+                        <PlanIcon className="h-8 w-8 text-white" />
                       </div>
-                      <CardTitle className="text-3xl font-bold mb-2 text-gray-900">{plan.name}</CardTitle>
-                      <p className="text-gray-600 text-sm mb-4">{plan.description}</p>
-                      <div className="mb-4">
-                        <span className="text-5xl font-extrabold text-gray-900">{plan.price}</span>
-                        <span className="text-gray-600 text-xl ml-2">{plan.period}</span>
+                      <CardTitle className="text-2xl font-black mb-2 text-slate-900">{plan.name}</CardTitle>
+                      <p className="text-slate-500 text-sm font-medium h-10">{plan.description}</p>
+                      <div className="mt-6 mb-2">
+                        <span className="text-5xl font-black text-slate-900 tracking-tight">{plan.price}</span>
+                        <span className="text-slate-500 text-lg ml-1 font-semibold">{plan.period}</span>
                       </div>
                     </CardHeader>
-                    <CardContent className="px-8 pb-8">
-                      <ul className="space-y-4 mb-8">
+                    <CardContent className="px-8 pb-10">
+                      <ul className="space-y-4 mb-10">
                         {plan.features.map((feature: string, i: number) => (
                           <li key={i} className="flex items-start gap-3">
-                            <CheckCircle className="h-6 w-6 text-green-500 mt-0.5" />
-                            <span className="text-gray-700 text-sm">{feature}</span>
+                            <div className="bg-emerald-100 p-1 rounded-full mt-0.5">
+                              <CheckCircle className="h-3 w-3 text-emerald-600" />
+                            </div>
+                            <span className="text-slate-600 text-sm font-medium">{feature}</span>
                           </li>
                         ))}
                       </ul>
                       <Link href="/sign-up">
-                        <Button className={`w-full py-6 text-lg font-bold ${plan.popular ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white' : 'bg-white border-2 border-gray-300 text-gray-900'}`}>
+                        <Button className={`w-full py-6 text-lg font-bold rounded-xl transition-all duration-300 ${plan.popular ? 'bg-slate-900 hover:bg-slate-800 text-white shadow-xl hover:shadow-2xl hover:-translate-y-1' : 'bg-white border-2 border-slate-200 text-slate-800 hover:border-slate-300 hover:bg-slate-50 shadow-sm hover:shadow-md'}`}>
                           Get Started Today
                         </Button>
                       </Link>
