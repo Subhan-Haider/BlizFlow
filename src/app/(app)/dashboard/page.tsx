@@ -14,10 +14,8 @@ const handleGenerateAISummary = async () => {};
 
 import { useMemo, useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { useRouter } from 'next/navigation';
+import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 import { useCollection } from '@/firebase/firestore/use-collection';
-import roleService from '@/services/roleService';
-import permissionService from '@/services/permissionService';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, Users, DollarSign, AlertCircle, TrendingUp, ArrowRight, Activity, Box, Package, ShoppingCart } from 'lucide-react';
@@ -31,20 +29,16 @@ import { EmptyState } from '@/components/professional/EmptyState';
 
 import { Bot, Loader2, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
 
 // Lazy import for recharts to avoid webpack issues
 let rechartsModule: any = null;
-let useRecharts = false;
 
 const getRecharts = async () => {
   if (!rechartsModule && typeof window !== 'undefined') {
     try {
       rechartsModule = await import('recharts');
-      useRecharts = true;
     } catch (e) {
       // recharts not available, will use SimpleChart
-      useRecharts = false;
     }
   }
   return rechartsModule;
@@ -52,76 +46,15 @@ const getRecharts = async () => {
 
 export default function DashboardPage() {
   const { user } = useUser();
-  const router = useRouter();
+  const account = useWorkspaceAccount();
   const [rechartsLoaded, setRechartsLoaded] = useState(false);
   const [RechartsComponents, setRechartsComponents] = useState<any>(null);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
-  const [checkingAccess, setCheckingAccess] = useState(true);
-
-  // Check if user has access to dashboard
-  useEffect(() => {
-    const checkDashboardAccess = async () => {
-      if (!user) {
-        setCheckingAccess(false);
-        return;
-      }
-
-      try {
-        const role = await roleService.getUserRole(user.uid);
-
-        // If user is staff or customer, check permissions
-        if (role === 'staff' || role === 'customer') {
-          const userPermissions = await permissionService.getUserPermissions(user.uid);
-
-          // Check if dashboard is denied
-          if (userPermissions?.deniedPermissions?.includes('dashboard')) {
-            // Dashboard is denied - redirect to first allowed page or profile
-            toast.error('You do not have access to the dashboard');
-
-            // Find first allowed page
-            const allowedFeatures = userPermissions.permissions || [];
-            if (allowedFeatures.length > 0) {
-              // Redirect to first allowed feature (simplified - you may want to map features to routes)
-              router.push('/profile');
-            } else {
-              router.push('/profile');
-            }
-            return;
-          }
-        }
-
-        setCheckingAccess(false);
-      } catch (error) {
-        console.error('Error checking dashboard access:', error);
-        setCheckingAccess(false);
-      }
-    };
-
-    checkDashboardAccess();
-  }, [user, router]);
-
-  useEffect(() => {
-    // Load recharts on client side only
-    if (typeof window !== 'undefined') {
-      getRecharts().then((module) => {
-        if (module) {
-          setRechartsComponents({
-            BarChart: module.BarChart,
-            Bar: module.Bar,
-            XAxis: module.XAxis,
-            YAxis: module.YAxis,
-            CartesianGrid: module.CartesianGrid,
-            Tooltip: module.Tooltip,
-            ResponsiveContainer: module.ResponsiveContainer,
-          });
-          setRechartsLoaded(true);
-        }
-      }).catch(() => {
-        setRechartsLoaded(false);
-      });
-    }
-  }, [user]);
+  const requiresPermission = account.role === 'staff' || account.role === 'customer';
+  const canOpenDashboard = !requiresPermission ||
+    (!account.deniedPermissions.includes('dashboard') && account.permissions.includes('dashboard') && !!account.ownerId);
+  const checkingAccess = account.loading || (!account.isSuperAdmin && !canOpenDashboard);
 
   // Always call hooks - don't conditionally return before hooks
   const { data: invoices, loading: invoicesLoading } = useCollection(
@@ -257,6 +190,20 @@ export default function DashboardPage() {
       monthlyRevenue: monthlyRevenueData,
     };
   }, [invoices, clients]);
+
+  const hasRevenue = !invoicesLoading && metrics.monthlyRevenue.some(({ revenue }) => revenue !== 0);
+  useEffect(() => {
+    if (!hasRevenue || checkingAccess || rechartsLoaded) return;
+
+    let active = true;
+    void getRecharts().then(module => {
+      if (active && module) {
+        setRechartsComponents(module);
+        setRechartsLoaded(true);
+      }
+    });
+    return () => { active = false; };
+  }, [hasRevenue, checkingAccess, rechartsLoaded]);
 
   const activeClients = clients?.length || 0;
 
@@ -552,7 +499,7 @@ export default function DashboardPage() {
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     <span className="ml-2 text-muted-foreground">Loading revenue data...</span>
                   </div>
-                ) : metrics.monthlyRevenue.every(({ revenue }) => revenue === 0) ? (
+                ) : !hasRevenue ? (
                   <div className="text-center py-12">
                     <TrendingUp className="h-12 w-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
                     <p className="text-gray-500 dark:text-gray-400 font-medium">No revenue in this period</p>

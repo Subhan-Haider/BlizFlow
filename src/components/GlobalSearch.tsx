@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { db } from '@/firebase';
 import { collection, getDocs, query as firestoreQuery, limit } from 'firebase/firestore';
-import roleService from '@/services/roleService';
 
 // ---- Search index ----
 const SEARCH_INDEX = [
@@ -51,15 +50,28 @@ interface SearchResult {
     keywords: string[];
 }
 
+const searchCollections = ['clients', 'invoices', 'inventory', 'expenses', 'suppliers'] as const;
+
+function readSearchDocuments(workspaceId: string) {
+    return Promise.all(searchCollections.map(async name => {
+        try {
+            const ref = collection(db, 'users', workspaceId, name);
+            return (await getDocs(firestoreQuery(ref, limit(20)))).docs;
+        } catch (error) {
+            console.warn('Could not search collection:', name, error);
+            return [];
+        }
+    }));
+}
+
 interface GlobalSearchProps {
     className?: string;
     placeholder?: string;
     isMobile?: boolean;
-    user?: any;
-    ownerId?: string;
+    workspaceId: string;
 }
 
-export function GlobalSearch({ className = '', placeholder = 'Search anything (clients, invoices, inventory...)', isMobile = false, user, ownerId }: GlobalSearchProps) {
+export function GlobalSearch({ className = '', placeholder = 'Search anything (clients, invoices, inventory...)', isMobile = false, workspaceId }: GlobalSearchProps) {
     const router = useRouter();
     const [query, setQuery] = useState('');
     const [isOpen, setIsOpen] = useState(false);
@@ -68,7 +80,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
     const [isSearching, setIsSearching] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    const inFlight = useRef<ReturnType<typeof readSearchDocuments> | null>(null);
 
     const staticResults: SearchResult[] = query.trim().length < 1 ? [] : SEARCH_INDEX.filter(item => {
         const q = query.toLowerCase();
@@ -119,28 +131,26 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
     // Reset active index when results change
     useEffect(() => { setActiveIndex(0); }, [query, dynamicResults]);
 
-    // Dynamic search logic
     useEffect(() => {
-        if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+        setDynamicResults([]);
+        setIsSearching(false);
+        const searchQ = query.trim().toLowerCase();
+        if (searchQ.length < 2 || !isOpen) return;
 
-        if (query.trim().length < 2 || !user) {
-            setDynamicResults([]);
-            return;
-        }
-
-        searchTimeoutRef.current = setTimeout(async () => {
+        let active = true;
+        const timeout = setTimeout(async () => {
             setIsSearching(true);
+            if (!inFlight.current) {
+                inFlight.current = readSearchDocuments(workspaceId).finally(() => { inFlight.current = null; });
+            }
+
             try {
-                const effectiveOwnerId = ownerId || (user ? await roleService.getOwnerId(user.uid) || user.uid : null);
-                if (!effectiveOwnerId) return;
-                
-                const searchQ = query.toLowerCase().trim();
+                const [clients, invoices, inventory, expenses, suppliers] = await inFlight.current;
+                if (!active) return;
                 const newDynamicResults: SearchResult[] = [];
 
                 // 1. Search Clients
-                const clientsRef = collection(db, 'users', effectiveOwnerId, 'clients');
-                const clientsSnap = await getDocs(firestoreQuery(clientsRef, limit(20)));
-                clientsSnap.docs.forEach(doc => {
+                clients.forEach(doc => {
                     const data = doc.data();
                     const name = data.name || data.clientName || '';
                     if (name.toLowerCase().includes(searchQ) || (data.email && data.email.toLowerCase().includes(searchQ))) {
@@ -155,9 +165,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                 });
 
                 // 2. Search Invoices
-                const invoicesRef = collection(db, 'users', effectiveOwnerId, 'invoices');
-                const invoicesSnap = await getDocs(firestoreQuery(invoicesRef, limit(20)));
-                invoicesSnap.docs.forEach(doc => {
+                invoices.forEach(doc => {
                     const data = doc.data();
                     const invNum = data.invoiceNumber || '';
                     const clientName = data.clientName || '';
@@ -173,9 +181,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                 });
 
                 // 3. Search Inventory/Products
-                const inventoryRef = collection(db, 'users', effectiveOwnerId, 'inventory');
-                const inventorySnap = await getDocs(firestoreQuery(inventoryRef, limit(20)));
-                inventorySnap.docs.forEach(doc => {
+                inventory.forEach(doc => {
                     const data = doc.data();
                     const prodName = data.name || '';
                     if (prodName.toLowerCase().includes(searchQ) || (data.sku && data.sku.toLowerCase().includes(searchQ))) {
@@ -190,9 +196,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                 });
 
                 // 4. Search Expenses
-                const expensesRef = collection(db, 'users', effectiveOwnerId, 'expenses');
-                const expensesSnap = await getDocs(firestoreQuery(expensesRef, limit(20)));
-                expensesSnap.docs.forEach(doc => {
+                expenses.forEach(doc => {
                     const data = doc.data();
                     const desc = data.description || '';
                     if (desc.toLowerCase().includes(searchQ) || (data.category && data.category.toLowerCase().includes(searchQ))) {
@@ -207,9 +211,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                 });
 
                 // 5. Search Suppliers
-                const suppliersRef = collection(db, 'users', effectiveOwnerId, 'suppliers');
-                const suppliersSnap = await getDocs(firestoreQuery(suppliersRef, limit(20)));
-                suppliersSnap.docs.forEach(doc => {
+                suppliers.forEach(doc => {
                     const data = doc.data();
                     const sName = data.name || data.supplierName || '';
                     if (sName.toLowerCase().includes(searchQ)) {
@@ -222,15 +224,19 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                         });
                     }
                 });
-
                 setDynamicResults(newDynamicResults);
-            } catch (err) {
-                console.error('Dynamic search error:', err);
+            } catch (error) {
+                console.error('Dynamic search error:', error);
             } finally {
-                setIsSearching(false);
+                if (active) setIsSearching(false);
             }
-        }, 400);
-    }, [query, user]);
+        }, 160);
+
+        return () => {
+            active = false;
+            clearTimeout(timeout);
+        };
+    }, [query, isOpen, workspaceId]);
 
     // Close on outside click
     useEffect(() => {

@@ -247,6 +247,7 @@ export function Sidebar({
 
   // State for expanded categories (accordion style)
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core', 'business']));
+  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
 
   // Scroll position preservation
   const navRef = useRef<HTMLElement>(null);
@@ -470,12 +471,18 @@ export function Sidebar({
     const Icon = item.icon;
     const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
     const isDraggable = !collapsed && customization.enableDragAndDrop;
+    const preload = () => {
+      if (!isActive && !draggedItem) setPrefetchHref(item.href);
+    };
 
     if (collapsed) {
       return (
         <Link
           key={item.href}
           href={item.href}
+          prefetch={prefetchHref === item.href ? true : null}
+          onMouseEnter={preload}
+          onFocus={preload}
           aria-current={isActive ? 'page' : undefined}
           onClick={onMobileClose}
           className={`relative flex items-center justify-center h-10 w-10 mx-auto mb-1 rounded-lg transition-all ${isActive
@@ -496,6 +503,9 @@ export function Sidebar({
       <Link
         key={item.href}
         href={item.href}
+        prefetch={prefetchHref === item.href ? true : null}
+        onMouseEnter={preload}
+        onFocus={preload}
         aria-current={isActive ? 'page' : undefined}
         onClick={(e) => {
           if (draggedItem) {

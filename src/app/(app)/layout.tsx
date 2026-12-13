@@ -1,15 +1,14 @@
 'use client';
 
 import { useUser } from '@/firebase/auth/use-user';
-import permissionService from '@/services/permissionService';
-import type { UserRole } from '@/services/roleService';
+import { WorkspaceAccountContext, useWorkspaceAccountSnapshot } from '@/firebase/auth/workspace-account';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { signOut } from 'firebase/auth';
 import { auth, db } from '@/firebase';
-import { doc, getDoc, onSnapshot } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import {
   LayoutDashboard,
   FileText,
@@ -63,10 +62,8 @@ import {
   Moon,
   GripVertical,
 } from 'lucide-react';
-import { AutoUpdater } from '@/components/AutoUpdater';
 import { ConnectionStatus } from '@/components/ConnectionStatus';
 
-import { GlobalNotes } from '@/components/GlobalNotes';
 import dynamic from 'next/dynamic';
 import { getRequiredFeature, isAlwaysRestricted } from '@/lib/routePermissions';
 import { offlineCache } from '@/lib/offline';
@@ -75,6 +72,9 @@ import { toast } from 'sonner';
 import { Sidebar, getSidebarCustomization, saveSidebarCustomization, DEFAULT_CUSTOMIZATION, SidebarCategory } from '@/components/Sidebar';
 import { BrandLogo } from '@/components/BrandLogo';
 import { GlobalSearch } from '@/components/GlobalSearch';
+
+const GlobalNotes = dynamic(() => import('@/components/GlobalNotes').then(module => module.GlobalNotes), { ssr: false });
+const AutoUpdater = dynamic(() => import('@/components/AutoUpdater').then(module => module.AutoUpdater), { ssr: false });
 
 // AdDisplay component - conditionally loaded to prevent webpack errors
 const AdDisplay = dynamic(
@@ -149,31 +149,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
-  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
-  const [checkingSuperAdmin, setCheckingSuperAdmin] = useState(true);
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const workspaceAccount = useWorkspaceAccountSnapshot(user?.uid);
+  const {
+    role: userRole,
+    isSuperAdmin,
+    ownerId,
+    avatar,
+    permissions: staffPermissions,
+    deniedPermissions,
+    loading: checkingSuperAdmin,
+  } = workspaceAccount;
   const [userName, setUserName] = useState<string>('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [savedAvatar, setSavedAvatar] = useState<{ uid: string; url: string } | null>(null);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
-  const userId = user?.uid;
-  const avatarUrl = (savedAvatar?.uid === userId ? savedAvatar?.url : '') || user?.photoURL || '';
-
-  useEffect(() => {
-    if (!userId) return;
-
-    return onSnapshot(doc(db, 'users', userId), (snapshot) => {
-      const avatar = snapshot.data()?.avatar;
-      setSavedAvatar({ uid: userId, url: typeof avatar === 'string' ? avatar.trim() : '' });
-    }, () => {
-      setSavedAvatar({ uid: userId, url: '' });
-    });
-  }, [userId]);
+  const avatarUrl = avatar || user?.photoURL || '';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const [staffPermissions, setStaffPermissions] = useState<string[]>([]);
-  const [deniedPermissions, setDeniedPermissions] = useState<string[]>([]);
-  const [ownerId, setOwnerId] = useState<string | null>(null);
   const [hasOwnerAccount, setHasOwnerAccount] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core', 'business']));
@@ -337,100 +328,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, [user, userLoading, router]);
 
   useEffect(() => {
-    if (!user) {
-      setCheckingSuperAdmin(false);
-      return;
-    }
+    setHasOwnerAccount(false);
+    if (!ownerId || !user?.email) return;
 
     let cancelled = false;
-    const loadAccountAccess = async () => {
-      try {
-        const profile = await getDoc(doc(db, 'users', user.uid));
-        if (cancelled) return;
-
-        const data = profile.data();
-        const role: UserRole | null = data ? data.role || 'owner' : null;
-
-        // Block staff/employees from accessing restricted pages, 
-        // but allow specific "built-in" settings sections
-        if (role === 'staff' || role === 'customer') {
-          const allowedSettingsPaths = [
-            '/settings/profile',
-            '/settings/security',
-            '/settings/notifications',
-            '/settings/appearance',
-            '/settings/backup-restore',
-            '/settings/help-center',
-          ];
-
-          // If they are on the root /settings page, redirect to profile
-          if (pathname === '/settings' || pathname === '/settings/') {
-            router.push('/settings/profile');
-            return;
-          }
-
-          // List of restricted paths that staff/employees cannot access
-          const restrictedPaths = [
-            '/settings', // This will be checked against the allowed list below
-            '/admin',
-            '/business/invitations',
-          ];
-
-          // Check if current path is restricted
-          const isRestrictedBase = restrictedPaths.some(path => pathname.startsWith(path));
-          const isAllowedSubPath = allowedSettingsPaths.some(path => pathname.startsWith(path));
-
-          if (isRestrictedBase && !isAllowedSubPath) {
-            // Redirect to dashboard if it's a restricted base path but NOT an allowed sub-path
-            console.log(`[AppLayout] Access restricted for role ${role} to ${pathname}`);
-            router.push('/dashboard');
-            return;
-          }
-        }
-
-        const isStaffOrCustomer = role === 'staff' || role === 'customer';
-        const workspaceOwnerId = isStaffOrCustomer ? data?.ownerId || null : null;
-        if (isStaffOrCustomer && !workspaceOwnerId && pathname !== '/account-deleted') {
-          router.push('/account-deleted');
-          return;
-        }
-
-        const permissions = isStaffOrCustomer
-          ? await permissionService.getUserPermissions(user.uid, profile)
-          : null;
-        if (cancelled) return;
-
-        setIsSuperAdmin(data?.isSuperAdmin === true || role === 'super_admin');
-        setOwnerId(workspaceOwnerId);
-        setHasOwnerAccount(false);
-        setStaffPermissions(permissions?.permissions || []);
-        setDeniedPermissions(permissions?.deniedPermissions || []);
-        setUserRole(role);
-
-        if (workspaceOwnerId && user.email) {
-          void getDoc(doc(db, 'users', workspaceOwnerId))
-            .then(owner => {
-              if (!cancelled) setHasOwnerAccount(owner.exists());
-            })
-            .catch(error => console.error('Error checking owner account:', error));
-        }
-      } catch (error) {
-        if (cancelled) return;
-        console.error('Error loading account access:', error);
-        setIsSuperAdmin(false);
-        setUserRole(null);
-        setOwnerId(null);
-        setHasOwnerAccount(false);
-        setStaffPermissions([]);
-        setDeniedPermissions([]);
-      } finally {
-        if (!cancelled) setCheckingSuperAdmin(false);
-      }
-    };
-
-    void loadAccountAccess();
+    void getDoc(doc(db, 'users', ownerId))
+      .then(snapshot => {
+        if (!cancelled) setHasOwnerAccount(snapshot.exists());
+      })
+      .catch(error => console.error('Error checking owner account:', error));
     return () => { cancelled = true; };
-  }, [user, pathname, router]);
+  }, [ownerId, user?.email]);
 
   // Set up real-time listener for installed add-ons
 
@@ -502,6 +410,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       if (cancelled) return;
 
+      if ((userRole === 'staff' || userRole === 'customer') && !ownerId && pathname !== '/account-deleted') {
+        router.replace('/account-deleted');
+        return;
+      }
+
       // 2. Super admin - allow access to ALL pages, don't restricted anything else
       if (isSuperAdmin) {
         return;
@@ -533,7 +446,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         }
 
         // Explicitly handle /settings root for staff/customers
-        if (pathname === '/settings') {
+        if (pathname === '/settings' || pathname === '/settings/') {
           router.push('/settings/profile');
           return;
         }
@@ -550,7 +463,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
         const isAllowedSettingsPath = allowedSettingsPaths.some(path => pathname.startsWith(path));
 
-        if (isAlwaysRestricted(pathname) && !isAllowedSettingsPath) {
+        if ((isAlwaysRestricted(pathname) || pathname.startsWith('/business/invitations')) && !isAllowedSettingsPath) {
           if (!deniedPermissions.includes('dashboard') && staffPermissions.includes('dashboard')) {
             router.push('/dashboard');
           } else {
@@ -588,7 +501,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     void handleNavigationRestrictions();
     return () => { cancelled = true; };
-  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, staffPermissions, deniedPermissions]);
+  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, ownerId, staffPermissions, deniedPermissions]);
 
   const handleSignOut = async () => {
     try {
@@ -800,7 +713,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="min-w-0 flex-1 lg:max-w-xl">
-            <GlobalSearch placeholder="Search workspace" user={user} ownerId={ownerId || undefined} />
+            <GlobalSearch
+              key={`${user.uid}:${ownerId || user.uid}`}
+              placeholder="Search workspace"
+              workspaceId={ownerId || user.uid}
+            />
           </div>
 
           {/* Right: User Controls */}
@@ -936,7 +853,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-1 overflow-y-auto bg-background p-3 sm:p-4 lg:p-6 pb-6">
           {/* Top Banner Ads */}
           <AdDisplay type="banner" position="top" className="mb-4" />
-          {children}
+          <WorkspaceAccountContext.Provider value={workspaceAccount}>
+            {children}
+          </WorkspaceAccountContext.Provider>
           {/* Bottom Banner Ads */}
           <AdDisplay type="banner" position="bottom" className="mt-4" />
         </main>
@@ -948,7 +867,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       {/* GlobalNotes handles its own conditional rendering internally */}
       <GlobalNotes />
-      <AutoUpdater />
+      {isElectron() && <AutoUpdater />}
     </div>
   );
 }
