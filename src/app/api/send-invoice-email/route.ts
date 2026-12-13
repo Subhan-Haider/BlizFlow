@@ -1,3 +1,5 @@
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -20,6 +22,9 @@ try {
 
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const { from, to, subject, html, text, invoiceNumber, invoice, userId, emailFormat } = await request.json();
 
     if (!from || !to || !subject || !html) {
@@ -27,6 +32,11 @@ export async function POST(request: NextRequest) {
         { error: 'Missing required fields: from, to, subject, html' },
         { status: 400 }
       );
+    }
+
+    if (isMailHubConfigured() && !(invoice && invoiceNumber)) {
+      const result = await sendMailHubEmail({ to, subject, html, text });
+      return NextResponse.json({ success: true, ...result });
     }
 
     // Get user's email format preference if userId is provided

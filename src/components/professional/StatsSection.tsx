@@ -54,11 +54,11 @@ export function StatsSection() {
                 className={`text-center transition-all duration-500 ${isInView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-5'}`}
                 style={{ transitionDelay: `${index * 100}ms` }}
               >
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-500 mb-4 shadow-lg">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-emerald-500 mb-4 shadow-lg">
                   <Icon className="h-8 w-8 text-white" />
                 </div>
                 <div
-                  className={`text-3xl sm:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2 transition-all duration-500 ${isInView ? 'scale-100' : 'scale-0'}`}
+                  className={`text-3xl sm:text-4xl lg:text-5xl font-bold bg-gradient-to-r from-blue-600 to-emerald-600 bg-clip-text text-transparent mb-2 transition-all duration-500 ${isInView ? 'scale-100' : 'scale-0'}`}
                   style={{ transitionDelay: `${index * 100 + 200}ms` }}
                 >
                   {stat.value}

@@ -20,16 +20,17 @@ interface ReceiptTemplateProps {
   storeWebsite?: string;
   cashierName?: string;
   onClose?: () => void;
-  printerSize?: '58mm' | '80mm' | 'a4';
+  printerSize?: '58mm' | '80mm' | 'letter' | 'a4' | 'custom';
   showQRCode?: boolean;
   receiptSettings?: ReceiptSettings;
+  preview?: boolean;
 }
 
 export default function ReceiptTemplate({
   transaction,
-  storeName = 'Your Store Name',
-  storeAddress = '123 Main Street, City',
-  storePhone = '+1 123-456-7890',
+  storeName = 'BlizFlow',
+  storeAddress,
+  storePhone,
   storeEmail,
   storeWebsite,
   cashierName,
@@ -37,7 +38,10 @@ export default function ReceiptTemplate({
   printerSize = '80mm',
   showQRCode = false,
   receiptSettings,
+  preview = false,
 }: ReceiptTemplateProps) {
+  const [printPaper, setPrintPaper] = useState<'letter' | 'a4' | 'receipt'>('receipt');
+  const [printError, setPrintError] = useState('');
   const receiptRef = useRef<HTMLDivElement>(null);
   const { user } = useUser();
   const [settings, setSettings] = useState<ReceiptSettings | null>(receiptSettings || null);
@@ -46,15 +50,15 @@ export default function ReceiptTemplate({
 
   useEffect(() => {
     const loadSettings = async () => {
-      if (user && !receiptSettings) {
-        const loadedSettings = await posReceiptService.getReceiptSettings(user.uid);
+      if (!preview && user && !receiptSettings) {
+        const loadedSettings = await posReceiptService.getReceiptSettings(transaction.userId || user.uid);
         setSettings(loadedSettings);
       } else if (receiptSettings) {
         setSettings(receiptSettings);
       }
     };
     loadSettings();
-  }, [user, receiptSettings]);
+  }, [user, receiptSettings, transaction.userId, preview]);
 
   useEffect(() => {
     const loadTheme = async () => {
@@ -71,7 +75,7 @@ export default function ReceiptTemplate({
 
   useEffect(() => {
     const generateLink = async () => {
-      if (user && transaction.id) {
+      if (!preview && user && transaction.id) {
         try {
           const link = await posReceiptService.generateReceiptLink(transaction.id, user.uid);
           setReceiptLink(link);
@@ -87,18 +91,21 @@ export default function ReceiptTemplate({
       }
     };
     generateLink();
-  }, [user, transaction.id]);
+  }, [user, transaction.id, preview]);
 
   // Use settings if available, otherwise use props
-  const finalStoreName = settings?.storeName || storeName;
+  const configuredStoreName = settings?.storeName?.trim();
+  const finalStoreName = configuredStoreName && configuredStoreName !== 'Your Store Name' ? configuredStoreName : storeName;
   const finalStoreAddress = settings?.showStoreAddress !== false ? (settings?.storeAddress || storeAddress) : undefined;
   const finalStorePhone = settings?.showStorePhone !== false ? (settings?.storePhone || storePhone) : undefined;
   const finalStoreEmail = settings?.showStoreEmail !== false ? (settings?.storeEmail || storeEmail) : undefined;
+  const customWidth = Math.max(30, Math.min(300, Number(settings?.customReceiptWidth) || 80));
+  const customHeight = Math.max(40, Math.min(1000, Number(settings?.customReceiptHeight) || 200));
   const finalStoreWebsite = settings?.showWebsite !== false ? (settings?.storeWebsite || storeWebsite) : undefined;
   const showLogo = settings?.showLogo === true && settings?.storeLogo;
   // Show QR code if enabled in settings (default to true if settings not loaded)
   // Generate fallback link if receiptLink not yet loaded
-  const qrCodeValue = receiptLink || (user && transaction.id
+  const qrCodeValue = preview ? 'BlizFlow receipt preview' : receiptLink || (user && transaction.id
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/pos/receipt/${transaction.id}?token=${btoa(`${user.uid}:${transaction.id}`)}`
     : '');
   const showQR = (settings === null || settings?.showQRCode !== false) && !!qrCodeValue;
@@ -264,154 +271,77 @@ export default function ReceiptTemplate({
     }
   };
 
-  const handlePrint = () => {
-    if (receiptRef.current) {
-      const printWindow = window.open('', '_blank');
-      if (printWindow) {
-        const isThermal = printerSize === '58mm' || printerSize === '80mm';
-        const width = isThermal ? (printerSize === '58mm' ? '58mm' : '80mm') : '210mm';
-        const headerBg = theme?.styles?.header?.background || 'transparent';
-        const headerText = theme?.styles?.header?.textColor || '#1f2937';
-        const bodyBg = theme?.styles?.body?.background || '#ffffff';
-        const bodyText = theme?.styles?.body?.textColor || '#1f2937';
-        const borderColor = theme?.styles?.body?.borderColor || '#e5e7eb';
-        const tableHeaderBg = theme?.styles?.table?.headerBackground || 'transparent';
-        const tableHeaderText = theme?.styles?.table?.headerTextColor || '#1f2937';
-        const tableRowBg = theme?.styles?.table?.rowBackground || 'transparent';
-        const tableRowText = theme?.styles?.table?.rowTextColor || '#1f2937';
-        const tableBorder = theme?.styles?.table?.borderColor || '#e5e7eb';
-        const footerBg = theme?.styles?.footer?.background || 'transparent';
-        const footerText = theme?.styles?.footer?.textColor || '#6b7280';
-        const headingFont = theme?.fonts?.heading || 'Arial, sans-serif';
-        const bodyFont = theme?.fonts?.body || 'Courier New, monospace';
+  const handlePrint = async () => {
+    const receipt = receiptRef.current;
+    if (!receipt) return;
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      setPrintError('Allow pop-ups for BlizFlow to print this receipt.');
+      return;
+    }
+    setPrintError('');
+    popup.opener = null;
+    const printDocument = popup.document;
+    printDocument.title = 'Receipt ' + transaction.transactionNumber;
 
-        printWindow.document.write(`
-          <!DOCTYPE html>
-          <html>
-            <head>
-              <title>Receipt - ${transaction.transactionNumber}</title>
-              <style>
-                @media print {
-                  @page {
-                    size: ${width} auto;
-                    margin: 0;
-                  }
-                }
-                body {
-                  font-family: ${bodyFont};
-                  width: ${width};
-                  margin: 0;
-                  padding: ${isThermal ? '10px' : '20px'};
-                  font-size: ${isThermal ? '12px' : '14px'};
-                  line-height: 1.4;
-                  background-color: ${bodyBg};
-                  color: ${bodyText};
-                }
-                .header {
-                  text-align: center;
-                  margin-bottom: 10px;
-                }
-                .store-name {
-                  font-weight: bold;
-                  font-size: ${isThermal ? '14px' : '18px'};
-                  margin-bottom: 5px;
-                }
-                .store-info {
-                  font-size: ${isThermal ? '10px' : '12px'};
-                  margin-bottom: 10px;
-                }
-                .divider {
-                  border-top: 1px dashed #000;
-                  margin: 10px 0;
-                }
-                .transaction-info {
-                  font-size: ${isThermal ? '10px' : '12px'};
-                  margin-bottom: 10px;
-                }
-                .items-table {
-                  width: 100%;
-                  margin: 10px 0;
-                  font-size: ${isThermal ? '10px' : '12px'};
-                }
-                .items-table td {
-                  padding: 3px 0;
-                }
-                .item-name {
-                  width: ${isThermal ? '50%' : '60%'};
-                }
-                .item-qty {
-                  text-align: center;
-                  width: ${isThermal ? '15%' : '10%'};
-                }
-                .item-price {
-                  text-align: right;
-                  width: ${isThermal ? '35%' : '30%'};
-                }
-                .totals {
-                  margin-top: 10px;
-                  font-size: ${isThermal ? '11px' : '13px'};
-                }
-                .total-row {
-                  display: flex;
-                  justify-content: space-between;
-                  margin: 5px 0;
-                }
-                .grand-total {
-                  font-weight: bold;
-                  font-size: ${isThermal ? '14px' : '16px'};
-                  border-top: 1px dashed #000;
-                  padding-top: 5px;
-                  margin-top: 5px;
-                }
-                .footer {
-                  text-align: center;
-                  margin-top: 15px;
-                  font-size: ${isThermal ? '10px' : '12px'};
-                }
-                .payment-info {
-                  margin-top: 10px;
-                  font-size: ${isThermal ? '10px' : '12px'};
-                }
-                .barcode-container, .qrcode-container {
-                  display: flex;
-                  flex-direction: column;
-                  align-items: center;
-                  justify-content: center;
-                  margin: 10px 0;
-                  width: 100%;
-                }
-                .barcode-container svg, .qrcode-container svg {
-                  max-width: 100%;
-                  height: auto !important;
-                }
-                .barcode-text {
-                  font-family: monospace;
-                  font-weight: bold;
-                  text-align: center;
-                  word-break: break-all;
-                  margin-top: 5px;
-                }
-              </style>
-            </head>
-            <body>
-              ${receiptRef.current.innerHTML}
-            </body>
-          </html>
-        `);
-        printWindow.document.close();
-        setTimeout(() => {
-          printWindow.print();
-        }, 250);
+    const styles = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].map(source => {
+      const link = printDocument.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = source.href;
+      return new Promise<void>(resolve => {
+        link.onload = link.onerror = () => resolve();
+        printDocument.head.append(link);
+      });
+    });
+    for (const source of document.querySelectorAll('style')) {
+      printDocument.head.append(printDocument.importNode(source, true));
+    }
+
+    const paper = printPaper !== 'receipt' ? printPaper : printerSize;
+    const office = paper === 'letter' || paper === 'a4';
+    const width = paper === 'custom' ? customWidth + 'mm' : office ? '155mm' : paper;
+    const pageSize = paper === 'custom' ? width + ' ' + customHeight + 'mm'
+      : paper === 'a4' ? 'A4' : paper === 'letter' ? 'letter' : 'auto';
+    const printStyle = printDocument.createElement('style');
+    printStyle.textContent = `
+      @page { size: ${pageSize}; margin: ${office ? '14mm' : '0'}; }
+      body { margin: 0; background: white; }
+      [data-receipt-content] {
+        width: 100%; max-width: ${width} !important; box-sizing: border-box;
+        margin: 0 auto; padding: ${office ? '8mm' : '3mm'};
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        overflow-wrap: anywhere;
       }
+      [data-receipt-content] svg, [data-receipt-content] img { max-width: 100%; }
+      [data-receipt-content] tr, [data-receipt-content] svg { break-inside: avoid; }
+    `;
+    printDocument.head.append(printStyle);
+    const content = printDocument.importNode(receipt, true);
+    printDocument.body.append(content);
+    const images = [...content.querySelectorAll('img')].map(img => {
+      img.loading = 'eager';
+      return img.decode().catch(() => undefined);
+    });
+    await Promise.race([
+      Promise.all([...styles, ...images]).then(() => printDocument.fonts.ready),
+      new Promise(resolve => setTimeout(resolve, 3000)),
+    ]);
+    if (!popup.closed) {
+      popup.focus();
+      popup.print();
     }
   };
 
+  const isRefund = transaction.status === 'refunded';
+  const lineSubtotal = transaction.items.reduce((sum, item) => sum + Math.round(item.subtotal * 100), 0) / 100;
+  const refundAdjustment = Math.round((Math.abs(transaction.total) - (lineSubtotal + transaction.tax - transaction.discount)) * 100) / 100;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
+    <div className={preview ? 'min-w-0' : 'fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4'}>
+      <div className={preview ? 'min-w-0 overflow-hidden rounded-md border bg-white text-stone-950' : 'bg-white rounded-lg shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto'}>
+        {!preview && <>
         <div className="p-4 border-b flex items-center justify-between overflow-visible">
-          <h2 className="text-xl font-bold">Receipt</h2>
+          <h2 className="text-xl font-bold">{isRefund ? "Refund receipt" : "Receipt"}</h2>
           <div className="flex flex-wrap gap-2 overflow-visible">
             <Button
               size="sm"
@@ -436,11 +366,22 @@ export default function ReceiptTemplate({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
+          <label htmlFor="receipt-paper">Print paper</label>
+          <select id="receipt-paper" className="rounded-md border bg-background px-2 py-1" value={printPaper} onChange={event => setPrintPaper(event.target.value as typeof printPaper)}>
+            <option value="receipt">Saved receipt size</option>
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+          </select>
+          {printError && <p role="alert" className="w-full text-destructive">{printError}</p>}
+        </div>
+        </>}
         <div
           ref={receiptRef}
-          data-receipt-content
-          className={`p-2 text-sm ${printerSize === '58mm' ? 'max-w-[58mm]' : printerSize === '80mm' ? 'max-w-[80mm]' : ''}`}
+          data-receipt-content={preview ? undefined : true}
+          className={`mx-auto my-3 w-full break-words p-3 text-sm ${printerSize === '58mm' ? 'max-w-[58mm]' : printerSize === '80mm' ? 'max-w-[80mm]' : ''}`}
           style={{
+            maxWidth: printerSize === 'custom' ? customWidth + 'mm' : undefined,
             fontFamily: theme?.fonts?.body || 'monospace',
             backgroundColor: theme?.styles?.body?.background || '#ffffff',
             color: theme?.styles?.body?.textColor || '#1f2937',
@@ -487,6 +428,9 @@ export default function ReceiptTemplate({
             {finalStoreWebsite && (
               <div className="text-xs text-gray-600">{finalStoreWebsite}</div>
             )}
+            {settings?.businessNumber && <div className="text-xs">Business number: {settings.businessNumber}</div>}
+            {settings?.gstNumber && <div className="text-xs">GST: {settings.gstNumber}</div>}
+            {settings?.hstNumber && <div className="text-xs">HST: {settings.hstNumber}</div>}
             {settings?.taxId && settings?.showTaxId && (
               <div className="text-xs text-gray-600">Tax ID: {settings.taxId}</div>
             )}
@@ -641,7 +585,7 @@ export default function ReceiptTemplate({
             {settings?.showSubtotal !== false && (
               <div className="flex justify-between">
                 <span>{settings?.labelSubtotal || 'Subtotal'}:</span>
-                <span>{formatCurrency(transaction.subtotal)}</span>
+                <span>{formatCurrency(isRefund ? lineSubtotal : transaction.subtotal)}</span>
               </div>
             )}
             {settings?.showTax !== false && transaction.tax > 0 && (
@@ -656,6 +600,12 @@ export default function ReceiptTemplate({
                 <span>-{formatCurrency(transaction.discount)}</span>
               </div>
             )}
+            {isRefund && refundAdjustment !== 0 && (
+              <div className="flex justify-between">
+                <span>Refund adjustment:</span>
+                <span>{refundAdjustment < 0 ? '−' : ''}{formatCurrency(Math.abs(refundAdjustment))}</span>
+              </div>
+            )}
             {settings?.showTotal !== false && (
               <div
                 className="border-t border-dashed pt-0.5 mt-0.5"
@@ -665,8 +615,8 @@ export default function ReceiptTemplate({
                   className="flex justify-between font-bold"
                   style={{ fontSize: getFontSize('total') }}
                 >
-                  <span>{settings?.labelTotal || 'TOTAL'}:</span>
-                  <span>{formatCurrency(transaction.total)}</span>
+                  <span>{isRefund ? 'Amount refunded' : settings?.labelTotal || 'TOTAL'}:</span>
+                  <span>{formatCurrency(isRefund ? Math.abs(transaction.total) : transaction.total)}</span>
                 </div>
               </div>
             )}
@@ -706,7 +656,7 @@ export default function ReceiptTemplate({
                     <div className="text-sm mb-1 font-semibold" style={{ fontSize: getFontSize('body') }}>
                       {settings?.labelBarcode || 'Barcode'}:
                     </div>
-                    <div className="barcode-container py-2">
+                    <div className="barcode-container flex w-full justify-center py-2 [&>svg]:h-auto [&>svg]:max-w-full">
                         <Barcode
                           value={transaction.transactionNumber}
                           format="CODE128"
@@ -720,7 +670,7 @@ export default function ReceiptTemplate({
                         />
                     </div>
                     <div
-                      className="barcode-text opacity-80"
+                      className="barcode-text break-all text-center opacity-80"
                       style={{ fontSize: getBarcodeFontSize() }}
                     >
                       {transaction.transactionNumber}
@@ -731,7 +681,7 @@ export default function ReceiptTemplate({
               {showQR && qrCodeValue && (
                 <div className={`mt-1 qrcode-container ${getAlignmentClass('header')}`}>
                   <div className="text-sm mb-0.5 font-semibold" style={{ fontSize: getFontSize('body') }}>
-                    {settings?.labelQRCode || 'Scan to view receipt online'}:
+                    {preview ? 'Sample receipt QR code' : settings?.labelQRCode || 'Scan to view receipt online'}:
                   </div>
                   <div className="flex justify-center items-center py-2">
                       <QRCodeSVG

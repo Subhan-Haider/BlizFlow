@@ -16,7 +16,7 @@ import { Eye, EyeOff, Save, RefreshCw, Settings, DollarSign, Gift, Crown, Zap } 
 const PLAN_INFO: Record<SubscriptionPlan, { name: string; icon: any; color: string }> = {
   free: { name: 'Free', icon: Gift, color: 'text-green-600' },
   basic: { name: 'Basic', icon: DollarSign, color: 'text-blue-600' },
-  standard: { name: 'Standard', icon: Zap, color: 'text-purple-600' },
+  standard: { name: 'Standard', icon: Zap, color: 'text-emerald-600' },
   premium: { name: 'Premium', icon: Crown, color: 'text-yellow-600' },
 };
 

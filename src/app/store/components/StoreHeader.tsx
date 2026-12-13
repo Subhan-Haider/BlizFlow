@@ -29,7 +29,7 @@ export default function StoreHeader({
     ownerId,
     storeName,
     cartCount,
-    primaryColor = '#3B82F6',
+    primaryColor = '#065846',
     searchTerm,
     onSearchChange,
     showSearch = true,
@@ -38,6 +38,8 @@ export default function StoreHeader({
     slug
 }: StoreHeaderProps) {
     const { user } = useUser();
+    const [failedLogo, setFailedLogo] = useState<string | null>(null);
+    const displayLogo = logoUrl && logoUrl !== failedLogo;
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -62,18 +64,22 @@ export default function StoreHeader({
     };
 
     return (
-        <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b">
-            <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <header className="fixed top-0 left-0 right-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur">
+            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
                 {/* Logo/Name */}
                 <Link
-                    href={`/store/${ownerId}`}
-                    className="flex-shrink-0 hover:opacity-80 transition-opacity flex items-center gap-3"
+                    href={slug ? `/store/${ownerId}/${slug}` : `/store/${ownerId}`}
+                    className="flex min-w-0 items-center gap-2 hover:opacity-80 sm:gap-3"
                 >
-                    {logoUrl && (
-                        <img src={logoUrl} alt={storeName} className="h-8 md:h-10 w-auto object-contain" />
+                    {displayLogo ? (
+                        <img src={logoUrl} alt={showName ? '' : storeName} onError={() => setFailedLogo(logoUrl)} className="h-9 max-w-12 shrink-0 object-contain sm:max-w-24" />
+                    ) : (
+                        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+                            <ShoppingBag size={17} />
+                        </span>
                     )}
-                    {(showName || !logoUrl) && (
-                        <span className="text-lg md:text-xl font-bold truncate max-w-[120px] sm:max-w-[200px] md:max-w-none">
+                    {(showName || !displayLogo) && (
+                        <span className="min-w-0 max-w-[140px] truncate text-base font-semibold tracking-tight sm:max-w-[220px]">
                             {storeName}
                         </span>
                     )}
@@ -84,7 +90,7 @@ export default function StoreHeader({
                     <div className="hidden md:flex items-center flex-grow max-w-md relative">
                         <Search className="absolute left-3 h-4 w-4 text-muted-foreground" />
                         <Input
-                            placeholder="Search products..."
+                            aria-label="Search products" placeholder="Search products"
                             className="pl-10 h-9 bg-muted/50 border-transparent focus-visible:ring-primary"
                             value={searchTerm}
                             onChange={(e) => onSearchChange(e.target.value)}
@@ -155,15 +161,13 @@ export default function StoreHeader({
 
                     {/* Cart Button */}
                     <div className="relative">
-                        <Link href={slug ? `/store/${ownerId}/${slug}/cart` : '#'}>
-                            <Button variant="ghost" size="sm" className="gap-2 px-2">
+                        <Link href={slug ? `/store/${ownerId}/${slug}/cart` : `/store/${ownerId}`} aria-label={`Shopping bag, ${cartCount} items`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border px-2 sm:px-3 hover:bg-muted">
                                 <ShoppingBag className="h-5 w-5" />
                                 {cartCount > 0 && (
                                     <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full" style={{ backgroundColor: primaryColor }}>
                                         {cartCount}
                                     </span>
                                 )}
-                            </Button>
                         </Link>
                     </div>
                 </div>
@@ -175,7 +179,7 @@ export default function StoreHeader({
                     <div className="relative">
                         <Search className="absolute left-3 h-4 w-4 text-muted-foreground top-1/2 -translate-y-1/2" />
                         <Input
-                            placeholder="Search products..."
+                            aria-label="Search products" placeholder="Search products"
                             className="pl-10 h-9 bg-muted/50 border-transparent focus-visible:ring-primary"
                             value={searchTerm}
                             onChange={(e) => onSearchChange(e.target.value)}

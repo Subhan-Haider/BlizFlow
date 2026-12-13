@@ -1,3 +1,6 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -15,6 +18,10 @@ const smtpConfig = {
 
 export async function POST(request: NextRequest) {
   try {
+    const userId = isMailHubConfigured() ? await verifyAuthToken(request) : null;
+    if (isMailHubConfigured() && !userId) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const { invoiceId } = await request.json();
 
     if (!invoiceId) {
@@ -26,7 +33,7 @@ export async function POST(request: NextRequest) {
 
     // Get invoice from Firestore
     const invoiceDoc = await getDoc(doc(db, 'invoices', invoiceId));
-    
+
     if (!invoiceDoc.exists()) {
       return NextResponse.json(
         { error: 'Invoice not found' },
@@ -35,6 +42,9 @@ export async function POST(request: NextRequest) {
     }
 
     const invoice = invoiceDoc.data();
+    if (userId && invoice.userId !== userId) {
+      return NextResponse.json({ error: 'Invoice not found' }, { status: 404 });
+    }
     const recipientEmail = invoice.userEmail || invoice.customerEmail;
 
     if (!recipientEmail) {
@@ -44,16 +54,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create email transporter
-    const transporter = nodemailer.createTransport(smtpConfig);
+
 
     // Generate invoice HTML
-    const invoiceHtml = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8">
-          <style>
+    const invoiceHtml = renderPremiumEmail(`
+          <div class="header" style="${emailStyles.header}">
+            <h1 style="${emailStyles.heading}">Invoice ${invoice.invoiceNumber}</h1>
+          </div>
+
+          <div class="invoice-details" style="${emailStyles.panel}">
+            <p><strong>Customer:</strong> ${invoice.customerName || 'N/A'}</p>
+            <p><strong>Date:</strong> ${invoice.createdAt?.toDate?.()?.toLocaleDateString() || 'N/A'}</p>
+            ${invoice.dueDate ? `<p><strong>Due Date:</strong> ${invoice.dueDate.toDate?.()?.toLocaleDateString() || 'N/A'}</p>` : ''}
+            <p><strong>Status:</strong> ${invoice.status}</p>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${(invoice.items || []).map((item: any) => `
+                <tr>
+                  <td>${item.description || 'N/A'}</td>
+                  <td>${item.quantity || 0}</td>
+                  <td>$${(item.price || 0).toFixed(2)}</td>
+                  <td>$${(item.total || 0).toFixed(2)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="total">
+            <p>Subtotal: $${(invoice.subtotal || 0).toFixed(2)}</p>
+            <p>Tax: $${(invoice.tax || 0).toFixed(2)}</p>
+            <p style="font-size: 20px; color: #007bff;">Total: $${(invoice.total || 0).toFixed(2)}</p>
+          </div>
+
+          <p>Thank you for your business!</p>
+
+          <p>If you have any questions about this invoice, please contact us.</p>
+        `, `<style>
             body {
               font-family: Arial, sans-serif;
               line-height: 1.6;
@@ -102,53 +148,7 @@ export async function POST(request: NextRequest) {
               border-radius: 5px;
               margin-top: 20px;
             }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>Invoice ${invoice.invoiceNumber}</h1>
-          </div>
-          
-          <div class="invoice-details">
-            <p><strong>Customer:</strong> ${invoice.customerName || 'N/A'}</p>
-            <p><strong>Date:</strong> ${invoice.createdAt?.toDate?.()?.toLocaleDateString() || 'N/A'}</p>
-            ${invoice.dueDate ? `<p><strong>Due Date:</strong> ${invoice.dueDate.toDate?.()?.toLocaleDateString() || 'N/A'}</p>` : ''}
-            <p><strong>Status:</strong> ${invoice.status}</p>
-          </div>
-          
-          <table>
-            <thead>
-              <tr>
-                <th>Description</th>
-                <th>Quantity</th>
-                <th>Price</th>
-                <th>Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${(invoice.items || []).map((item: any) => `
-                <tr>
-                  <td>${item.description || 'N/A'}</td>
-                  <td>${item.quantity || 0}</td>
-                  <td>$${(item.price || 0).toFixed(2)}</td>
-                  <td>$${(item.total || 0).toFixed(2)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-          
-          <div class="total">
-            <p>Subtotal: $${(invoice.subtotal || 0).toFixed(2)}</p>
-            <p>Tax: $${(invoice.tax || 0).toFixed(2)}</p>
-            <p style="font-size: 20px; color: #007bff;">Total: $${(invoice.total || 0).toFixed(2)}</p>
-          </div>
-          
-          <p>Thank you for your business!</p>
-          
-          <p>If you have any questions about this invoice, please contact us.</p>
-        </body>
-      </html>
-    `;
+          </style>`);
 
     // Send email
     const mailOptions = {
@@ -159,7 +159,11 @@ export async function POST(request: NextRequest) {
       text: `Invoice ${invoice.invoiceNumber}\n\nCustomer: ${invoice.customerName || 'N/A'}\nTotal: $${(invoice.total || 0).toFixed(2)}\n\nThank you for your business!`,
     };
 
-    await transporter.sendMail(mailOptions);
+    if (isMailHubConfigured()) {
+      await sendMailHubEmail(mailOptions);
+    } else {
+      await nodemailer.createTransport(smtpConfig).sendMail(mailOptions);
+    }
 
     // Update invoice status to 'sent' if it was 'draft'
     if (invoice.status === 'draft') {

@@ -50,8 +50,6 @@ export function TrialExpiredBanner() {
   const handlePayNow = () => {
     if (subscription) {
       router.push(`/checkout?plan=${subscription.plan}&billing=${subscription.billing}`);
-    } else {
-      router.push('/subscription');
     }
   };
 

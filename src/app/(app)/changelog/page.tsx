@@ -60,7 +60,7 @@ export default function ChangelogPage() {
   const getTypeColor = (type: string) => {
     switch (type) {
       case 'major':
-        return 'bg-purple-500';
+        return 'bg-emerald-500';
       case 'feature':
         return 'bg-blue-500';
       case 'improvement':

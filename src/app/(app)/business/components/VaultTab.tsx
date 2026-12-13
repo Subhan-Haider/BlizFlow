@@ -163,7 +163,7 @@ export default function VaultTab() {
   const getCategoryBadge = (cat: string) => {
     switch (cat) {
       case 'supplier_invoice': return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">Supplier Invoice</Badge>;
-      case 'tax_document': return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">Tax Doc</Badge>;
+      case 'tax_document': return <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">Tax Doc</Badge>;
       case 'receipt': return <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">Receipt</Badge>;
       case 'business_expense': return <Badge variant="outline" className="bg-orange-50 text-orange-700 border-orange-200">Expense</Badge>;
       default: return <Badge variant="outline">Other</Badge>;
@@ -175,7 +175,7 @@ export default function VaultTab() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <Archive className="h-5 w-5 text-indigo-600" />
+            <Archive className="h-5 w-5 text-blue-600" />
             Business Vault
           </h2>
           <p className="text-sm text-muted-foreground">Secure storage for invoices, tax documents, and receipts</p>
@@ -183,7 +183,7 @@ export default function VaultTab() {
 
         <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
+            <Button className="bg-blue-600 hover:bg-blue-700 text-white">
               <Plus className="h-4 w-4 mr-2" />
               Add Document
             </Button>
@@ -206,7 +206,7 @@ export default function VaultTab() {
                   ) : (
                     <div className="text-center">
                       {uploading ? (
-                        <Loader2 className="h-10 w-10 animate-spin text-indigo-500 mx-auto mb-2" />
+                        <Loader2 className="h-10 w-10 animate-spin text-blue-500 mx-auto mb-2" />
                       ) : (
                         <Upload className="h-10 w-10 text-gray-400 mx-auto mb-2" />
                       )}
@@ -302,7 +302,7 @@ export default function VaultTab() {
         </CardHeader>
         <CardContent>
           {loading ? (
-            <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-indigo-500" /></div>
+            <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin text-blue-500" /></div>
           ) : filteredDocs.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg bg-gray-50 dark:bg-gray-900/20">
               <Archive className="h-12 w-12 text-gray-300 mx-auto mb-3" />
@@ -313,12 +313,12 @@ export default function VaultTab() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredDocs.map((doc) => (
                 <Card key={doc.id} className="overflow-hidden border-gray-200 dark:border-gray-800 hover:shadow-md transition-all group">
-                  <div className="h-2 bg-indigo-500 opacity-50"></div>
+                  <div className="h-2 bg-blue-500 opacity-50"></div>
                   <CardContent className="p-4">
                     <div className="flex justify-between items-start mb-3">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 bg-indigo-50 dark:bg-indigo-900/30 rounded-lg">
-                          <FileText className="h-5 w-5 text-indigo-600" />
+                        <div className="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
+                          <FileText className="h-5 w-5 text-blue-600" />
                         </div>
                         <div>
                           <h4 className="font-bold text-sm line-clamp-1">{doc.name}</h4>

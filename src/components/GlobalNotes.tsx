@@ -9,11 +9,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, StickyNote, Trash2, Edit, Save, X, Search, FileText, GripVertical, Bot } from 'lucide-react';
+import { Plus, StickyNote, Trash2, Edit, Save, X, Search, FileText, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
+
+const ReactMarkdown = dynamic(() => import('react-markdown'));
 
 export function GlobalNotes() {
   const { user } = useUser();
@@ -286,7 +288,7 @@ export function GlobalNotes() {
   }, [isOpen]);
   const { data: notes, loading } = useCollection(
     user ? `users/${user.uid}/notes` : null,
-    { limitCount: 50 }
+    { limitCount: 50, enabled: isOpen && hasAccess }
   );
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -423,7 +425,7 @@ export function GlobalNotes() {
         {!isOpen && (
           <Button
             size="icon"
-            className="p-0 flex items-center justify-center rounded-full h-12 w-12 shadow-lg transition-all duration-300 relative bg-indigo-600 hover:bg-indigo-700 text-white border border-white/20 backdrop-blur-sm hover:scale-110 active:scale-95 group"
+            className="p-0 flex items-center justify-center rounded-full h-12 w-12 shadow-lg transition-all duration-300 relative bg-emerald-800 hover:bg-emerald-900 text-white border border-white/20 backdrop-blur-sm hover:scale-110 active:scale-95 group"
             aria-label="Open notes"
             onClick={(e) => {
               if (!isDragging) {
@@ -470,20 +472,14 @@ export function GlobalNotes() {
       {/* Notes Drawer - Draggable with Animations */}
       {isOpen && (
         <>
-          {/* Animated Backdrop - removed click to close to keep it always open */}
-          {/* <div
-              className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 animate-in fade-in duration-300"
-              onClick={() => setIsOpen(false)}
-            /> */}
-          {/* Draggable Drawer with Entrance Animation */}
           <div
             ref={drawerRef}
-            className="fixed z-50 flex flex-col bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden"
+            role="region"
+            aria-labelledby="quick-notes-heading"
+            className="fixed z-50 flex max-h-[min(85dvh,38rem)] flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-lg"
             style={{
               width: '90vw',
-              maxWidth: '500px',
-              height: '85vh',
-              maxHeight: '700px',
+              maxWidth: '420px',
               right: drawerPosition.x === 0 && drawerPosition.y === 0 ? '20px' : 'auto',
               left: drawerPosition.x !== 0 || drawerPosition.y !== 0 ? `${drawerPosition.x}px` : 'auto',
               top: drawerPosition.y !== 0 ? `${drawerPosition.y}px` : (windowSize.width > 768 ? '50%' : '10%'),
@@ -492,12 +488,12 @@ export function GlobalNotes() {
                 : drawerPosition.x === 0 && drawerPosition.y === 0
                   ? (windowSize.width > 768 ? 'translateY(-50%)' : 'none')
                   : 'none',
-              transition: isDraggingDrawer ? 'none' : 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: isDraggingDrawer ? 'none' : 'transform 150ms ease-out',
             }}
           >
             {/* Draggable Header with Animations */}
             <div
-              className="p-4 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-purple-50 via-blue-50 to-purple-50 dark:from-purple-900/20 dark:via-blue-900/20 dark:to-purple-900/20 cursor-move select-none hover:from-purple-100 hover:via-blue-100 hover:to-purple-100 dark:hover:from-purple-900/30 dark:hover:via-blue-900/30 dark:hover:to-purple-900/30 transition-all duration-300 relative overflow-hidden"
+              className="shrink-0 cursor-move select-none border-b border-border px-4 py-2.5"
               onMouseDown={(e) => {
                 // Only enable dragging if not clicking on the close button
                 const target = e.target as HTMLElement;
@@ -512,22 +508,19 @@ export function GlobalNotes() {
                 }
               }}
             >
-              <div className="flex items-center justify-between relative z-10">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-gradient-to-br from-purple-100 to-purple-200 dark:from-purple-900/30 dark:to-purple-800/30 rounded-lg shadow-sm hover:shadow-md transition-all duration-300 hover:scale-110 hover:rotate-6 group">
-                    <StickyNote className="h-5 w-5 text-purple-600 dark:text-purple-400 transition-transform duration-300 group-hover:rotate-12" />
+                  <div className="rounded-md bg-emerald-100 p-2 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                    <StickyNote aria-hidden="true" className="size-4" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                    <h2 id="quick-notes-heading" className="text-base font-semibold tracking-tight">
                       Quick Notes
                     </h2>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Drag to move • Create and access notes from anywhere
-                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <GripVertical className="h-5 w-5 text-gray-400 dark:text-gray-500 hover:text-purple-500 dark:hover:text-purple-400 transition-colors duration-300" />
+                  <GripVertical aria-hidden="true" className="size-4 text-muted-foreground" />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -537,59 +530,58 @@ export function GlobalNotes() {
                     }}
                     onMouseDown={(e) => e.stopPropagation()}
                     data-close-button
-                    className="h-8 w-8 p-0 hover:bg-red-100 dark:hover:bg-red-900/20 hover:scale-110 active:scale-95 transition-all duration-300 rounded-full text-gray-700 dark:text-gray-300 hover:text-red-600 dark:hover:text-red-400"
+                    className="size-9 min-h-9 min-w-9 rounded-lg p-0 text-muted-foreground hover:shadow-none"
                     aria-label="Close notes (Esc)"
                     title="Close notes (Esc)"
                   >
-                    <X className="h-4 w-4 transition-transform duration-300 hover:rotate-90" />
+                    <X className="size-4" />
                   </Button>
                 </div>
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-gradient-to-b from-gray-50/50 via-white to-gray-50/50 dark:from-gray-800/50 dark:via-gray-900 dark:to-gray-800/50 scrollbar-thin scrollbar-thumb-purple-300 scrollbar-track-transparent hover:scrollbar-thumb-purple-400">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
               {/* Quick Add Note with Animations */}
-              <div className="space-y-3 p-4 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-lg transition-all duration-300 hover:border-purple-300 dark:hover:border-purple-600">
-                <Label htmlFor="quickNote" className="text-sm font-semibold text-gray-700 dark:text-gray-300 flex items-center gap-2">
-                  <Bot className="h-4 w-4 text-indigo-500" />
-                  Quick Note
-                </Label>
+              <div className="space-y-2">
+                <Label htmlFor="quickNote" className="sr-only">Note text</Label>
                 <Textarea
                   id="quickNote"
                   value={newNote.content}
                   onChange={(e) => setNewNote({ ...newNote, content: e.target.value })}
-                  placeholder="Write a quick note..."
-                  rows={4}
-                  className="resize-none border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-300 hover:border-purple-400 dark:hover:border-purple-500"
+                  placeholder="Write a note…"
+                  rows={3}
+                  className="resize-y rounded-lg bg-background focus-visible:ring-emerald-600"
                 />
                 <div className="flex gap-2">
                   <Button
                     onClick={handleQuickNote}
                     size="sm"
-                    className="flex-1 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-300 hover:scale-105 active:scale-95 group"
+                    disabled={!newNote.content.trim()}
+                    className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
                   >
-                    <Plus className="h-4 w-4 mr-2 transition-transform duration-300 group-hover:rotate-90" />
-                    Save Quick Note
+                    <Plus className="mr-1.5 size-4" />
+                    Save note
                   </Button>
                   <Button
                     onClick={() => setShowAddDialog(true)}
                     variant="outline"
                     size="sm"
-                    className="border-gray-300 dark:border-gray-600 hover:border-purple-500 hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all duration-300 hover:scale-105 active:scale-95"
+                    className="rounded-lg hover:shadow-none"
                   >
-                    Full Note
+                    Add title
                   </Button>
                 </div>
               </div>
 
-              {/* Search with Animations */}
+              {!!notes?.length && (
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-gray-500 z-10 transition-colors duration-300 group-hover:text-purple-500" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
-                  placeholder="Search notes..."
+                  placeholder="Search notes…"
+                  aria-label="Search notes"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition-all duration-300 hover:border-purple-400 dark:hover:border-purple-500 group"
+                  className="rounded-lg bg-background pl-9 pr-10 focus-visible:ring-emerald-600"
                 />
                 {searchQuery && (
                   <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -597,6 +589,7 @@ export function GlobalNotes() {
                       variant="ghost"
                       size="sm"
                       onClick={() => setSearchQuery('')}
+                      aria-label="Clear note search"
                       className="h-6 w-6 p-0 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-full"
                     >
                       <X className="h-3 w-3" />
@@ -605,24 +598,21 @@ export function GlobalNotes() {
                 )}
               </div>
 
+              )}
+
               {/* Notes List */}
               <div className="space-y-3">
                 {loading ? (
-                  <div className="text-center py-8 animate-in fade-in">
-                    <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-4"></div>
-                    <p className="text-muted-foreground animate-pulse">Loading notes...</p>
-                  </div>
+                  <p role="status" className="py-2 text-sm text-muted-foreground">Loading notes…</p>
                 ) : filteredNotes.length === 0 ? (
-                  <div className="text-center py-8">
-                    <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                    <p className="text-muted-foreground">No notes found</p>
-                    <p className="text-xs text-muted-foreground mt-2">Create your first note above!</p>
-                  </div>
+                  <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+                    {notes?.length ? 'No matching notes.' : 'No saved notes yet.'}
+                  </p>
                 ) : (
                   filteredNotes.map((note: any, index: number) => (
                     <div
                       key={note.id}
-                      className="p-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl hover:shadow-lg transition-all duration-300 hover:border-purple-300 dark:hover:border-purple-600 hover:scale-[1.02] hover:-translate-y-1 group"
+                      className="group rounded-lg border border-border bg-background p-3"
                     >
                       {editingNote === note.id ? (
                         <div className="space-y-3">
@@ -659,10 +649,10 @@ export function GlobalNotes() {
                       ) : (
                         <>
                           <div className="flex items-start justify-between mb-2">
-                            <h3 className="font-semibold text-sm group-hover:text-purple-600 dark:group-hover:text-purple-400 transition-colors duration-300">
+                            <h3 className="font-semibold text-sm group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors duration-300">
                               {note.title || 'Untitled'}
                             </h3>
-                            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <div className="flex shrink-0 gap-1">
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -689,7 +679,7 @@ export function GlobalNotes() {
                             </ReactMarkdown>
                           </div>
                           {note.updatedAt && (
-                            <p className="text-xs text-muted-foreground mt-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                            <p className="mt-2 text-xs text-muted-foreground">
                               {new Date(note.updatedAt.toDate?.() || note.updatedAt).toLocaleDateString()}
                             </p>
                           )}

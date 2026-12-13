@@ -3,24 +3,13 @@
  * Reduces network traffic by 50-70%
  */
 
-const CACHE_VERSION = 'bizflow-v2';
-const STATIC_CACHE = 'bizflow-static-v2';
-const API_CACHE = 'bizflow-api-v2';
-const RUNTIME_CACHE = 'bizflow-runtime-v2';
+const STATIC_CACHE = 'bizflow-static-v3';
+const API_CACHE = 'bizflow-api-v3';
+const RUNTIME_CACHE = 'bizflow-runtime-v3';
 
-// Install - Cache static assets
+// Cache pages as users visit them, without competing with their first navigation.
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => {
-      return cache.addAll([
-        '/',
-        '/dashboard',
-        '/invoices',
-        '/manifest.json',
-      ]);
-    })
-  );
-  self.skipWaiting();
+  event.waitUntil(self.skipWaiting());
 });
 
 // Activate - Clean old caches
@@ -30,16 +19,15 @@ self.addEventListener('activate', (event) => {
       return Promise.all(
         cacheNames
           .filter((name) =>
-            name !== CACHE_VERSION &&
+            name.startsWith('bizflow-') &&
             name !== STATIC_CACHE &&
             name !== API_CACHE &&
             name !== RUNTIME_CACHE
           )
           .map((name) => caches.delete(name))
       );
-    })
+    }).then(() => self.clients.claim())
   );
-  return self.clients.claim();
 });
 
 // Fetch - Aggressive caching strategy

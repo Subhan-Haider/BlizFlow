@@ -162,7 +162,7 @@ export default function BrandingPage() {
                     <Input
                       id="primary-color"
                       type="color"
-                      value={settings.primaryColor || '#667eea'}
+                      value={settings.primaryColor || '#047857'}
                       onChange={(e) =>
                         setSettings({ ...settings, primaryColor: e.target.value })
                       }
@@ -170,11 +170,11 @@ export default function BrandingPage() {
                     />
                     <Input
                       type="text"
-                      value={settings.primaryColor || '#667eea'}
+                      value={settings.primaryColor || '#047857'}
                       onChange={(e) =>
                         setSettings({ ...settings, primaryColor: e.target.value })
                       }
-                      placeholder="#667eea"
+                      placeholder="#047857"
                     />
                   </div>
                 </div>
@@ -184,7 +184,7 @@ export default function BrandingPage() {
                     <Input
                       id="secondary-color"
                       type="color"
-                      value={settings.secondaryColor || '#764ba2'}
+                      value={settings.secondaryColor || '#115e59'}
                       onChange={(e) =>
                         setSettings({ ...settings, secondaryColor: e.target.value })
                       }
@@ -192,11 +192,11 @@ export default function BrandingPage() {
                     />
                     <Input
                       type="text"
-                      value={settings.secondaryColor || '#764ba2'}
+                      value={settings.secondaryColor || '#115e59'}
                       onChange={(e) =>
                         setSettings({ ...settings, secondaryColor: e.target.value })
                       }
-                      placeholder="#764ba2"
+                      placeholder="#115e59"
                     />
                   </div>
                 </div>

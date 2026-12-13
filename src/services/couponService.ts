@@ -1,3 +1,4 @@
+import { emailRequest } from '@/lib/email-request';
 import { collection, addDoc, getDocs, doc, getDoc, updateDoc, query, where, orderBy, Timestamp, increment } from 'firebase/firestore';
 import { db } from '@/firebase';
 
@@ -339,7 +340,7 @@ class CouponService {
         .replace('{discount}', discountText);
 
       // Send email
-      const response = await fetch('/api/email/send-automated', {
+      const response = await emailRequest('/api/email/send-automated', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

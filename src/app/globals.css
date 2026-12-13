@@ -14,8 +14,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    /* Vibrant Indigo/Violet Primary */
-    --primary: 245 58% 51%;       /* Indigo-600 */
+    --primary: 161 94% 24%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -32,7 +31,7 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 245 58% 51%;         /* Match primary */
+    --ring: 161 94% 24%;
 
     --radius: 0.75rem;           /* Softer corners */
   }
@@ -48,8 +47,7 @@
     --popover: 222.2 47% 10%;
     --popover-foreground: 210 40% 98%;
 
-    /* Neon Indigo Primary for Dark Mode */
-    --primary: 245 58% 65%;       /* Lighter Indigo for contrast */
+    --primary: 158 64% 52%;
     --primary-foreground: 222.2 47% 11%;
 
     --secondary: 217.2 32.6% 17.5%;
@@ -66,7 +64,7 @@
 
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
-    --ring: 245 58% 65%;
+    --ring: 158 64% 52%;
   }
 }
 
@@ -93,7 +91,7 @@
   }
 
   .text-glow {
-    text-shadow: 0 0 10px rgba(99, 102, 241, 0.5); /* Indigo glow */
+    text-shadow: 0 0 10px rgba(5, 150, 105, 0.5);
   }
 }
 

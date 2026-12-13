@@ -1,5 +1,8 @@
-import { collection, addDoc, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, Timestamp } from 'firebase/firestore';
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
+import { collection, addDoc, getDocs, doc, getDoc, updateDoc, query, where, orderBy, limit, onSnapshot, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
+import posReceiptService, { type ReceiptSettings } from './posReceiptService';
 
 export interface POSItem {
   id?: string;
@@ -22,6 +25,7 @@ export interface POSTransaction {
   transactionNumber: string;
   items: Array<{
     itemId?: string;
+    isInventorySystem?: boolean;
     name: string;
     price: number;
     quantity: number;
@@ -71,10 +75,10 @@ class POSService {
 
   // Calculate totals
   calculateTotals(cart: POSItem[], taxRate: number, discount: number) {
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const tax = subtotal * taxRate;
-    const total = subtotal + tax - discount;
-    return { subtotal, tax, discount, total };
+    const subtotal = cart.reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0);
+    const tax = Math.round(subtotal * taxRate);
+    const discountCents = Math.min(subtotal + tax, Math.max(0, Math.round(discount * 100)));
+    return { subtotal: subtotal / 100, tax: tax / 100, discount: discountCents / 100, total: (subtotal + tax - discountCents) / 100 };
   }
 
   // Generate unique transaction number
@@ -87,7 +91,8 @@ class POSService {
   // Create a new transaction
   async createTransaction(
     userId: string,
-    transaction: Omit<POSTransaction, 'id' | 'userId' | 'transactionNumber' | 'createdAt' | 'createdBy'>
+    transaction: Omit<POSTransaction, 'id' | 'userId' | 'transactionNumber' | 'createdAt' | 'createdBy'>,
+    redemption: { couponId?: string; giftCard?: { id: string; amount: number } } = {}
   ): Promise<{ success: boolean; id?: string; transactionNumber?: string; error?: string }> {
     try {
       const transactionNumber = this.generateTransactionNumber();
@@ -143,57 +148,69 @@ class POSService {
         createdBy: userId,
       };
 
-      const docRef = await addDoc(collection(db, this.transactionsCollection), transactionData);
+      const docRef = doc(collection(db, this.transactionsCollection));
+      const stockItems = new Map<string, { item: POSTransaction['items'][number]; quantity: number }>();
+      for (const item of transaction.items) {
+        if (!Number.isSafeInteger(item.quantity) || item.quantity < 1 || !Number.isFinite(item.price) || item.price < 0) {
+          throw new Error('Invalid sale item or quantity');
+        }
+        if (!item.itemId) continue;
+        const key = (item.isInventorySystem ? 'inventory:' : 'pos:') + item.itemId;
+        stockItems.set(key, { item, quantity: (stockItems.get(key)?.quantity ?? 0) + item.quantity });
+      }
 
-      // Auto-reduce stock for each item
-      await this.reduceStockForItems(userId, transaction.items);
+      await runTransaction(db, async write => {
+        const stockUpdates = await Promise.all([...stockItems.values()].map(async ({ item, quantity }) => {
+          const inventory = item.isInventorySystem;
+          const ref = doc(db, inventory ? `users/${userId}/inventory` : this.productsCollection, item.itemId!);
+          const snapshot = await write.get(ref);
+          const product = snapshot.data();
+          if (!product || (inventory ? product.sellInPOS !== true : product.userId !== userId || product.enabled !== true)) {
+            throw new Error(item.name + ' is no longer available for sale');
+          }
+          if (!Number.isFinite(product.price) || Math.round(product.price * 100) !== Math.round(item.price * 100)) {
+            throw new Error(item.name + ' has a new price. Review the sale and try again.');
+          }
+          const field = inventory ? 'quantity' : 'stock';
+          const available = inventory ? product.quantity ?? 0 : product.stock;
+          if (available === undefined) return null;
+          if (!Number.isFinite(available) || available < quantity) throw new Error('Not enough stock for ' + item.name);
+          return { ref, field, remaining: available - quantity };
+        }));
+        const couponRef = redemption.couponId ? doc(db, 'coupons', redemption.couponId) : null;
+        const gift = redemption.giftCard;
+        const giftRef = gift ? doc(db, 'giftCards', gift.id) : null;
+        const coupon = couponRef ? (await write.get(couponRef)).data() : null;
+        const giftCard = giftRef ? (await write.get(giftRef)).data() : null;
+        const now = Timestamp.now();
+        if (couponRef) {
+          if (!coupon || coupon.userId !== userId || coupon.status !== 'active' ||
+              (coupon.validFrom && coupon.validFrom.toMillis() > now.toMillis()) ||
+              (coupon.validUntil && coupon.validUntil.toMillis() < now.toMillis()) ||
+              (coupon.usageLimit && (coupon.usedCount ?? 0) >= coupon.usageLimit)) {
+            throw new Error('Coupon is no longer available. Remove it and try again.');
+          }
+          write.update(couponRef, { usedCount: (coupon.usedCount ?? 0) + 1, updatedAt: now });
+        }
+        if (giftRef && gift) {
+          if (!giftCard || giftCard.userId !== userId || giftCard.status !== 'active' ||
+              !Number.isFinite(giftCard.balance) || !Number.isFinite(gift.amount) ||
+              gift.amount <= 0 || giftCard.balance < gift.amount) {
+            throw new Error('Gift card balance is unavailable. Update the payment and try again.');
+          }
+          const balance = Math.round((giftCard.balance - gift.amount) * 100) / 100;
+          write.update(giftRef, { balance, status: balance === 0 ? 'used' : 'active', updatedAt: now });
+        }
+        for (const update of stockUpdates) {
+          if (update) write.update(update.ref, { [update.field]: update.remaining, updatedAt: now });
+        }
+        write.set(docRef, transactionData);
+      });
 
       return { success: true, id: docRef.id, transactionNumber };
     } catch (error: any) {
       console.error('Error creating POS transaction:', error);
       return { success: false, error: error.message };
-    }
-  }
-
-  // Auto-reduce stock after sale
-  private async reduceStockForItems(userId: string, items: Array<{ itemId?: string; quantity: number }>) {
-    try {
-      for (const item of items) {
-        if (item.itemId) {
-          // Check if it's an inventory system item
-          const isInventory = (item as any).isInventorySystem;
-          
-          if (isInventory) {
-            const productRef = doc(db, `users/${userId}/inventory`, item.itemId);
-            const productSnap = await getDoc(productRef);
-            if (productSnap.exists()) {
-              const productData = productSnap.data();
-              const newStock = Math.max(0, (productData.quantity || 0) - item.quantity);
-              await updateDoc(productRef, {
-                quantity: newStock,
-                updatedAt: Timestamp.now(),
-              });
-            }
-          } else {
-            const productRef = doc(db, this.productsCollection, item.itemId);
-            const productSnap = await getDoc(productRef);
-
-            if (productSnap.exists()) {
-              const productData = productSnap.data();
-              if (productData.userId === userId && productData.stock !== undefined) {
-                const newStock = Math.max(0, (productData.stock || 0) - item.quantity);
-                await updateDoc(productRef, {
-                  stock: newStock,
-                  updatedAt: Timestamp.now(),
-                });
-              }
-            }
-          }
-        }
-      }
-    } catch (error) {
-      console.error('Error reducing stock:', error);
-      // Don't fail transaction if stock update fails
     }
   }
 
@@ -428,65 +445,77 @@ class POSService {
     }
   }
 
-  // Get all products
-  async getProducts(userId: string): Promise<POSProduct[]> {
-    try {
-      let posProducts: POSProduct[] = [];
-      let invProducts: POSProduct[] = [];
-
-      // Get dedicated POS products
-      try {
-        const q = query(
-          collection(db, this.productsCollection),
-          where('userId', '==', userId),
-          where('enabled', '==', true)
-        );
-        const snapshot = await getDocs(q);
-        posProducts = snapshot.docs.map(doc => ({
-          id: doc.id,
-          ...doc.data(),
-          createdAt: doc.data().createdAt?.toDate() || new Date(),
-          updatedAt: doc.data().updatedAt?.toDate() || new Date(),
-        })) as POSProduct[];
-      } catch (posError) {
-        console.warn('Error getting dedicated POS products (possibly permission denied):', posError);
+  watchProducts(
+    userId: string,
+    onProducts: (products: POSProduct[], error?: Error) => void
+  ): () => void {
+    const registerQuery = query(
+      collection(db, this.productsCollection),
+      where('userId', '==', userId),
+      where('enabled', '==', true)
+    );
+    const inventoryQuery = query(
+      collection(db, 'users', userId, 'inventory'),
+      where('sellInPOS', '==', true)
+    );
+    let registerProducts: POSProduct[] | undefined;
+    let inventoryProducts: POSProduct[] | undefined;
+    let registerError: Error | undefined;
+    let inventoryError: Error | undefined;
+    const publish = () => {
+      if (registerProducts && inventoryProducts) {
+        onProducts([...registerProducts, ...inventoryProducts], registerError ?? inventoryError);
       }
+    };
 
-      // Get inventory products marked for POS
-      try {
-        const invQ = query(
-          collection(db, `users/${userId}/inventory`),
-          where('sellInPOS', '==', true)
-        );
-        const invSnapshot = await getDocs(invQ);
-        invProducts = invSnapshot.docs.map(doc => {
-          const data = doc.data();
-          return {
-            id: doc.id,
-            userId,
-            name: data.name,
-            price: data.price,
-            category: data.category || 'Inventory',
-            barcode: data.barcode || '',
-            sku: data.sku || '',
-            description: data.description || '',
-            image: data.imageUrl || (data.imageUrls && data.imageUrls[0]) || '',
-            stock: data.quantity || 0,
-            enabled: true,
-            createdAt: data.createdAt ? new Date(data.createdAt) : new Date(),
-            updatedAt: data.updatedAt ? new Date(data.updatedAt) : new Date(),
-            isInventorySystem: true, // Tag to identify source if needed
-          };
-        }) as POSProduct[];
-      } catch (invError) {
-        console.warn('Error getting inventory products for POS (possibly permission denied):', invError);
-      }
+    const stopRegister = onSnapshot(registerQuery, snapshot => {
+      registerProducts = snapshot.docs.map(product => {
+        const data = product.data();
+        return {
+          ...data,
+          id: product.id,
+          createdAt: data.createdAt?.toDate() || new Date(),
+          updatedAt: data.updatedAt?.toDate() || new Date(),
+        } as POSProduct;
+      });
+      publish();
+    }, error => {
+      registerError = error;
+      registerProducts = [];
+      publish();
+    });
 
-      return [...posProducts, ...invProducts];
-    } catch (error: any) {
-      console.error('Error getting POS products:', error);
-      return [];
-    }
+    const stopInventory = onSnapshot(inventoryQuery, snapshot => {
+      inventoryProducts = snapshot.docs.map(product => {
+        const data = product.data();
+        return {
+          id: product.id,
+          userId,
+          name: data.name,
+          price: data.price,
+          category: data.category || 'Inventory',
+          barcode: data.barcode || '',
+          sku: data.sku || '',
+          description: data.description || '',
+          image: data.imageUrl || data.imageUrls?.[0] || '',
+          stock: data.quantity ?? 0,
+          enabled: true,
+          createdAt: data.createdAt?.toDate?.() ?? new Date(data.createdAt ?? Date.now()),
+          updatedAt: data.updatedAt?.toDate?.() ?? new Date(data.updatedAt ?? Date.now()),
+          isInventorySystem: true,
+        };
+      });
+      publish();
+    }, error => {
+      inventoryError = error;
+      inventoryProducts = [];
+      publish();
+    });
+
+    return () => {
+      stopRegister();
+      stopInventory();
+    };
   }
 
   // Update product
@@ -550,8 +579,21 @@ class POSService {
   }
 
   // Generate receipt HTML
-  generateReceiptHTML(transaction: POSTransaction, companyName: string = 'Your Store'): string {
+  generateReceiptHTML(transaction: POSTransaction, companyName: string = 'Your Store', settings?: ReceiptSettings | null, format: 'print' | 'email' = 'print'): string {
     const receiptDate = transaction.createdAt.toLocaleString();
+    const escape = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const accent = { simple: '#374151', professional: '#065846', modern: '#0e7490', elegant: '#78350f', minimal: '#111827' };
+    const headerColor = settings ? accent[settings.emailTheme ?? 'professional'] : '#000';
+    const contactDetails = [
+      settings?.showStoreAddress !== false && settings?.storeAddress,
+      settings?.showStorePhone !== false && settings?.storePhone,
+      settings?.showStoreEmail !== false && settings?.storeEmail,
+      settings?.showWebsite !== false && settings?.storeWebsite,
+      settings?.businessNumber && 'Business number: ' + settings.businessNumber,
+      settings?.gstNumber && 'GST: ' + settings.gstNumber,
+      settings?.hstNumber && 'HST: ' + settings.hstNumber,
+    ].filter((value): value is string => typeof value === 'string' && value.length > 0);
+
 
     // Format items row
     const itemsHTML = transaction.items.map(item => {
@@ -561,7 +603,7 @@ class POSService {
       return `
         <tr style="border-bottom: 1px dashed #ddd;">
           <td style="padding: 5px 0; vertical-align: top;">
-            <div style="font-weight: bold;">${item.name}</div>
+            <div style="font-weight: bold;">${escape(item.name)}</div>
           </td>
           <td style="padding: 5px 0; text-align: center; vertical-align: top;">${item.quantity}</td>
           <td style="padding: 5px 0; text-align: right; vertical-align: top;">$${itemPrice}</td>
@@ -570,35 +612,17 @@ class POSService {
       `;
     }).join('');
 
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8">
-          <style>
-            body { font-family: 'Courier New', monospace; width: 80mm; margin: 0 auto; padding: 10px; font-size: 12px; color: #000; }
-            .header { text-align: center; margin-bottom: 10px; }
-            .company-name { font-weight: bold; font-size: 16px; margin-bottom: 5px; }
-            .divider { border-top: 1px dashed #000; margin: 10px 0; }
-            table { width: 100%; border-collapse: collapse; }
-            th { text-align: left; border-bottom: 1px dashed #000; padding: 5px 0; font-size: 11px; }
-            .text-right { text-align: right; }
-            .text-center { text-align: center; }
-            .total-row { display: flex; justify-content: space-between; margin: 3px 0; }
-            .grand-total { font-weight: bold; font-size: 14px; border-top: 1px dashed #000; padding-top: 5px; margin-top: 5px; }
-            .footer { text-align: center; margin-top: 15px; font-size: 10px; }
-          </style>
-        </head>
-        <body>
+    const receiptBody = `
           <div class="header">
-            <div class="company-name">${companyName}</div>
-            <div>Receipt</div>
+            <div class="company-name">${escape(companyName)}</div>
+            ${contactDetails.map(value => '<div>' + escape(value) + '</div>').join('')}
+            ${format === 'print' ? '<div>Receipt</div>' : ''}
           </div>
           
           <div style="font-size: 11px;">
             <div>Date: ${receiptDate}</div>
             <div>Ref: ${transaction.transactionNumber}</div>
-            ${transaction.customerName ? `<div>Customer: ${transaction.customerName}</div>` : ''}
+            ${transaction.customerName ? `<div>Customer: ${escape(transaction.customerName)}</div>` : ''}
           </div>
 
           <div class="divider"></div>
@@ -659,9 +683,49 @@ class POSService {
           </div>
 
           <div class="footer">
-            Thank you for your purchase!
+            ${escape(settings?.footerMessage || 'Thank you for your purchase!')}
           </div>
-        </body>
+        `;
+
+    if (format === 'email') {
+      return renderPremiumEmail(`
+        <div class="pos-email-receipt">
+          <h1 style="${emailStyles.heading}">Receipt</h1>
+          ${receiptBody}
+        </div>
+      `, `<style>
+        .pos-email-receipt .header { color: #51675f; font-size: 13px; margin-bottom: 16px; }
+        .pos-email-receipt .company-name { font-size: 15px; font-weight: bold; color: #17493d; }
+        .pos-email-receipt .divider { border-top: 1px solid #dce7e3; margin: 16px 0; }
+        .pos-email-receipt table { width: 100%; border-collapse: collapse; }
+        .pos-email-receipt th { background: #f0f6f3; color: #183c31; text-align: left; padding: 8px 4px; }
+        .pos-email-receipt .total-row { text-align: right; }
+        .pos-email-receipt .total-row span + span { margin-left: 12px; }
+        .pos-email-receipt .grand-total { color: #17493d; font-size: 18px; font-weight: bold; }
+        .pos-email-receipt .footer { color: #51675f; border-top: 1px solid #dce7e3; margin-top: 20px; padding-top: 14px; }
+      </style>`, companyName, settings ? headerColor : undefined);
+    }
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <style>
+            body { font-family: 'Courier New', monospace; width: 80mm; margin: 0 auto; padding: 10px; font-size: 12px; color: #000; }
+            .header { text-align: center; margin-bottom: 10px; }
+            .company-name { color: ${headerColor}; font-weight: bold; font-size: 16px; margin-bottom: 5px; }
+            .divider { border-top: 1px dashed #000; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; }
+            th { text-align: left; border-bottom: 1px dashed #000; padding: 5px 0; font-size: 11px; }
+            .text-right { text-align: right; }
+            .text-center { text-align: center; }
+            .total-row { display: flex; justify-content: space-between; margin: 3px 0; }
+            .grand-total { font-weight: bold; font-size: 14px; border-top: 1px dashed #000; padding-top: 5px; margin-top: 5px; }
+            .footer { text-align: center; margin-top: 15px; font-size: 10px; }
+          </style>
+        </head>
+        <body>${receiptBody}</body>
       </html>
     `;
   }
@@ -676,7 +740,9 @@ class POSService {
       setTimeout(() => {
         printWindow.print();
       }, 250);
+      return true;
     }
+    return false;
   }
 
   // Send email receipt
@@ -694,15 +760,17 @@ class POSService {
 
       // Get user/store info
       const userDoc = await getDoc(doc(db, 'users', userId));
-      const storeName = userDoc.data()?.companyName || userDoc.data()?.displayName || 'Your Store';
+      const receiptSettings = await posReceiptService.getReceiptSettings(userId);
+      const configuredName = receiptSettings?.storeName;
+      const storeName = (configuredName !== 'Your Store Name' && configuredName) || userDoc.data()?.companyName || userDoc.data()?.displayName || 'Your Store';
       const storeEmail = userDoc.data()?.email || process.env.SMTP_USER || 'noreply@blizflow.online';
 
       // Generate receipt HTML
-      const receiptHTML = this.generateReceiptHTML(transaction, storeName);
+      const receiptHTML = this.generateReceiptHTML(transaction, storeName, receiptSettings, 'email');
 
       // Prepare attachments
       const attachments: Array<{ content: string; filename: string; type?: string; disposition?: string }> = [];
-      if (pngAttachment) {
+      if (pngAttachment && receiptSettings?.emailIncludePNG !== false) {
         // Ensure content is base64 string (not data URL)
         let content = pngAttachment.content;
         if (content.startsWith('data:')) {
@@ -719,7 +787,7 @@ class POSService {
       }
 
       // Send email via API
-      const response = await fetch('/api/email/send-automated', {
+      const response = await emailRequest('/api/email/send-automated', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -731,7 +799,11 @@ class POSService {
             date: transaction.createdAt.toLocaleDateString(),
             storeName: storeName,
           },
-          subject: `Receipt #${transaction.transactionNumber} from ${storeName}`,
+          subject: receiptSettings?.emailSubject?.trim()
+            ? receiptSettings.emailSubject.replace(/{{(transactionNumber|storeName)}}/g, (_, key) =>
+                key === 'transactionNumber' ? transaction.transactionNumber : storeName
+              )
+            : `Receipt #${transaction.transactionNumber} from ${storeName}`,
           html: receiptHTML,
           text: `Receipt #${transaction.transactionNumber}\n\nTotal: $${transaction.total.toFixed(2)}\nDate: ${transaction.createdAt.toLocaleDateString()}\n\nThank you for your purchase!`,
           attachments: attachments.length > 0 ? attachments : undefined,

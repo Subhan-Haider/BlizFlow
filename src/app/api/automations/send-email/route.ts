@@ -1,8 +1,13 @@
+import { isMailHubConfigured } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import emailRoutingService from '@/services/emailRoutingService';
 
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const body = await request.json();
     const { userId, to, subject, body: emailBody, source } = body;
 

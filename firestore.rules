@@ -54,41 +54,6 @@ service cloud.firestore {
     }
     
     
-    // ============================================
-    // PLAN-BASED SECURITY HELPER FUNCTIONS
-    // ============================================
-    
-    // Check if user has at least Basic plan
-    // Note: If currentPlan is not set, user defaults to 'free' plan
-    // Free plan users can still access basic features even if free plan is disabled
-    function hasBasicPlan() {
-      return request.auth != null && 
-             userDocumentExists(request.auth.uid) &&
-             ((!get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['currentPlan'])) ||
-              (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['currentPlan']) &&
-               (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'basic' ||
-                get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'standard' ||
-                get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'premium')));
-    }
-    
-    // Check if user has at least Standard plan
-    function hasStandardPlan() {
-      return request.auth != null && 
-             userDocumentExists(request.auth.uid) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['currentPlan']) &&
-             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'standard' ||
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'premium');
-    }
-    
-    // Check if user has Premium plan
-    function hasPremiumPlan() {
-      return request.auth != null && 
-             userDocumentExists(request.auth.uid) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['currentPlan']) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.currentPlan == 'premium';
-    }
-    
-    
     // Check if user is staff of an owner
     function isStaffOf(ownerId) {
       return request.auth != null && 
@@ -822,45 +787,45 @@ service cloud.firestore {
           allow read, write: if isSuperAdmin();
         }
         
-        // AI TASKS - PREMIUM PLAN REQUIRED
+        // AI TASKS
         match /aiTasks/{taskId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasPremiumPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // AI PROBLEMS - PREMIUM PLAN REQUIRED
+        // AI PROBLEMS
         match /aiProblems/{problemId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasPremiumPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // AI AUTOMATIONS - PREMIUM PLAN REQUIRED
+        // AI AUTOMATIONS
         match /aiAutomations/{automationId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasPremiumPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // API KEYS - STANDARD PLAN REQUIRED
+        // API KEYS
         match /apiKeys/{keyId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasStandardPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // ADVANCED ANALYTICS - STANDARD PLAN REQUIRED
+        // ADVANCED ANALYTICS
         match /advancedAnalytics/{analyticsId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasStandardPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // WHITE LABEL SETTINGS - PREMIUM PLAN REQUIRED
+        // WHITE LABEL SETTINGS
         match /whiteLabelSettings/{settingId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasPremiumPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
-        // CUSTOM INTEGRATIONS - PREMIUM PLAN REQUIRED
+        // CUSTOM INTEGRATIONS
         match /customIntegrations/{integrationId} {
-          allow read, write: if isAuthenticated() && request.auth.uid == userId && hasPremiumPlan();
+          allow read, write: if isAuthenticated() && request.auth.uid == userId;
           allow read, write: if isSuperAdmin();
         }
         
@@ -1395,47 +1360,43 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
     
-    // Email Campaigns (bulk email campaigns) - PREMIUM PLAN REQUIRED
+    // Email Campaigns (bulk email campaigns)
     match /emailCampaigns/{campaignId} {
       // Super admin has full access
       allow read, write: if isSuperAdmin();
       // Admins can read/write campaigns
       allow read, write: if isAdmin();
-      // Premium plan users can create campaigns (for their own use)
+      // Users can create campaigns (for their own use)
       allow create: if isAuthenticated() && 
-                    hasPremiumPlan() &&
                     request.resource.data.createdBy == request.auth.uid;
-      // Premium plan users can read their own campaigns
+      // Users can read their own campaigns
       allow read: if isAuthenticated() && 
-                  hasPremiumPlan() && (
+                  (
         resource == null || // Allow reading if document doesn't exist (for list queries)
         resource.data.createdBy == request.auth.uid
       );
-      // Premium plan users can update/delete their own campaigns
+      // Users can update/delete their own campaigns
       allow update, delete: if isAuthenticated() && 
-                            hasPremiumPlan() &&
                             resource.data.createdBy == request.auth.uid;
     }
     
-    // Scheduled Emails - PREMIUM PLAN REQUIRED
+    // Scheduled Emails
     match /scheduledEmails/{emailId} {
       // Super admin has full access
       allow read, write: if isSuperAdmin();
       // Admins can read/write scheduled emails
       allow read, write: if isAdmin();
-      // Premium plan users can create scheduled emails
+      // Users can create scheduled emails
       allow create: if isAuthenticated() && 
-                    hasPremiumPlan() &&
                     request.resource.data.createdBy == request.auth.uid;
-      // Premium plan users can read their own scheduled emails
+      // Users can read their own scheduled emails
       allow read: if isAuthenticated() && 
-                  hasPremiumPlan() && (
+                  (
         resource == null || // Allow reading if document doesn't exist (for list queries)
         resource.data.createdBy == request.auth.uid
       );
-      // Premium plan users can update/delete their own scheduled emails
+      // Users can update/delete their own scheduled emails
       allow update, delete: if isAuthenticated() && 
-                            hasPremiumPlan() &&
                             resource.data.createdBy == request.auth.uid;
     }
     
@@ -1728,10 +1689,10 @@ service cloud.firestore {
     }
     
     // Shared Resources - Users can manage their shared resources list
-    // User Workflows (subcollection) - BASIC PLAN REQUIRED
+    // User Workflows (subcollection)
     match /users/{userId}/workflows/{workflowId} {
-      allow read, write: if isAuthenticated() && hasBasicPlan() && request.auth.uid == userId;
-      allow create: if isAuthenticated() && hasBasicPlan() && request.auth.uid == userId;
+      allow read, write: if isAuthenticated() && request.auth.uid == userId;
+      allow create: if isAuthenticated() && request.auth.uid == userId;
       allow read, write: if isSuperAdmin();
     }
     
@@ -1934,13 +1895,11 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
     
-    // Workflows - BASIC PLAN REQUIRED
+    // Workflows
     match /workflows/{workflowId} {
-      allow read: if isAuthenticated() && (hasBasicPlan() || isAdmin());
-      allow write: if isAuthenticated() && hasBasicPlan() && 
-                     (resource == null || resource.data.userId == request.auth.uid);
-      allow create: if isAuthenticated() && hasBasicPlan() && 
-                      request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       // Allow staff to access owner's workflows
       allow read, write: if isAuthenticated() && 
                            isStaffOf(resource.data.userId);
@@ -1968,26 +1927,26 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
     
-    // Marketing campaigns - PREMIUM PLAN REQUIRED
+    // Marketing campaigns
     match /marketingCampaigns/{campaignId} {
-      allow read: if isAuthenticated() && hasPremiumPlan();
-      allow write: if isAuthenticated() && hasPremiumPlan() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && hasPremiumPlan() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
-    // Webhooks - STANDARD PLAN REQUIRED
+    // Webhooks
     match /webhooks/{webhookId} {
-      allow read, write: if isAuthenticated() && hasStandardPlan() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && hasStandardPlan() && request.resource.data.userId == request.auth.uid;
+      allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
-    // Templates - BASIC PLAN REQUIRED
+    // Templates
     match /templates/{templateId} {
-      allow read: if isAuthenticated() && hasBasicPlan();
-      allow write: if isAuthenticated() && hasBasicPlan() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && hasBasicPlan() && request.resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
@@ -2032,6 +1991,20 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
     
+    match /newsletter_subscriptions/{subscriptionId} {
+      allow create: if isValidDocumentSize(request.resource.data) &&
+        request.resource.data.keys().hasOnly(['email', 'ownerId', 'pageId', 'storeSlug', 'storeName', 'subscribedAt']) &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() <= 255 &&
+        isValidEmail(request.resource.data.email) &&
+        request.resource.data.ownerId is string &&
+        request.resource.data.pageId is string &&
+        request.resource.data.storeSlug is string &&
+        request.resource.data.storeName is string &&
+        request.resource.data.subscribedAt == request.time &&
+        get(/databases/$(database)/documents/users/$(request.resource.data.ownerId)/productPages/$(request.resource.data.pageId)).data.published == true;
+      allow read, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+    }
     // Newsletter Subscribers (writable by all for subscription, readable by super admin)
     match /newsletterSubscribers/{subscriberId} {
       // Security: Validate email format, prevent spam, validate data
@@ -2102,7 +2075,7 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
     
-    // User integrations (readable/writable by owner) - PREMIUM PLAN REQUIRED FOR CUSTOM
+    // User integrations (readable/writable by owner) FOR CUSTOM
     match /userIntegrations/{integrationId} {
       // Basic integrations available to all authenticated users
       allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
@@ -2110,24 +2083,20 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
     
-    // Custom Integrations - PREMIUM PLAN REQUIRED
+    // Custom Integrations
     match /customIntegrations/{integrationId} {
       allow read, write: if isAuthenticated() && 
-                         hasPremiumPlan() &&
                          resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated() && 
-                    hasPremiumPlan() &&
                     request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
-    // White Label Settings - PREMIUM PLAN REQUIRED
+    // White Label Settings
     match /whiteLabelSettings/{settingId} {
       allow read, write: if isAuthenticated() && 
-                         hasPremiumPlan() &&
                          resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated() && 
-                    hasPremiumPlan() &&
                     request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
@@ -2154,18 +2123,19 @@ service cloud.firestore {
     // ADDITIONAL COLLECTIONS & PERMISSIONS
     // ============================================
     
-    // Analytics & Tracking - STANDARD PLAN REQUIRED FOR ADVANCED
+    // Analytics & Tracking
     match /analytics/{analyticsId} {
       // Basic analytics available to all authenticated users
       allow read: if isAuthenticated();
       allow create: if isAuthenticated();
-      // Advanced analytics require Standard plan
-      allow update, delete: if isAuthenticated() && (hasStandardPlan() || isSuperAdmin());
+      // Only the record owner or a super admin can make changes
+      allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isSuperAdmin());
     }
     
-    // Advanced Analytics - STANDARD PLAN REQUIRED
+    // Advanced Analytics
     match /advancedAnalytics/{analyticsId} {
-      allow read, write: if isAuthenticated() && hasStandardPlan();
+      allow read, update, delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     
@@ -2193,13 +2163,11 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin();
     }
     
-    // API Keys (user-specific) - STANDARD PLAN REQUIRED
+    // API Keys (user-specific)
     match /apiKeys/{keyId} {
       allow read, write: if isAuthenticated() && 
-                         hasStandardPlan() &&
                          resource.data.userId == request.auth.uid;
       allow create: if isAuthenticated() && 
-                    hasStandardPlan() &&
                     request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
@@ -2293,10 +2261,10 @@ service cloud.firestore {
       );
     }
     
-    // Templates (user-specific) - BASIC PLAN REQUIRED
+    // Templates (user-specific)
     match /userTemplates/{templateId} {
-      allow read, write: if isAuthenticated() && hasBasicPlan() && resource.data.userId == request.auth.uid;
-      allow create: if isAuthenticated() && hasBasicPlan() && request.resource.data.userId == request.auth.uid;
+      allow read, write: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
       allow read, write: if isSuperAdmin();
     }
     

@@ -1,4 +1,4 @@
-# 🔐 SECURITY.md — BizFlow Security Architecture
+# 🔐 SECURITY.md - BizFlow Security Architecture
 
 This document provides a full, transparent overview of the security architecture used in BizFlow. It covers database access control, API protection, HTTP security headers, authentication design, and best practices for contributors and deployment teams.
 
@@ -178,9 +178,9 @@ export async function POST(request: Request) {
 ```
 
 Key protections in place:
-- **No unauthenticated writes** — every mutating API route requires a valid Firebase JWT.
-- **User-scoped operations** — the verified `userId` (not client-supplied) is used for every DB operation.
-- **Error wrapping** — all API errors return JSON (never HTML pages) to prevent information leakage.
+- **No unauthenticated writes** - every mutating API route requires a valid Firebase JWT.
+- **User-scoped operations** - the verified `userId` (not client-supplied) is used for every DB operation.
+- **Error wrapping** - all API errors return JSON (never HTML pages) to prevent information leakage.
 
 ---
 
@@ -199,7 +199,7 @@ NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
 NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 NEXT_PUBLIC_FIREBASE_APP_ID=
 
-# Firebase Admin SDK (Server-side only — NEVER expose to client)
+# Firebase Admin SDK (Server-side only - NEVER expose to client)
 FIREBASE_ADMIN_PROJECT_ID=
 FIREBASE_ADMIN_CLIENT_EMAIL=
 FIREBASE_ADMIN_PRIVATE_KEY=
@@ -236,9 +236,9 @@ When deploying BizFlow to production (Vercel, Firebase Hosting, etc.):
 1. ✅ **Set all environment variables** in your hosting platform's secrets vault.
 2. ✅ **Enable Firebase App Check** to restrict API access to verified apps only.
 3. ✅ **Deploy Firestore Rules** by running `firebase deploy --only firestore:rules`.
-4. ✅ **Enable HTTPS only** on your domain — the HSTS header will enforce it once set.
+4. ✅ **Enable HTTPS only** on your domain - the HSTS header will enforce it once set.
 5. ✅ **Rotate your Firebase credentials** if they are ever accidentally exposed.
-6. ❌ **Do NOT enable "Test Mode"** on Firestore in production — it disables all security rules.
+6. ❌ **Do NOT enable "Test Mode"** on Firestore in production - it disables all security rules.
 
 ---
 

@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+
 /**
  * Email Template Generator
  * Generates 100+ professional email themes programmatically
@@ -14,52 +16,39 @@ export interface EmailTheme {
   trigger?: string; // Associated trigger
 }
 
-// Base template styles
-const TEMPLATE_STYLES = {
-  modern: {
-    header: 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 40px 20px; text-align: center;',
-    button: 'display: inline-block; padding: 14px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0;',
-    footer: 'background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px;',
-  },
-  professional: {
-    header: 'background: #2c3e50; color: white; padding: 30px 20px;',
-    button: 'display: inline-block; padding: 12px 25px; background: #2c3e50; color: white; text-decoration: none; border-radius: 3px;',
-    footer: 'background: #f8f9fa; padding: 20px; text-align: center; color: #7f8c8d; font-size: 11px;',
-  },
-  colorful: {
-    header: 'background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 50px 20px; text-align: center;',
-    button: 'display: inline-block; padding: 16px 40px; background: #f5576c; color: white; text-decoration: none; border-radius: 5px; font-size: 18px;',
-    footer: 'background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px;',
-  },
-  minimal: {
-    header: 'background: #ffffff; color: #333; padding: 30px 20px; border-bottom: 2px solid #e0e0e0;',
-    button: 'display: inline-block; padding: 12px 25px; background: #333; color: white; text-decoration: none; border-radius: 0;',
-    footer: 'background: #ffffff; padding: 20px; text-align: center; color: #999; font-size: 11px; border-top: 1px solid #e0e0e0;',
-  },
+const THEME_MASTHEADS = {
+  modern: '#102923',
+  professional: '#253449',
+  colorful: '#603653',
+  minimal: '#323232',
 };
 
 // Generate theme HTML
 function generateThemeHTML(
-  style: keyof typeof TEMPLATE_STYLES,
+  style: keyof typeof THEME_MASTHEADS,
   headerContent: string,
   bodyContent: string,
   buttonText?: string,
   buttonUrl?: string
 ): string {
-  const styles = TEMPLATE_STYLES[style];
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>
+  return renderPremiumEmail(`
+  <div class="container" style="${emailStyles.container}">
+    <div class="header" style="${emailStyles.header}">
+      ${headerContent.replace(/<(h[12])>/g, (_, tag) => `<${tag} style="${emailStyles.heading}">`)}
+    </div>
+    <div class="content" style="${emailStyles.content}">
+      ${bodyContent}
+      ${buttonText && buttonUrl ? `<a href="${buttonUrl}" class="button" style="${emailStyles.button}">${buttonText}</a>` : ''}
+    </div>
+    <div class="footer" style="${emailStyles.footer}">
+      <p>© 2024 BlizFlow. All rights reserved.</p>
+      <p>This is an automated email. Please do not reply.</p>
+    </div>
+  </div>
+`, `<style>
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background: #f5f5f5; }
     .container { max-width: 600px; margin: 0 auto; background: #ffffff; }
-    .header { ${styles.header} }
     .content { padding: 40px 30px; }
-    .button { ${styles.button} }
-    .footer { ${styles.footer} }
     .highlight { background: #fff3cd; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #ffc107; }
     .info-box { background: #e3f2fd; padding: 15px; border-radius: 5px; margin: 20px 0; }
     .success-box { background: #d4edda; padding: 15px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #28a745; }
@@ -69,24 +58,7 @@ function generateThemeHTML(
       .container { width: 100% !important; }
       .content { padding: 20px !important; }
     }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      ${headerContent}
-    </div>
-    <div class="content">
-      ${bodyContent}
-      ${buttonText && buttonUrl ? `<a href="${buttonUrl}" class="button">${buttonText}</a>` : ''}
-    </div>
-    <div class="footer">
-      <p>© 2024 BlizFlow. All rights reserved.</p>
-      <p>This is an automated email. Please do not reply.</p>
-    </div>
-  </div>
-</body>
-</html>`;
+  </style>`, 'BlizFlow', THEME_MASTHEADS[style]);
 }
 
 // Generate all themes

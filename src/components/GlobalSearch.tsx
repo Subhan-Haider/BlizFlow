@@ -4,8 +4,8 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     Search, X, LayoutDashboard, FileText, Users, DollarSign, Package,
-    BarChart3, Settings, Bot, Zap, Clock, Wallet, TrendingUp, MessageSquare,
-    Plug, Store, Calendar, Shield, User, CreditCard, HelpCircle, Activity,
+    BarChart3, Settings, Bot, Zap, Wallet, TrendingUp, MessageSquare,
+    Plug, Store, Calendar, Shield, User, HelpCircle, Activity,
     ShoppingCart, FolderKanban, StickyNote, Folder, Mail, Handshake,
     GraduationCap, MapPin, Briefcase, Building2, Receipt, ArrowRight,
 } from 'lucide-react';
@@ -26,20 +26,17 @@ const SEARCH_INDEX = [
     { label: 'Point of Sale', href: '/pos', icon: ShoppingCart, category: 'Pages', keywords: ['pos', 'sale', 'register', 'checkout'] },
     { label: 'Business', href: '/business', icon: Building2, category: 'Pages', keywords: ['business', 'company', 'orders'] },
     { label: 'CRM', href: '/crm', icon: Handshake, category: 'Pages', keywords: ['crm', 'leads', 'deals', 'pipeline'] },
-    // --- Productivity ---
-    { label: 'Productivity', href: '/productivity', icon: Clock, category: 'Pages', keywords: ['time', 'track', 'hours', 'productivity'] },
     { label: 'Projects', href: '/projects', icon: FolderKanban, category: 'Pages', keywords: ['project', 'kanban', 'task', 'board'] },
     { label: 'Notes', href: '/notes', icon: StickyNote, category: 'Pages', keywords: ['note', 'memo', 'write'] },
     // --- AI ---
     // --- Integrations ---
-    { label: 'Integrations', href: '/integrations', icon: Plug, category: 'Pages', keywords: ['integration', 'api', 'connect', 'third-party'] },
+    { label: 'Integrations', href: '/settings/integrations', icon: Plug, category: 'Settings', keywords: ['integration', 'api', 'connect', 'third-party'] },
     // --- Settings ---
     { label: 'Settings', href: '/settings', icon: Settings, category: 'Settings', keywords: ['settings', 'config', 'configure', 'preference'] },
     { label: 'Profile Settings', href: '/settings/profile', icon: User, category: 'Settings', keywords: ['profile', 'avatar', 'name', 'bio'] },
     { label: 'Security Settings', href: '/settings/security', icon: Shield, category: 'Settings', keywords: ['security', 'password', 'two-factor', '2fa', 'auth'] },
-    { label: 'Subscription & Billing', href: '/subscription', icon: CreditCard, category: 'Settings', keywords: ['subscription', 'billing', 'plan', 'upgrade', 'payment'] },
     { label: 'Notifications Settings', href: '/settings/notifications', icon: MessageSquare, category: 'Settings', keywords: ['notification', 'alert', 'reminder', 'email'] },
-    { label: 'Help Center', href: '/guides', icon: HelpCircle, category: 'Help', keywords: ['help', 'support', 'guide', 'faq', 'docs'] },
+    { label: 'Support', href: '/support', icon: HelpCircle, category: 'Help', keywords: ['help', 'support', 'guide', 'faq', 'docs'] },
     // --- Admin ---
     { label: 'Admin Panel', href: '/admin', icon: Settings, category: 'Admin', keywords: ['admin', 'manage', 'system', 'panel'] },
 ];
@@ -268,7 +265,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
         <div className={`relative ${className}`}>
             {/* Input */}
             <div className="relative group">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors pointer-events-none" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <input
                     ref={inputRef}
                     type="text"
@@ -276,16 +273,18 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                     onChange={e => { setQuery(e.target.value); setIsOpen(true); }}
                     onFocus={() => setIsOpen(true)}
                     onKeyDown={handleKeyDown}
-                    placeholder={isMobile ? "Search..." : "Search clients, invoices, expenses, inventory, suppliers..."}
-                    className={`w-full pl-12 pr-10 py-2.5 bg-secondary/50 border border-transparent focus:bg-background focus:border-input rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-ring/20 placeholder:text-muted-foreground transition-all shadow-sm focus:shadow-md ${isMobile ? 'py-2 pl-10' : ''}`}
+                    placeholder={placeholder}
+                    aria-label="Search workspace"
+                    className="h-10 w-full rounded-lg border border-border bg-muted/40 pl-9 pr-8 text-sm placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-emerald-600/40 lg:pr-16"
                 />
                 {isSearching && (
-                    <div className="absolute right-10 top-1/2 -translate-y-1/2">
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
                         <div className="h-4 w-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                     </div>
                 )}
                 {query && !isSearching && (
                     <button
+                        aria-label="Clear search"
                         onClick={() => { setQuery(''); setIsOpen(false); inputRef.current?.focus(); }}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
                     >

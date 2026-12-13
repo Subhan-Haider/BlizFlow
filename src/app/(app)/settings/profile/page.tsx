@@ -9,19 +9,16 @@ import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { User, Mail, Phone, MapPin, Calendar, Save, Camera, Lock, Eye, EyeOff, CreditCard, AlertCircle, Monitor, MessageSquare, Bell, Megaphone, LogOut, Wallet, Cloud, DollarSign, Trash2, AlertTriangle, KeyRound, Plus, CheckCircle, Sparkles, Building2, Shield } from 'lucide-react';
-import subscriptionService from '@/services/subscriptionService';
 import loginActivityService, { LoginActivity } from '@/services/loginActivityService';
 
 
 import announcementService, { Announcement } from '@/services/announcementService';
 import { requestNotificationPermission, saveFCMTokenToFirestore } from '@/services/pushNotificationService';
 import { requestAccountDeletion, cancelAccountDeletion, getAccountDeletionStatus, AccountDeletionRequest } from '@/services/accountDeletionService';
-import Link from 'next/link';
-import Image from 'next/image';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -39,15 +36,11 @@ export default function ProfilePage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [avatar, setAvatar] = useState('');
+  const [failedAvatar, setFailedAvatar] = useState('');
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
 
 
   const [verificationSent, setVerificationSent] = useState(false);
-
-  // Subscription & Payment
-  const [subscription, setSubscription] = useState<any>(null);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
-  const [trialExpired, setTrialExpired] = useState(false);
 
   // Login Activity
   const [loginActivities, setLoginActivities] = useState<LoginActivity[]>([]);
@@ -86,7 +79,6 @@ export default function ProfilePage() {
 
     if (user) {
       loadUserProfile();
-      loadSubscription();
       loadAnnouncements();
       loadDeletionStatus();
     }
@@ -223,39 +215,6 @@ export default function ProfilePage() {
       toast.error('Failed to send verification code');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const loadSubscription = async () => {
-    if (!user) return;
-
-    setSubscriptionLoading(true);
-    try {
-      const sub = await subscriptionService.getUserSubscription(user.uid);
-      setSubscription(sub);
-
-      // Check if trial expired
-      if (sub?.status === 'trial' && sub?.trialEndDate) {
-        const trialEnd = sub.trialEndDate.toDate();
-        const now = new Date();
-        if (trialEnd <= now) {
-          setTrialExpired(true);
-        }
-      } else if (sub?.status === 'expired') {
-        setTrialExpired(true);
-      }
-    } catch (error) {
-      console.error('Error loading subscription:', error);
-    } finally {
-      setSubscriptionLoading(false);
-    }
-  };
-
-  const handlePayNow = () => {
-    if (subscription) {
-      router.push(`/checkout?plan=${subscription.plan}&billing=${subscription.billing}`);
-    } else {
-      router.push('/subscription');
     }
   };
 
@@ -586,270 +545,97 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight text-foreground flex items-center gap-2 font-heading">
-            <User className="h-8 w-8 text-primary" />
-            My Profile
-          </h2>
-          <p className="text-muted-foreground mt-1">Manage your identity, contact info, and account status</p>
-        </div>
-        {user?.emailVerified === false && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleResendVerification}
-            className="w-fit text-xs font-bold border-yellow-200 bg-yellow-50 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900/20 dark:text-yellow-400 dark:border-yellow-900/50 rounded-full"
-          >
-            <AlertCircle className="h-3.5 w-3.5 mr-2" />
-            Verify Email
-          </Button>
-        )}
-      </div>
+    <div className="w-full max-w-3xl space-y-5 pb-8">
+      <h2 className="text-xl font-semibold tracking-tight">Profile</h2>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content Column */}
-        <div className="lg:col-span-2 space-y-8">
-          {/* Personal Information */}
-          <Card className="shadow-lg border-border/50 overflow-hidden">
-            <CardHeader className="border-b bg-muted/30 pb-4">
-              <CardTitle className="text-xl">Personal Information</CardTitle>
-              <CardDescription>Update your basic account details and contact information</CardDescription>
-            </CardHeader>
-            <CardContent className="pt-8">
-              <form onSubmit={handleUpdateProfile} className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-3">
-                    <Label htmlFor="name" className="text-sm font-semibold">Full Name</Label>
-                    <div className="relative group">
-                      <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
-                      <Input
-                        id="name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="John Doe"
-                        className="pl-12 h-11 transition-all focus:ring-2 focus:ring-primary/20"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <Label htmlFor="email" className="text-sm font-semibold">Email Address</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />
-                      <Input
-                        id="email"
-                        type="email"
-                        value={email}
-                        disabled
-                        className="pl-12 h-11 bg-muted/50 cursor-not-allowed opacity-70"
-                      />
-                    </div>
-                    {user?.emailVerified && (
-                      <div className="flex items-center gap-1 text-[10px] text-green-600 font-bold px-1">
-                        <CheckCircle className="h-3 w-3" />
-                        VERIFIED
-                      </div>
-                    )}
-                  </div>
-
-                  </div>
-
-                <div className="pt-6 border-t flex justify-end gap-4">
-                  <Button variant="outline" type="button" onClick={() => loadUserProfile()} disabled={saving || loading}>
-                    Reset
-                  </Button>
-                  <Button type="submit" disabled={saving} className="min-w-[160px] h-11 rounded-full shadow-lg shadow-primary/20 gap-2 font-bold">
-                    {saving ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-background border-r-transparent" />
-                    ) : (
-                      <Save className="h-4 w-4" />
-                    )}
-                    {saving ? 'Saving Changes...' : 'Save Profile'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Sidebar Column */}
-        <div className="space-y-8">
-          {/* Enhanced Avatar Section */}
-          <Card className="shadow-lg border-border/50 overflow-hidden group">
-            <CardHeader className="bg-primary pt-10 pb-16 relative">
-              <div className="absolute top-4 right-4 text-primary-foreground/40 font-black text-4xl opacity-10">USER</div>
-              <CardTitle className="text-primary-foreground">Identity</CardTitle>
-            </CardHeader>
-            <CardContent className="-mt-12 relative flex flex-col items-center">
-              <div className="relative group/avatar">
-                {avatar ? (
-                  <Image
-                    src={avatar}
-                    alt="Profile"
-                    width={128}
-                    height={128}
-                    className="rounded-full object-cover border-8 border-background shadow-2xl ring-1 ring-primary/5 group-hover/avatar:scale-105 transition-transform duration-500"
-                  />
+      <Card className="rounded-xl border-border/80 bg-card shadow-sm">
+        <CardContent className="p-0">
+          <div className="border-b border-border/70 p-4 sm:p-5">
+            <div className="flex items-center gap-4">
+              <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-lg font-semibold text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
+                {avatar && avatar !== failedAvatar ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={avatar} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailedAvatar(avatar)} />
                 ) : (
-                  <div className="w-32 h-32 rounded-full bg-muted flex items-center justify-center border-8 border-background shadow-2xl ring-1 ring-primary/5 group-hover/avatar:scale-105 transition-transform duration-500">
-                    <User className="h-16 w-16 text-muted-foreground" />
-                  </div>
+                  (name.trim() || email || 'U').charAt(0).toUpperCase()
                 )}
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  className="absolute inset-2 bg-black/60 rounded-full flex flex-col items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 text-white scale-90 group-hover/avatar:scale-100 backdrop-blur-[2px]"
-                >
-                  <Camera className="h-7 w-7 mb-1" />
-                  <span className="text-[10px] font-black tracking-widest uppercase">Update</span>
-                </button>
               </div>
-
-              <div className="mt-4 text-center space-y-4 w-full px-4">
-                <div>
-                  <h3 className="font-bold text-lg truncate px-2">{name || 'Nameless User'}</h3>
-                  <p className="text-xs text-muted-foreground truncate px-2">{email}</p>
-                </div>
-
-                <input
-                  id="avatar-upload"
-                  type="file"
-                  accept="image/*"
-                  onChange={handleAvatarChange}
-                  className="hidden"
-                  disabled={saving}
-                  ref={fileInputRef}
-                />
-
-                {/* Avatar URL Input */}
-                <div className="w-full pt-3 border-t">
-                  <label className="text-[10px] font-black tracking-[0.2em] text-muted-foreground uppercase block mb-2">
-                    Image URL
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={avatarUrlInput}
-                      onChange={(e) => setAvatarUrlInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleAvatarUrlApply(avatarUrlInput);
-                        }
-                      }}
-                      placeholder="Paste URL & press Enter"
-                      disabled={saving}
-                      className="flex-1 h-9 px-3 text-xs rounded-lg border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-all disabled:opacity-50"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleAvatarUrlApply(avatarUrlInput)}
-                      disabled={saving || !avatarUrlInput.trim()}
-                      className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 disabled:opacity-40 transition-colors"
-                    >
-                      Apply
-                    </button>
-                  </div>
-                  <p className="text-[9px] text-muted-foreground mt-1.5 opacity-60">Enter a URL and press Enter or click Apply</p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[10px] w-full pt-4 border-t">
-                  <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground uppercase font-black mb-1 opacity-50">Role</span>
-                    <span className="font-black text-primary">OWNER</span>
-                  </div>
-                  <div className="flex flex-col items-center p-2 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground uppercase font-black mb-1 opacity-50">Status</span>
-                    <span className="font-black text-green-600">ACTIVE</span>
-                  </div>
-                </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold">Profile photo</p>
+                <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" disabled={saving} ref={fileInputRef} />
+                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={saving} className="mt-1">
+                  Change photo
+                </Button>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Premium Subscription Card */}
-          <Card className="shadow-lg border-blue-500/20 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-blue-900/10 dark:to-indigo-900/10 overflow-hidden relative">
-            <div className="absolute top-0 right-0 p-2">
-              <Sparkles className="h-5 w-5 text-blue-500/20" />
             </div>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2 text-blue-700 dark:text-blue-400">
-                <Wallet className="h-5 w-5" />
-                Plan Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {subscriptionLoading ? (
-                <div className="space-y-3">
-                  <div className="h-6 w-full bg-blue-200/20 animate-pulse rounded-full" />
-                  <div className="h-10 w-full bg-blue-200/20 animate-pulse rounded-full" />
+            <details className="mt-3 text-sm">
+              <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Use an image URL</summary>
+              <form className="mt-2 flex items-end gap-2" onSubmit={(event) => {
+                event.preventDefault();
+                if (!saving) void handleAvatarUrlApply(avatarUrlInput);
+              }}>
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor="avatar-url" className="sr-only">Image URL</Label>
+                  <Input id="avatar-url" type="url" value={avatarUrlInput} onChange={(event) => setAvatarUrlInput(event.target.value)}
+                    placeholder="https://example.com/photo.jpg" required disabled={saving} />
                 </div>
-              ) : subscription ? (
-                <div className="space-y-6">
-                  <div className="p-4 rounded-2xl bg-white/80 dark:bg-black/20 shadow-inner border border-white/50 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">Current Tier</span>
-                      <Badge className="bg-blue-600 hover:bg-blue-700 shadow-lg shadow-blue-500/20 font-black italic">
-                        {subscription.plan.toUpperCase()}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-black tracking-widest text-muted-foreground uppercase">Cycle Status</span>
-                      <span className={`text-[10px] font-black uppercase ${subscription.status === 'active' ? 'text-green-600' :
-                        subscription.status === 'trial' ? 'text-blue-600' : 'text-orange-600'
-                        }`}>
-                        {subscription.status}
-                      </span>
-                    </div>
-                  </div>
-                  <Button onClick={handlePayNow} className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-xl shadow-blue-600/25 h-11 rounded-full font-bold">
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Manage Billing
-                  </Button>
-                </div>
-              ) : (
-                <div className="text-center py-2 space-y-4">
-                  <p className="text-sm text-muted-foreground">Unlock professional features today.</p>
-                  <Button onClick={() => router.push('/subscription')} className="w-full h-11 rounded-full shadow-lg">
-                    Upgrade Account
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+                <Button type="submit" variant="outline" disabled={saving || !avatarUrlInput.trim()}>Apply</Button>
+              </form>
+            </details>
+          </div>
 
-          {/* Account Meta & Danger Zone */}
-          <Card className="shadow-lg border-red-500/10 overflow-hidden">
-            <CardHeader className="border-b pb-3">
-              <CardTitle className="text-lg">Platform Meta</CardTitle>
-            </CardHeader>
-            <CardContent className="pt-4 space-y-4">
-              <div className="space-y-3 bg-muted/30 p-4 rounded-xl border border-border/50">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-muted-foreground uppercase tracking-widest">Client Path</span>
-                  <span className="font-mono bg-background px-2 py-0.5 rounded border">ID-{user.uid.slice(0, 8)}...</span>
-                </div>
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="font-bold text-muted-foreground uppercase tracking-widest">Member Since</span>
-                  <span className="font-bold">{user.metadata.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : 'N/A'}</span>
-                </div>
+          <form onSubmit={handleUpdateProfile}>
+            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="name">Full name</Label>
+                <Input id="name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
               </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="email">Email address</Label>
+                <Input id="email" type="email" value={email} readOnly className="bg-muted/40" />
+                {user.emailVerified ? (
+                  <p className="flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                    <CheckCircle aria-hidden="true" className="size-3.5" /> Verified
+                  </p>
+                ) : (
+                  <button type="button" onClick={handleResendVerification} className="text-sm font-medium text-emerald-800 hover:underline dark:text-emerald-300">
+                    Verify email
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 bg-muted/20 px-4 py-3 sm:px-5">
+              <Button variant="outline" type="button" onClick={loadUserProfile} disabled={saving || loading}>Reset</Button>
+              <Button type="submit" disabled={saving || loading} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
+                {saving ? 'Saving…' : 'Save profile'}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
 
-              <div className="pt-4 mt-4 border-t border-red-100 dark:border-red-900/20">
-                <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <details className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm sm:px-5" open={deletionStatus?.status === 'pending' ? true : undefined}>
+        <summary className="cursor-pointer font-medium">Account deletion</summary>
+        <div className="mt-3">
+          {loadingDeletionStatus ? (
+            <p role="status" className="text-muted-foreground">Checking deletion status…</p>
+          ) : deletionStatus?.status === 'pending' ? (
+            <div className="space-y-2">
+              <p className="text-muted-foreground">Deletion scheduled for {deletionStatus.scheduledDeletionDate.toLocaleDateString()}.</p>
+              <Button type="button" variant="outline" onClick={handleCancelDeletion} disabled={deletingAccount}>Cancel deletion request</Button>
+            </div>
+          ) : (
+            <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                   <AlertDialogTrigger asChild>
-                    <button className="w-full text-[10px] font-black tracking-[0.2em] text-red-500/60 hover:text-red-600 transition-colors uppercase py-2">
-                      Request Account Termination
+                    <button className="rounded-lg border border-destructive/30 px-3 py-2 text-sm font-medium text-destructive hover:bg-destructive/10">
+                      Request account deletion
                     </button>
                   </AlertDialogTrigger>
                   <AlertDialogContent className="sm:max-w-[500px]">
                     <AlertDialogHeader>
-                      <AlertDialogTitle className="text-2xl text-red-600 font-black">Account Termination</AlertDialogTitle>
+                      <AlertDialogTitle className="text-xl font-semibold">Delete account</AlertDialogTitle>
                       <AlertDialogDescription className="text-base">
-                        This action will initiate the 15-day account disposal cycle. All platform data will be purged.
+                        Your account and data are scheduled for deletion 15 days after you confirm.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <div className="py-6 space-y-6">
@@ -877,32 +663,26 @@ export default function ProfilePage() {
                       <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 flex gap-3">
                         <AlertTriangle className="h-5 w-5 text-amber-600 flex-shrink-0" />
                         <p className="text-xs text-amber-900 dark:text-amber-400 leading-relaxed">
-                          After confirmation, your data remains accessible for **15 days**. You can reverse this request anytime from your dashboard.
+                          You can cancel the request during the 15-day waiting period.
                         </p>
                       </div>
                     </div>
                     <AlertDialogFooter className="sm:justify-between sm:gap-4 gap-2 flex-col-reverse sm:flex-row">
-                      <AlertDialogCancel className="w-full sm:w-auto h-11 rounded-full px-8">Discard</AlertDialogCancel>
+                      <AlertDialogCancel className="w-full sm:w-auto h-11 rounded-full px-8">Keep account</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleRequestDeletion}
                         className="w-full sm:w-auto bg-red-600 hover:bg-red-700 h-11 rounded-full px-8 font-black shadow-lg shadow-red-600/20 border-0"
                         disabled={deletingAccount}
                       >
-                        {deletingAccount ? 'Processing System Purge...' : 'Confirm Termination'}
+                        {deletingAccount ? 'Scheduling…' : 'Schedule deletion'}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              </div>
-            </CardContent>
-          </Card>
+          )}
         </div>
-      </div>
-
-      <div id="recaptcha-container"></div>
-
+      </details>
+      <div id="recaptcha-container" />
     </div>
   );
 }
-
-

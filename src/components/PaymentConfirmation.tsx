@@ -22,7 +22,7 @@ export function PaymentConfirmation({
   paymentDate,
   onDownloadInvoice,
   onDownloadReceipt,
-  viewDetailsHref = '/billing/invoices',
+  viewDetailsHref,
   showStripeFooter = true,
 }: PaymentConfirmationProps) {
   const router = useRouter();
@@ -67,6 +67,7 @@ export function PaymentConfirmation({
           <p className="text-4xl font-extrabold text-center mb-6 text-gray-900 tracking-tight">${amount}</p>
 
           {/* View Invoice Link */}
+          {viewDetailsHref && (
           <motion.button
             onClick={handleViewDetails}
             className="w-full text-center text-blue-600 hover:text-blue-700 mb-8 flex items-center justify-center gap-1 font-medium"
@@ -75,6 +76,7 @@ export function PaymentConfirmation({
             <span>View invoice and payment details</span>
             <ArrowRight className="w-4 h-4" />
           </motion.button>
+          )}
 
           {/* Invoice Details */}
           <div className="space-y-4 mb-8 pb-8 border-b border-gray-100">

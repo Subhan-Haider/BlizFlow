@@ -1,6 +1,6 @@
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
-import subscriptionService, { SubscriptionPlan } from './subscriptionService';
+import type { SubscriptionPlan } from './subscriptionService';
 import roleService from './roleService';
 import superAdminService from './superAdminService';
 
@@ -332,57 +332,25 @@ class FeatureManagementService {
     }
   }
 
-  /**
-   * Check if user has access to a feature based on their plan
-   */
+  /** Resolve feature access using the account role and explicitly assigned permissions. */
   async hasFeatureAccess(userId: string, featureId: string): Promise<boolean> {
     try {
-      // FIRST: Check if user is super admin - super admins have access to ALL features
-      const isSuperAdmin = await superAdminService.isSuperAdmin(userId);
-      if (isSuperAdmin) {
-        console.log(`[FeatureManagement] Super admin detected - granting access to feature: ${featureId}`);
-        return true; // Super admins have access to everything
-      }
+      if (await superAdminService.isSuperAdmin(userId)) return true;
+      if (featureId === 'admin') return false;
 
-      // For staff/customer users, check their owner's plan instead
-      let planUserId = userId;
-      try {
-        const userRole = await roleService.getUserRole(userId);
-        if (userRole === 'staff' || userRole === 'customer') {
-          const ownerId = await roleService.getOwnerId(userId);
-          if (ownerId) {
-            console.log(`[FeatureManagement] User ${userId} is ${userRole}, checking owner ${ownerId}'s plan for feature: ${featureId}`);
-            planUserId = ownerId;
-          }
-        }
-      } catch (error) {
-        console.error('[FeatureManagement] Error checking user role:', error);
-        // Continue with user's own plan if role check fails
-      }
+      const role = await roleService.getUserRole(userId);
+      if (role === 'owner' || role === 'admin') return true;
+      if (role !== 'staff' && role !== 'customer') return false;
 
-      // Get user's (or owner's) current plan (defaults to 'free' if no subscription)
-      const plan = await subscriptionService.getCurrentPlan(planUserId);
-      const features = await this.getPlanFeatures(plan);
-
-      // Find the feature in the plan's feature list
-      const feature = features.find(f => f.id === featureId);
-
-      // If feature not found in plan, user doesn't have access
-      if (!feature) {
-        return false;
-      }
-
-      // Feature must be enabled and not locked
-      // This ensures subscription-based features are locked for free plan users
-      return feature.enabled && !feature.locked;
+      const permissionService = (await import('./permissionService')).default;
+      const access = await permissionService.getUserPermissions(userId);
+      return !!access && access.permissions.some((permission) => permission === featureId) &&
+        !access.deniedPermissions?.some((permission) => permission === featureId);
     } catch (error) {
       console.error('Error checking feature access:', error);
-      // On error, deny access (fail closed for security)
-      // Users should have proper subscription to access features
       return false;
     }
   }
 }
 
 export default new FeatureManagementService();
-

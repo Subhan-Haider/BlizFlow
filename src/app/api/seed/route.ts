@@ -190,8 +190,8 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
     {
       id: 'general',
       appName: 'BlizFlow',
-      appUrl: process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online',
-      supportEmail: 'support@blizflow.online',
+      appUrl: process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com',
+      supportEmail: 'hello@subhanh.com',
       timezone: 'UTC',
       currency: 'USD',
       dateFormat: 'MM/DD/YYYY',
@@ -227,7 +227,7 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
       id: 'emailSettings',
       fromName: 'BlizFlow',
       fromEmail: 'noreply@blizflow.online',
-      replyTo: 'support@blizflow.online',
+      replyTo: 'hello@subhanh.com',
     },
   ];
 

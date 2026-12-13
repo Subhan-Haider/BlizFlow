@@ -239,10 +239,10 @@ export default function GiftCardsTab() {
   return (
     <div className="space-y-6">
       <Card className="border-0 shadow-xl bg-white/80 backdrop-blur-sm">
-        <CardHeader className="bg-gradient-to-r from-purple-50 to-pink-50 border-b">
+        <CardHeader className="bg-gradient-to-r from-emerald-50 to-pink-50 border-b">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500 to-pink-500">
                 <Gift className="h-5 w-5 text-white" />
               </div>
               <div>
@@ -258,7 +258,7 @@ export default function GiftCardsTab() {
               </Link>
               <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
                 <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white shadow-lg">
+                  <Button className="bg-gradient-to-r from-emerald-600 to-pink-600 hover:from-emerald-700 hover:to-pink-700 text-white shadow-lg">
                     <Plus className="h-4 w-4 mr-2" />
                     Create Gift Card
                   </Button>
@@ -349,7 +349,7 @@ export default function GiftCardsTab() {
                       className="mt-2"
                     />
                   </div>
-                  <Button onClick={handleCreate} disabled={loading} className="w-full sm:w-auto min-h-[48px] sm:min-h-[48px] md:min-h-[52px] bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-sm sm:text-base">
+                  <Button onClick={handleCreate} disabled={loading} className="w-full sm:w-auto min-h-[48px] sm:min-h-[48px] md:min-h-[52px] bg-gradient-to-r from-emerald-600 to-pink-600 hover:from-emerald-700 hover:to-pink-700 text-sm sm:text-base">
                     {loading ? 'Creating...' : 'Create Gift Card'}
                   </Button>
                 </div>
@@ -393,14 +393,14 @@ export default function GiftCardsTab() {
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto mb-4"></div>
                 <p className="text-muted-foreground">Loading gift cards...</p>
               </div>
             </div>
           ) : filteredCards.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16">
-              <div className="p-4 rounded-full bg-gradient-to-br from-purple-100 to-pink-100 mb-4">
-                <Gift className="h-12 w-12 text-purple-600" />
+              <div className="p-4 rounded-full bg-gradient-to-br from-emerald-100 to-pink-100 mb-4">
+                <Gift className="h-12 w-12 text-emerald-600" />
               </div>
               <p className="text-lg font-semibold text-gray-900 mb-2">No gift cards found</p>
               <p className="text-sm text-muted-foreground">Create your first gift card to get started</p>
@@ -408,12 +408,12 @@ export default function GiftCardsTab() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredCards.map((card) => (
-                <Card key={card.id} className="border-2 hover:border-purple-300 transition-all hover:shadow-lg">
+                <Card key={card.id} className="border-2 hover:border-emerald-300 transition-all hover:shadow-lg">
                   <CardContent className="p-5">
                     <div className="space-y-4">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
-                          <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                          <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500 to-pink-500">
                             <Gift className="h-5 w-5 text-white" />
                           </div>
                           <div>
@@ -546,7 +546,7 @@ export default function GiftCardsTab() {
             )}
             <Button
               onClick={() => sendEmailDialog.card && handleSendEmail(sendEmailDialog.card, emailInput || undefined)}
-              className="w-full h-12 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700"
+              className="w-full h-12 bg-gradient-to-r from-emerald-600 to-pink-600 hover:from-emerald-700 hover:to-pink-700"
             >
               <Mail className="h-4 w-4 mr-3" />
               Send Gift Card

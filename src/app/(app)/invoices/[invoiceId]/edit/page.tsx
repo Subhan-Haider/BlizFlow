@@ -9,7 +9,7 @@ import { db } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Plus, X, Upload, Download, ArrowLeft, Bot, Zap, RefreshCw, Loader2, Save, Send, Trash2, Image as ImageIcon } from 'lucide-react';
@@ -17,7 +17,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML } from '@/lib/utils/invoice-pdf';
 import Link from 'next/link';
-import { uploadImage } from '@/lib/utils/imageUpload';
+import { uploadInvoiceLogo } from '@/lib/utils/uploadInvoiceLogo';
 import { callOpenRouter } from '@/lib/api/openrouter';
 
 interface LineItem {
@@ -73,6 +73,7 @@ export default function EditInvoicePage() {
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [lineItems, setLineItems] = useState<LineItem[]>([
     { description: '', quantity: 1, unitPrice: 0, total: 0 }
@@ -215,23 +216,11 @@ export default function EditInvoicePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    e.currentTarget.value = '';
     setUploadingLogo(true);
     try {
-      const result = await uploadImage(file, {
-        path: `branding/${user.uid}/`,
-        optimization: {
-          maxWidth: 400,
-          maxHeight: 200,
-          quality: 0.8,
-        }
-      });
-
-      if (result.success && result.url) {
-        setLogoUrl(result.url);
-        toast.success('Logo uploaded successfully');
-      } else {
-        throw new Error(result.error || 'Failed to upload logo');
-      }
+      setLogoUrl(await uploadInvoiceLogo(file));
+      toast.success('Logo saved to server storage');
     } catch (error: any) {
       console.error('Error uploading logo:', error);
       toast.error(error.message || 'Failed to upload logo');
@@ -506,64 +495,51 @@ export default function EditInvoicePage() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-5xl">
-      <div className="mb-6">
-        <div className="flex items-center gap-4 mb-4">
-          <Link href="/invoices">
-            <Button variant="ghost" size="icon">
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
-            <h1 className="text-3xl font-bold">Edit Invoice</h1>
-            <p className="text-muted-foreground mt-2">
-              Update the details below to edit your invoice
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-6xl py-3 sm:py-6">
+      <header className="mb-6">
+        <Link href="/invoices" className="inline-flex items-center gap-2 py-2 text-sm font-medium text-muted-foreground hover:text-foreground">
+          <ArrowLeft aria-hidden="true" className="size-4" /> Invoices
+        </Link>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Edit invoice</h1>
+      </header>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Invoice Details</CardTitle>
-          <CardDescription>Update the information for your invoice</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
+      <Card className="rounded-xl border-border/80 bg-card shadow-sm">
+        <CardContent className="space-y-6 p-4 sm:p-6">
           {/* Logo Upload */}
-          <div>
-            <Label>Company Logo (Optional)</Label>
-            <div className="mt-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 p-3 sm:px-4">
+            <div>
+              <p className="text-sm font-semibold">Company logo</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Optional. Appears on this invoice.</p>
+            </div>
+            <div>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={handleLogoUpload}
-                className="hidden"
+                disabled={uploadingLogo}
+                className="peer sr-only"
                 id="logo-upload"
               />
               <label
                 htmlFor="logo-upload"
-                className="flex items-center justify-center w-32 h-32 border-2 border-dashed rounded-lg cursor-pointer hover:bg-gray-50 relative"
+                className="relative inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm font-medium hover:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600"
               >
-                {logoUrl ? (
-                  <img src={logoUrl} alt="Logo" className="w-full h-full object-contain rounded-lg" />
+                {uploadingLogo ? (
+                  <RefreshCw aria-hidden="true" className="size-4 animate-spin" />
+                ) : logoUrl && failedLogoUrl !== logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoUrl} alt="" className="size-7 object-contain" onError={() => setFailedLogoUrl(logoUrl)} />
                 ) : (
-                  <div className="text-center">
-                    <Upload className="w-8 h-8 mx-auto text-gray-400" />
-                    <p className="text-sm text-gray-500 mt-2">Upload Logo</p>
-                  </div>
+                  <Upload aria-hidden="true" className="size-4" />
                 )}
-                {uploadingLogo && (
-                  <div className="absolute inset-0 bg-white/50 flex items-center justify-center rounded-lg">
-                    <RefreshCw className="w-6 h-6 animate-spin text-blue-600" />
-                  </div>
-                )}
+                {uploadingLogo ? 'Uploading…' : logoUrl ? 'Replace logo' : 'Upload logo'}
               </label>
             </div>
           </div>
 
           {/* Customer Information Section */}
-          <div className="border-b pb-6">
-            <h2 className="text-xl font-semibold mb-4">Customer Information</h2>
+          <section aria-labelledby="invoice-customer" className="border-b border-border/70 pb-6">
+            <h2 id="invoice-customer" className="mb-4 text-lg font-semibold tracking-tight">Customer details</h2>
             <div className="mb-4">
               <Label htmlFor="client">Select Existing Client (Optional)</Label>
               <div className="flex gap-2 mt-2">
@@ -670,7 +646,7 @@ export default function EditInvoicePage() {
                 </Dialog>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-gray-50/50 dark:bg-gray-900/20 p-4 rounded-xl border border-dashed border-gray-200 dark:border-gray-800">
+            <div className="grid gap-4 rounded-lg border border-border/70 bg-muted/20 p-3 sm:grid-cols-2 sm:p-4">
               <div>
                 <Label htmlFor="customer-name" className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Customer Name</Label>
                 <Input
@@ -723,10 +699,11 @@ export default function EditInvoicePage() {
                 />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* Invoice Details */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <section aria-labelledby="invoice-details" className="border-b border-border/70 pb-6">
+            <h2 id="invoice-details" className="mb-4 text-lg font-semibold tracking-tight">Invoice details</h2>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 [&_input]:mt-1 [&_select]:mt-1">
             <div>
               <Label htmlFor="invoice-number">Invoice Number *</Label>
               <Input
@@ -770,19 +747,20 @@ export default function EditInvoicePage() {
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
-          </div>
+            </div>
+          </section>
 
           {/* Line Items */}
           <div>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold">Line Items</h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight">Line items</h2>
               <Button type="button" onClick={addLineItem} variant="outline" size="sm">
                 <Plus className="h-4 w-4 mr-2" />
-                Add Item
+                Add item
               </Button>
             </div>
             {/* Header for Desktop */}
-            <div className="hidden md:grid grid-cols-12 gap-4 mb-2 px-1">
+            <div className="mb-2 hidden grid-cols-12 gap-3 rounded-md bg-muted/60 px-3 py-2 xl:grid">
               <div className="col-span-5">
                 <p className="text-sm font-medium text-muted-foreground">Description / Product</p>
               </div>
@@ -800,10 +778,10 @@ export default function EditInvoicePage() {
 
             <div className="space-y-4">
               {lineItems.map((item, index) => (
-                <div key={index} className="grid grid-cols-12 gap-4 items-start md:items-center bg-white dark:bg-gray-800/40 p-3 rounded-xl border border-gray-100 dark:border-gray-800 shadow-sm md:shadow-none md:border-none md:p-0">
-                  <div className="col-span-12 md:col-span-5 min-w-0">
-                    <Label className="md:hidden mb-2 block">Description / Product</Label>
-                    <div className="flex flex-col sm:flex-row gap-2 min-w-0">
+                <div key={index} className="grid grid-cols-12 items-end gap-3 rounded-lg border border-border/70 bg-muted/20 p-3 xl:items-center">
+                  <div className="col-span-12 xl:col-span-5 min-w-0">
+                    <Label className="xl:hidden mb-2 block">Description / Product</Label>
+                    <div className="grid min-w-0 gap-2">
                       <select
                         value={item.productId || ""}
                         onChange={(e) => {
@@ -844,7 +822,7 @@ export default function EditInvoicePage() {
                             updateLineItem(index, 'maxQuantity', undefined);
                           }
                         }}
-                        className="flex-1 min-w-0 w-full sm:w-auto h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                        className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                         disabled={productsLoading || !products || products.length === 0}
                         title="Select a product from inventory"
                         aria-label="Select a product from inventory"
@@ -891,7 +869,7 @@ export default function EditInvoicePage() {
                                   }
                                 }
                               }}
-                              className="flex-1 min-w-0 w-full sm:w-auto h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
+                              className="h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
                             >
                               <option value="">Select Model...</option>
                               {selectedProduct.variants.map((v: any) => (
@@ -905,21 +883,23 @@ export default function EditInvoicePage() {
                         return null;
                       })()}
                       <Textarea
+                        aria-label="Item description"
                         value={item.description}
                         onChange={(e) => updateLineItem(index, 'description', e.target.value)}
                         placeholder="Or enter description manually"
-                        className="flex-[2] min-w-0 min-h-[42px] py-2 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
+                        className="w-full min-w-0 min-h-[42px] py-2 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
                         rows={1}
                         autoResize={true}
                       />
                     </div>
                   </div>
-                  <div className="col-span-6 md:col-span-2">
-                    <Label className="md:hidden mb-2 block">Quantity {item.maxQuantity !== undefined && <span className="text-xs text-muted-foreground">(Max: {item.maxQuantity})</span>}</Label>
+                  <div className="col-span-6 xl:col-span-2">
+                    <Label className="xl:hidden mb-2 block">Quantity {item.maxQuantity !== undefined && <span className="text-xs text-muted-foreground">(Max: {item.maxQuantity})</span>}</Label>
                     <Input
                       type="number"
                       min="1"
                       max={item.maxQuantity}
+                      aria-label="Quantity"
                       value={item.quantity}
                       onChange={(e) => {
                         let val = Number(e.target.value) || 0;
@@ -946,12 +926,13 @@ export default function EditInvoicePage() {
                       className="h-10 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
                     />
                   </div>
-                  <div className="col-span-6 md:col-span-2">
-                    <Label className="md:hidden mb-2 block">Unit Price</Label>
+                  <div className="col-span-6 xl:col-span-2">
+                    <Label className="xl:hidden mb-2 block">Unit Price</Label>
                     <Input
                       type="number"
                       min="0"
                       step="0.01"
+                      aria-label="Unit price"
                       value={item.unitPrice}
                       onFocus={(e) => e.target.select()}
                       onChange={(e) => {
@@ -961,19 +942,20 @@ export default function EditInvoicePage() {
                       className="h-10 bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700"
                     />
                   </div>
-                  <div className="col-span-9 md:col-span-2">
-                    <Label className="md:hidden mb-2 block">Total</Label>
+                  <div className="col-span-9 xl:col-span-2">
+                    <Label className="xl:hidden mb-2 block">Total</Label>
                     <div className="h-10 flex items-center px-3 border rounded-md bg-muted/30 font-semibold text-gray-900 dark:text-gray-100">
                       ${item.total.toFixed(2)}
                     </div>
                   </div>
-                  <div className="col-span-3 md:col-span-1 flex justify-end">
+                  <div className="col-span-3 xl:col-span-1 flex justify-end">
                     {lineItems.length > 1 && (
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
                         onClick={() => removeLineItem(index)}
+                        aria-label={`Remove line item ${index + 1}`}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -986,7 +968,7 @@ export default function EditInvoicePage() {
 
           {/* Totals Section */}
           <div className="border-t pt-6">
-            <div className="space-y-2">
+            <div className="ml-auto max-w-xl space-y-3 rounded-lg border border-border/70 bg-muted/20 p-4 text-sm">
               <div className="flex justify-between">
                 <span>Subtotal:</span>
                 <span>${subtotal.toFixed(2)}</span>
@@ -1145,19 +1127,18 @@ export default function EditInvoicePage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-4 pt-6 border-t">
+          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border/70 pt-4">
+            <Link href="/invoices" className="inline-flex min-h-11 items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-accent">
+              Cancel
+            </Link>
             <Button
               onClick={handleUpdateInvoice}
               disabled={isSaving}
-              className="flex-1"
+              className="gap-2 rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
             >
-              {isSaving ? 'Updating...' : 'Update Invoice'}
+              {isSaving ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}
+              {isSaving ? 'Saving…' : 'Save changes'}
             </Button>
-            <Link href="/invoices" className="flex-1">
-              <Button variant="outline" className="w-full">
-                Cancel
-              </Button>
-            </Link>
           </div>
         </CardContent>
       </Card>

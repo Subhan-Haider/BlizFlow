@@ -22,7 +22,7 @@ const taskStatuses = ['To Do', 'In Progress', 'Done', 'Cancelled'];
 
 export default function TasksTab() {
   return (
-    <FeatureLock feature="tasks" featureName="Task Management" requiredPlan="basic">
+    <FeatureLock feature="tasks" featureName="Task Management">
       <TasksTabContent />
     </FeatureLock>
   );

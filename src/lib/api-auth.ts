@@ -33,53 +33,11 @@ export async function verifyAuthToken(request: NextRequest): Promise<string | nu
       return null;
     }
 
-    const decodedToken = await adminAuth.verifyIdToken(token);
-
-    console.log('[Auth] Token verified successfully for user:', decodedToken.uid);
+    const decodedToken = await adminAuth.verifyIdToken(token, true);
     return decodedToken.uid;
-  } catch (error: any) {
-    console.error('[Auth] Token verification error:', error.message || error);
+  } catch {
     return null;
   }
 }
 
-/**
- * Get user ID from request (tries token first, then body/query params)
- * Note: This function can only read the request body once, so if you need the body,
- * read it first and pass it as a parameter
- * @param request Next.js request object
- * @param body Optional pre-read request body
- * @returns User ID or null
- */
-export async function getUserIdFromRequest(request: NextRequest, body?: any): Promise<string | null> {
-  // First try to verify token
-  const userIdFromToken = await verifyAuthToken(request);
-  if (userIdFromToken) {
-    return userIdFromToken;
-  }
-
-  // Fallback: try to get from provided body or read it
-  if (body && body.userId) {
-    return body.userId;
-  }
-
-  // If body not provided, try to read it (for POST requests)
-  if (!body) {
-    try {
-      const requestBody = await request.json();
-      if (requestBody.userId) {
-        return requestBody.userId;
-      }
-    } catch (error) {
-      // Not JSON or no body
-    }
-  }
-
-  // Fallback: try to get from query params (for GET requests)
-  const userIdFromQuery = request.nextUrl.searchParams.get('userId');
-  if (userIdFromQuery) {
-    return userIdFromQuery;
-  }
-
-  return null;
-}
+export const getUserIdFromRequest = verifyAuthToken;

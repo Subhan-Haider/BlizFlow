@@ -159,7 +159,7 @@ async function testOpenRouter(apiKey: string, preset?: string) {
     delete requestBody.models;
 
     // Get app URL for HTTP-Referer header
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online';
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com';
 
     // First, test with a simple chat completion (more realistic test)
     let testResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {

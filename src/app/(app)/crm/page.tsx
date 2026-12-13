@@ -1,39 +1,27 @@
 'use client';
 
-type CRMMetrics = any;
-const generateCRMSummary = async (m: any) => "";
-type BusinessMetrics = any;
-const generateBusinessSummary = async (m: any) => "";
-type ExpenseMetrics = any;
-const generateExpenseSummary = async (m: any) => "";
-type InventoryMetrics = any;
-const generateInventorySummary = async (m: any) => "";
-const handleGenerateAISummary = async () => {};
-
-
-
 import { useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDoc, collection, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Trash2, Phone, Mail, Building, User, Sparkles, Loader2, ShoppingCart, Globe } from 'lucide-react';
+import { Plus, Trash2, Phone, Mail, Search } from 'lucide-react';
 import { toast } from 'sonner';
-import ReactMarkdown from 'react-markdown';
 import { FeatureLock } from '@/components/FeatureLock';
 
 
 const dealStages = ['Lead', 'Qualified', 'Proposal', 'Negotiation', 'Closed Won', 'Closed Lost'];
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 export default function CRMPage() {
   return (
-    <FeatureLock feature="crm" featureName="CRM" requiredPlan="basic">
+    <FeatureLock feature="crm" featureName="CRM">
       <CRMContent />
     </FeatureLock>
   );
@@ -41,11 +29,11 @@ export default function CRMPage() {
 
 function CRMContent() {
   const { user } = useUser();
-  const { data: contacts, loading: contactsLoading } = useCollection(
+  const { data: contacts, loading: contactsLoading, error: contactsError } = useCollection(
     user ? `users/${user.uid}/contacts` : null,
     { limitCount: 50 } // Reduced for 60-80% less data loaded
   );
-  const { data: deals, loading: dealsLoading } = useCollection(
+  const { data: deals, loading: dealsLoading, error: dealsError } = useCollection(
     user ? `users/${user.uid}/deals` : null,
     { limitCount: 50 } // Reduced for 60-80% less data loaded
   );
@@ -61,11 +49,13 @@ function CRMContent() {
   const [dealStage, setDealStage] = useState(dealStages[0]);
   const [dealContactId, setDealContactId] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-  const [aiSummary, setAiSummary] = useState<string | null>(null);
-  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [activeTab, setActiveTab] = useState('pipeline');
+  const [contactSearch, setContactSearch] = useState('');
+  const [dealSearch, setDealSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState('all');
 
   const handleAddContact = async () => {
-    if (!user || !contactName || !contactEmail) {
+    if (!user || isSaving || !contactName.trim() || !contactEmail.trim()) {
       toast.error('Please fill in name and email');
       return;
     }
@@ -73,14 +63,15 @@ function CRMContent() {
     setIsSaving(true);
     try {
       await addDoc(collection(db, `users/${user.uid}/contacts`), {
-        name: contactName,
-        email: contactEmail,
+        name: contactName.trim(),
+        email: contactEmail.trim(),
         phone: contactPhone || null,
         company: contactCompany || null,
         createdAt: new Date().toISOString(),
       });
 
-      toast.success('Contact added successfully!');
+      toast.success('Contact added');
+      setActiveTab('contacts');
       setIsContactDialogOpen(false);
       setContactName('');
       setContactEmail('');
@@ -95,7 +86,8 @@ function CRMContent() {
   };
 
   const handleAddDeal = async () => {
-    if (!user || !dealName || !dealValue) {
+    const value = Number(dealValue);
+    if (!user || isSaving || !dealName.trim() || !dealValue.trim() || !Number.isFinite(value) || value < 0) {
       toast.error('Please fill in deal name and value');
       return;
     }
@@ -104,15 +96,18 @@ function CRMContent() {
     try {
       const contact = contacts?.find((c: any) => c.id === dealContactId);
       await addDoc(collection(db, `users/${user.uid}/deals`), {
-        name: dealName,
-        value: parseFloat(dealValue),
+        name: dealName.trim(),
+        value,
         stage: dealStage,
         contactId: dealContactId || null,
         contactName: contact?.name || null,
         createdAt: new Date().toISOString(),
       });
 
-      toast.success('Deal added successfully!');
+      toast.success('Deal added');
+      setActiveTab('pipeline');
+      setStageFilter('all');
+      setDealSearch('');
       setIsDealDialogOpen(false);
       setDealName('');
       setDealValue('');
@@ -165,71 +160,41 @@ function CRMContent() {
     }
   };
 
-  const totalDealValue = deals?.reduce((sum: number, deal: any) => sum + (deal.value || 0), 0) || 0;
-  const wonDeals = deals?.filter((deal: any) => deal.stage === 'Closed Won').length || 0;
-  const activeDeals = deals?.filter((deal: any) => deal.stage !== 'Closed Won' && deal.stage !== 'Closed Lost') || [];
-  const closedWonDeals = deals?.filter((deal: any) => deal.stage === 'Closed Won') || [];
-  const closedLostDeals = deals?.filter((deal: any) => deal.stage === 'Closed Lost') || [];
-  const closedWonValue = closedWonDeals.reduce((sum: number, deal: any) => sum + (deal.value || 0), 0);
-  const pipelineValue = activeDeals.reduce((sum: number, deal: any) => sum + (deal.value || 0), 0);
-  const totalDeals = deals?.length || 0;
-  const winRate = totalDeals > 0 ? ((closedWonDeals.length / (closedWonDeals.length + closedLostDeals.length)) * 100) || 0 : 0;
-  const averageDealValue = totalDeals > 0 ? totalDealValue / totalDeals : 0;
-  
-  const handleGenerateAISummary = async () => {
-    if (!contacts || contacts.length === 0 && (!deals || deals.length === 0)) {
-      toast.error('No CRM data to analyze. Please add contacts or deals first.');
-      return;
-    }
-
-    setIsGeneratingSummary(true);
-    try {
-      const crmMetrics: CRMMetrics = {
-        totalContacts: contacts?.length || 0,
-        totalDeals: totalDeals,
-        activeDealsCount: activeDeals.length,
-        pipelineValue: pipelineValue,
-        closedWonCount: closedWonDeals.length,
-        closedWonValue: closedWonValue,
-        closedLostCount: closedLostDeals.length,
-        winRate: winRate,
-        averageDealValue: averageDealValue,
-      };
-      const summary = await generateCRMSummary(crmMetrics);
-      setAiSummary(summary);
-    } catch (error: any) {
-      console.error('Error generating CRM summary:', error);
-      toast.error(error.message || 'Failed to generate CRM summary. Please check your AI API configuration.');
-    } finally {
-      setIsGeneratingSummary(false);
-    }
-  };
+  const activeDeals = deals.filter(deal => deal.stage !== 'Closed Won' && deal.stage !== 'Closed Lost');
+  const pipelineValue = activeDeals.reduce((total, deal) => total + (Number(deal.value) || 0), 0);
+  const wonDeals = deals.filter(deal => deal.stage === 'Closed Won').length;
+  const matches = (search: string, ...fields: unknown[]) =>
+    fields.some(field => typeof field === 'string' && field.toLowerCase().includes(search.trim().toLowerCase()));
+  const filteredDeals = deals.filter(deal => matches(dealSearch, deal.name, deal.contactName) &&
+    (stageFilter === 'all' || (dealStages.includes(deal.stage) ? deal.stage : 'Lead') === stageFilter));
+  const filteredContacts = contacts.filter(contact => matches(contactSearch, contact.name, contact.email, contact.phone, contact.company));
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="flex items-center justify-between mb-6">
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">CRM</h1>
-          <p className="text-muted-foreground mt-2">Manage contacts and sales pipeline</p>
+          <h1 className="text-3xl font-semibold tracking-tight">CRM</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Track contacts and sales opportunities.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Dialog open={isContactDialogOpen} onOpenChange={setIsContactDialogOpen}>
             <DialogTrigger asChild>
               <Button variant="outline">
                 <Plus className="h-4 w-4 mr-2" />
-                Add Contact
+                Add contact
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add New Contact</DialogTitle>
-                <DialogDescription>Add a new contact to your CRM</DialogDescription>
+                <DialogTitle>Add contact</DialogTitle>
+                <DialogDescription>Save contact details and link them to deals.</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
+              <form className="space-y-4 pt-2" onSubmit={event => { event.preventDefault(); void handleAddContact(); }}>
                 <div className="space-y-2">
                   <Label htmlFor="contactName">Name *</Label>
                   <Input
                     id="contactName"
+                    required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Contact name"
@@ -239,6 +204,7 @@ function CRMContent() {
                   <Label htmlFor="contactEmail">Email *</Label>
                   <Input
                     id="contactEmail"
+                    required
                     type="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
@@ -263,29 +229,30 @@ function CRMContent() {
                     placeholder="Company name"
                   />
                 </div>
-                <Button onClick={handleAddContact} disabled={isSaving} className="w-full">
-                  {isSaving ? 'Adding...' : 'Add Contact'}
+                <Button type="submit" disabled={isSaving} className="w-full">
+                  {isSaving ? 'Adding...' : 'Add contact'}
                 </Button>
-              </div>
+              </form>
             </DialogContent>
           </Dialog>
           <Dialog open={isDealDialogOpen} onOpenChange={setIsDealDialogOpen}>
             <DialogTrigger asChild>
               <Button>
                 <Plus className="h-4 w-4 mr-2" />
-                Add Deal
+                Add deal
               </Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Add New Deal</DialogTitle>
-                <DialogDescription>Add a new deal to your pipeline</DialogDescription>
+                <DialogTitle>Add deal</DialogTitle>
+                <DialogDescription>Enter a value and choose where the deal starts.</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4 py-4">
+              <form className="space-y-4 pt-2" onSubmit={event => { event.preventDefault(); void handleAddDeal(); }}>
                 <div className="space-y-2">
                   <Label htmlFor="dealName">Deal Name *</Label>
                   <Input
                     id="dealName"
+                    required
                     value={dealName}
                     onChange={(e) => setDealName(e.target.value)}
                     placeholder="Deal name"
@@ -295,7 +262,9 @@ function CRMContent() {
                   <Label htmlFor="dealValue">Deal Value ($) *</Label>
                   <Input
                     id="dealValue"
+                    required
                     type="number"
+                    min="0"
                     step="0.01"
                     value={dealValue}
                     onChange={(e) => setDealValue(e.target.value)}
@@ -329,10 +298,10 @@ function CRMContent() {
                     ))}
                   </select>
                 </div>
-                <Button onClick={handleAddDeal} disabled={isSaving} className="w-full">
-                  {isSaving ? 'Adding...' : 'Add Deal'}
+                <Button type="submit" disabled={isSaving} className="w-full">
+                  {isSaving ? 'Adding...' : 'Add deal'}
                 </Button>
-              </div>
+              </form>
             </DialogContent>
           </Dialog>
         </div>
@@ -340,159 +309,108 @@ function CRMContent() {
 
 
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Contacts</CardTitle>
-            <User className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{contacts?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">All contacts</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Pipeline Value</CardTitle>
-            <Building className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">${totalDealValue.toFixed(2)}</div>
-            <p className="text-xs text-muted-foreground">All deals</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Won Deals</CardTitle>
-            <Building className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{wonDeals}</div>
-            <p className="text-xs text-muted-foreground">Closed won</p>
-          </CardContent>
-        </Card>
-      </div>
+      <dl className="grid gap-2 sm:grid-cols-3">
+        {[
+          { label: 'Open pipeline', value: dealsLoading || dealsError ? '—' : money.format(pipelineValue), detail: activeDeals.length + ' open deals' },
+          { label: 'Won deals', value: dealsLoading || dealsError ? '—' : wonDeals },
+          { label: 'Contacts', value: contactsLoading || contactsError ? '—' : contacts.length },
+        ].map(metric => (
+          <div key={metric.label} className="rounded-xl border bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">{metric.label}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{metric.value}</dd>
+            {metric.detail && !dealsLoading && !dealsError && <p className="text-xs text-muted-foreground">{metric.detail}</p>}
+          </div>
+        ))}
+      </dl>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Contacts */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Contacts</CardTitle>
-            <CardDescription>Manage your contacts</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {contactsLoading ? (
-              <p className="text-center text-muted-foreground py-8">Loading contacts...</p>
-            ) : !contacts || contacts.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No contacts yet</p>
-                <Button onClick={() => setIsContactDialogOpen(true)}>Add Contact</Button>
-              </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="min-w-0">
+        <TabsList aria-label="CRM views">
+          <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+          <TabsTrigger value="contacts">Contacts</TabsTrigger>
+        </TabsList>
+        <TabsContent value="pipeline" className="mt-4 space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:max-w-xs">
+              <Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input aria-label="Search deals" placeholder="Search deals" className="h-10 pl-9" value={dealSearch} onChange={event => setDealSearch(event.target.value)} />
+            </div>
+            <select aria-label="Filter by deal stage" className="h-10 rounded-md border bg-background px-3 text-sm" value={stageFilter} onChange={event => setStageFilter(event.target.value)}>
+              <option value="all">All stages</option>
+              {dealStages.map(stage => <option key={stage}>{stage}</option>)}
+            </select>
+          </div>
+          {dealsLoading ? <p role="status" className="p-5 text-sm text-muted-foreground">Loading deals…</p>
+            : dealsError ? <p role="alert" className="p-5 text-sm text-destructive">Could not load deals.</p>
+            : !deals.length ? (
+              <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">No deals yet. Add a deal to start tracking your pipeline.</div>
+            ) : !filteredDeals.length ? (
+              <p role="status" className="rounded-xl border p-5 text-sm text-muted-foreground">No deals match these filters.</p>
             ) : (
-              <div className="space-y-3">
-                {contacts.map((contact: any) => (
-                  <div key={contact.id} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div>
-                      <h3 className="font-semibold">{contact.name}</h3>
-                      <div className="flex items-center gap-3 mt-1 text-sm text-muted-foreground">
-                        {contact.email && (
-                          <span className="flex items-center gap-1">
-                            <Mail className="h-3 w-3" />
-                            {contact.email}
-                          </span>
-                        )}
-                        {contact.phone && (
-                          <span className="flex items-center gap-1">
-                            <Phone className="h-3 w-3" />
-                            {contact.phone}
-                          </span>
-                        )}
-                        {contact.company && (
-                          <span className="flex items-center gap-1">
-                            <Building className="h-3 w-3" />
-                            {contact.company}
-                          </span>
-                        )}
-                        {contact.source === 'online_store' && (
-                          <Badge variant="outline" className="text-[10px] bg-blue-50 text-blue-600 border-blue-200">
-                            <Globe className="h-2 w-2 mr-1" /> Store
-                          </Badge>
-                        )}
-                        {contact.totalOrders > 0 && (
-                          <span className="flex items-center gap-1 text-green-600 font-medium">
-                            <ShoppingCart className="h-3 w-3" />
-                            {contact.totalOrders} orders (${contact.totalSpent?.toFixed(2)})
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteContact(contact.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-red-500" />
-                    </Button>
-                  </div>
-                ))}
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {(stageFilter === 'all' ? dealStages : [stageFilter]).map(stage => {
+                  const stageDeals = filteredDeals.filter(deal => (dealStages.includes(deal.stage) ? deal.stage : 'Lead') === stage);
+                  return (
+                    <section key={stage} aria-label={stage} className="min-w-0 rounded-xl border bg-muted/30 p-3">
+                      <header className="mb-3 flex items-center justify-between gap-2 px-1">
+                        <h2 className="text-sm font-semibold">{stage}</h2>
+                        <Badge variant="outline" className="tabular-nums">{stageDeals.length}</Badge>
+                      </header>
+                      {stageDeals.length ? <ul className="space-y-2">
+                        {stageDeals.map(deal => (
+                          <li key={deal.id} className="space-y-3 rounded-lg border bg-card p-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="break-words text-sm font-medium">{deal.name}</p>
+                                {deal.contactName && <p className="break-words text-xs text-muted-foreground">{deal.contactName}</p>}
+                              </div>
+                              <p className="shrink-0 text-sm font-semibold tabular-nums">{money.format(Number(deal.value) || 0)}</p>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <select aria-label={'Stage for ' + deal.name} className="min-w-0 rounded-md border bg-background px-2 py-1.5 text-xs" value={stage} onChange={event => void handleUpdateDealStage(deal.id, event.target.value)}>
+                                {dealStages.map(option => <option key={option}>{option}</option>)}
+                              </select>
+                              <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={'Delete ' + deal.name} onClick={() => void handleDeleteDeal(deal.id)}><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul> : <p className="px-1 pb-2 text-xs text-muted-foreground">No deals</p>}
+                    </section>
+                  );
+                })}
               </div>
             )}
-          </CardContent>
-        </Card>
+        </TabsContent>
 
-        {/* Deals Pipeline */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Sales Pipeline</CardTitle>
-            <CardDescription>Track your deals</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {dealsLoading ? (
-              <p className="text-center text-muted-foreground py-8">Loading deals...</p>
-            ) : !deals || deals.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No deals yet</p>
-                <Button onClick={() => setIsDealDialogOpen(true)}>Add Deal</Button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {deals.map((deal: any) => (
-                  <div key={deal.id} className="p-3 border rounded-lg">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <h3 className="font-semibold">{deal.name}</h3>
-                        {deal.contactName && (
-                          <p className="text-sm text-muted-foreground">{deal.contactName}</p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={deal.stage}
-                          onChange={(e) => handleUpdateDealStage(deal.id, e.target.value)}
-                          className="text-xs px-2 py-1 rounded border"
-                        >
-                          {dealStages.map((stage) => (
-                            <option key={stage} value={stage}>{stage}</option>
-                          ))}
-                        </select>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDeleteDeal(deal.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-red-500" />
-                        </Button>
-                      </div>
+        <TabsContent value="contacts" className="mt-4 space-y-4">
+          <div className="relative w-full sm:max-w-xs">
+            <Search aria-hidden="true" className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <Input aria-label="Search contacts" placeholder="Search contacts" className="h-10 pl-9" value={contactSearch} onChange={event => setContactSearch(event.target.value)} />
+          </div>
+          {contactsLoading ? <p role="status" className="p-5 text-sm text-muted-foreground">Loading contacts…</p>
+            : contactsError ? <p role="alert" className="p-5 text-sm text-destructive">Could not load contacts.</p>
+            : !filteredContacts.length ? <p className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">{contacts.length ? 'No contacts match your search.' : 'No contacts yet.'}</p>
+            : <ul className="divide-y rounded-xl border bg-card">
+              {filteredContacts.map(contact => (
+                <li key={contact.id} className="flex items-start gap-3 p-4">
+                  <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{contact.name?.trim().charAt(0).toUpperCase() || '?'}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <h2 className="break-all text-sm font-semibold">{contact.name}</h2>
+                      {contact.company && <span className="break-all text-sm text-muted-foreground">{contact.company}</span>}
+                      {contact.source === 'online_store' && <Badge variant="outline">Online store</Badge>}
                     </div>
-                    <div className="text-lg font-bold">${deal.value?.toFixed(2) || '0.00'}</div>
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                      {contact.email && <a href={'mailto:' + contact.email} className="inline-flex min-w-0 items-center gap-1 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{contact.email}</span></a>}
+                      {contact.phone && <a href={'tel:' + contact.phone} className="inline-flex items-center gap-1 hover:underline"><Phone className="h-3.5 w-3.5" />{contact.phone}</a>}
+                      {contact.totalOrders > 0 && <span>{contact.totalOrders} orders · {money.format(Number(contact.totalSpent) || 0)}</span>}
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                  <Button type="button" variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive" aria-label={'Delete ' + contact.name} onClick={() => void handleDeleteContact(contact.id)}><Trash2 className="h-4 w-4" /></Button>
+                </li>
+              ))}
+            </ul>}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

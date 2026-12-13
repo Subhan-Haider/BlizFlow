@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
 /**
  * Invoice Email Utility
  * Generates email content and sends invoices to customers
@@ -62,34 +64,27 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
     }
   };
 
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-</head>
-<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
-    <h1 style="color: #2c3e50; margin: 0;">Invoice ${invoice.invoiceNumber}</h1>
+  return renderPremiumEmail(`
+  <div style="background: #f0f6f3; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <h1 style="color: #17493d; margin: 0;${emailStyles.heading}">Invoice ${invoice.invoiceNumber}</h1>
   </div>
 
   <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
     <p>Dear ${invoice.clientName},</p>
-    
+
     <p>Please find attached your invoice <strong>#${invoice.invoiceNumber}</strong>.</p>
 
-    <div style="margin: 20px 0; padding: 15px; background: #f9f9f9; border-left: 4px solid #3498db;">
+    <div style="margin: 20px 0; padding: 15px; background: #f0f6f3; border-left: 4px solid #9ab8a9;">
       <p style="margin: 5px 0;"><strong>Issue Date:</strong> ${formatDate(invoice.issueDate)}</p>
       <p style="margin: 5px 0;"><strong>Due Date:</strong> ${formatDate(invoice.dueDate)}</p>
-      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #2c3e50;">$${Number(invoice.total || 0).toFixed(2)}</span></p>
+      <p style="margin: 5px 0;"><strong>Total Amount:</strong> <span style="font-size: 18px; color: #17493d;">$${Number(invoice.total || 0).toFixed(2)}</span></p>
     </div>
 
-    <h3 style="color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px;">Invoice Details</h3>
-    
+    <h3 style="color: #17493d; border-bottom: 2px solid #9ab8a9; padding-bottom: 10px;">Invoice Details</h3>
+
     <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
       <thead>
-        <tr style="background: #2c3e50; color: white;">
+        <tr style="background: #17493d; color: white;">
           <th style="padding: 12px; text-align: left;">Description</th>
           <th style="padding: 12px; text-align: center;">Qty</th>
           <th style="padding: 12px; text-align: right;">Unit Price</th>
@@ -111,7 +106,7 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
           <td style="padding: 8px 15px; text-align: right; font-weight: bold;">Tax:</td>
           <td style="padding: 8px 15px; text-align: right;">$${Number(invoice.tax || 0).toFixed(2)}</td>
         </tr>
-        <tr style="background: #2c3e50; color: white;">
+        <tr style="background: #17493d; color: white;">
           <td style="padding: 12px 15px; text-align: right; font-weight: bold; font-size: 18px;">Total:</td>
           <td style="padding: 12px 15px; text-align: right; font-weight: bold; font-size: 18px;">$${Number(invoice.total || 0).toFixed(2)}</td>
         </tr>
@@ -119,7 +114,7 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
     </div>
 
     ${invoice.notes ? `
-      <div style="margin-top: 20px; padding: 15px; background: #f9f9f9; border-left: 4px solid #3498db;">
+      <div style="margin-top: 20px; padding: 15px; background: #f0f6f3; border-left: 4px solid #9ab8a9;">
         <strong>Notes:</strong>
         <p style="margin: 5px 0;">${invoice.notes}</p>
       </div>
@@ -131,16 +126,14 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
     </div>
 
     <p style="margin-top: 30px;">Thank you for your business!</p>
-    
+
     <p>Best regards,<br>BlizFlow Team</p>
   </div>
 
   <div style="text-align: center; margin-top: 20px; color: #7f8c8d; font-size: 12px;">
     <p>This is an automated email from BlizFlow Business Management System.</p>
   </div>
-</body>
-</html>
-  `;
+`);
 }
 
 export function generateInvoiceEmailText(invoice: InvoiceData): string {
@@ -212,7 +205,7 @@ export async function sendInvoiceEmail(
   }
 
   try {
-    const response = await fetch('/api/send-invoice-email', {
+    const response = await emailRequest('/api/send-invoice-email', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

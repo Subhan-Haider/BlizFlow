@@ -83,11 +83,11 @@ export const signInWithGoogle = async () => {
         `2. Click "Create Credentials" → "OAuth client ID"\n` +
         `3. Choose application type: "Web application"\n` +
         `4. Add authorized origins:\n` +
-        `   - https://blizflow.online\n` +
+        `   - blizflow.subhanh.com\n` +
         `   - https://www.blizflow.online\n` +
         `   - http://localhost:3000 (for local development)\n` +
         `5. Add authorized redirect URIs:\n` +
-        `   - https://blizflow.online/sign-in\n` +
+        `   - blizflow.subhanh.com/sign-in\n` +
         `   - https://www.blizflow.online/sign-in\n` +
         `   - http://localhost:3000/sign-in\n` +
         `6. Copy the Client ID and Client Secret\n` +

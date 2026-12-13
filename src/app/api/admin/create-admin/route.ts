@@ -1,3 +1,4 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import DOMAIN_CONFIG from '@/config/domain';
@@ -29,31 +30,16 @@ async function sendAdminInvitationEmail(email: string, password: string, activat
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL;
 
   const emailSubject = 'Welcome to BlizFlow - Admin Account Created';
-  const emailHTML = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-        .credentials { background: #fff; padding: 20px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #667eea; }
-        .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>🎉 Welcome to BlizFlow!</h1>
+  const emailHTML = renderPremiumEmail(`
+      <div class="container" style="${emailStyles.container}">
+        <div class="header" style="${emailStyles.header}">
+          <h1 style="${emailStyles.heading}">🎉 Welcome to BlizFlow!</h1>
           <p>Your Admin Account Has Been Created</p>
         </div>
-        <div class="content">
+        <div class="content" style="${emailStyles.content}">
           <p>Hello,</p>
           <p>You have been invited to join BlizFlow as an administrator. Your account has been created and you can now access the admin panel.</p>
-          
+
           <div class="credentials">
             <h3>Your Login Credentials:</h3>
             <p><strong>Email:</strong> ${email}</p>
@@ -75,17 +61,23 @@ async function sendAdminInvitationEmail(email: string, password: string, activat
             <li>Start managing your business with BlizFlow!</li>
           </ol>
 
-          <a href="${appUrl}/sign-in" class="button">Sign In Now</a>
+          <a href="${appUrl}/sign-in" class="button" style="${emailStyles.button}">Sign In Now</a>
 
           <p>If you have any questions, please contact the super admin who created your account.</p>
         </div>
-        <div class="footer">
+        <div class="footer" style="${emailStyles.footer}">
           <p>This is an automated email from BlizFlow. Please do not reply to this email.</p>
         </div>
       </div>
-    </body>
-    </html>
-  `;
+    `, `<style>
+        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { background: linear-gradient(135deg, #047857 0%, #115e59 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+        .button { display: inline-block; padding: 12px 30px; background: #047857; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .credentials { background: #fff; padding: 20px; border-radius: 5px; margin: 20px 0; border-left: 4px solid #047857; }
+        .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+      </style>`);
 
   const emailText = `
 Welcome to BlizFlow!

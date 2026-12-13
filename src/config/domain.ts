@@ -12,13 +12,13 @@ export const DOMAIN_CONFIG = {
 
   // Base URLs
   BASE_URL: process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'production'
-    ? 'https://blizflow.online'
+    ? 'blizflow.subhanh.com'
     : `http://${process.env.NEXT_PUBLIC_DEV_HOST || 'localhost:3000'}`),
 
   // API endpoints
   API: {
     BASE: `${process.env.NEXT_PUBLIC_APP_URL || (process.env.NODE_ENV === 'production'
-      ? 'https://blizflow.online'
+      ? 'blizflow.subhanh.com'
       : `http://${process.env.NEXT_PUBLIC_DEV_HOST || 'localhost:3000'}`)}/api`,
     AUTH: '/api/auth',
     INVOICES: '/api/invoices',

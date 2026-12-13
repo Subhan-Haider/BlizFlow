@@ -246,50 +246,6 @@ export function SettingsTab({ user }: { user: any }) {
             </CardContent>
           </Card>
 
-          {/* Feature Flags */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                Feature Flags
-              </CardTitle>
-              <CardDescription>Enable or disable app features</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Enable Subscriptions</Label>
-                  <p className="text-sm text-gray-500">Allow subscription plans</p>
-                </div>
-                <Switch
-                  checked={settings.enableSubscriptions}
-                  onCheckedChange={(checked) => setSettings({ ...settings, enableSubscriptions: checked })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Enable Free Trial</Label>
-                  <p className="text-sm text-gray-500">Allow free trial subscriptions</p>
-                </div>
-                <Switch
-                  checked={settings.enableTrial}
-                  onCheckedChange={(checked) => setSettings({ ...settings, enableTrial: checked })}
-                />
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <Label>Enable Payments</Label>
-                  <p className="text-sm text-gray-500">Allow payment processing</p>
-                </div>
-                <Switch
-                  checked={settings.enablePayments}
-                  onCheckedChange={(checked) => setSettings({ ...settings, enablePayments: checked })}
-                />
-              </div>
-
-            </CardContent>
-          </Card>
-
           {/* Notification Settings */}
           <Card>
             <CardHeader>

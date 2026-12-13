@@ -80,18 +80,6 @@ replaceInFile(
   ''
 );
 
-// Pricing
-replaceInFile(
-  path.join(__dirname, '..', 'src/app/pricing/page.tsx'),
-  /AI Assistant/g,
-  'Smart Assistant'
-);
-replaceInFile(
-  path.join(__dirname, '..', 'src/app/pricing/page.tsx'),
-  /Advanced AI features/g,
-  'Advanced automation features'
-);
-
 // Features
 replaceInFile(
   path.join(__dirname, '..', 'src/app/features/page.tsx'),

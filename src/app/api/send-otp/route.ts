@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Dynamically import nodemailer to handle cases where it's not installed
@@ -24,8 +26,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (typeof email !== 'string' || typeof otp !== 'string' || !/^\d{6}$/.test(otp)) {
+      return NextResponse.json({ success: false, error: 'Invalid email or verification code' }, { status: 400 });
+    }
+
+    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('send-otp', email))) {
+      return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
+    }
+
     // Check if nodemailer is installed
-    if (!nodemailer) {
+    if (!isMailHubConfigured() && !nodemailer) {
       console.warn('Nodemailer not installed. OTP will be logged to console.');
       console.log(`🔑 OTP for ${email}: ${otp}`);
       return NextResponse.json({
@@ -46,7 +56,7 @@ export async function POST(request: NextRequest) {
     const smtpRequireTLS = process.env.SMTP_REQUIRE_TLS !== 'false'; // STARTTLS for port 587
 
     // If no SMTP password configured, log OTP for development
-    if (!smtpPass) {
+    if (!isMailHubConfigured() && !smtpPass) {
       console.warn('SMTP not configured. OTP will be logged to console.');
       console.log(`🔑 OTP for ${email}: ${otp}`);
       return NextResponse.json({
@@ -59,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create transporter with STARTTLS support
-    const transporter = nodemailer.createTransport({
+    const transporter = isMailHubConfigured() ? null : nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
       secure: smtpSecure || smtpPort === 465, // true for SSL (port 465), false for STARTTLS (port 587)
@@ -76,7 +86,7 @@ export async function POST(request: NextRequest) {
 
     // Verify SMTP connection (optional, but helpful for debugging)
     try {
-      await transporter.verify();
+      if (transporter) await transporter.verify();
     } catch (verifyError: any) {
       console.error('SMTP verification failed:', verifyError);
       return NextResponse.json(
@@ -90,12 +100,37 @@ export async function POST(request: NextRequest) {
     }
 
     // Email content
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
+    const htmlContent = renderPremiumEmail(`
+          <div class="container" style="${emailStyles.container}">
+            <div class="header" style="${emailStyles.header}">
+              <h1 style="${emailStyles.heading}">Email Verification</h1>
+            </div>
+
+            <p>Hello,</p>
+
+            <p>You've requested a verification code to verify your email address.</p>
+
+            <p>Your verification code is:</p>
+
+            <div class="otp-code" style="${emailStyles.code}">${otp}</div>
+
+            <div class="warning" style="${emailStyles.warning}">
+              <strong>⚠️ Security Notice:</strong>
+              <ul>
+                <li>This code will expire in 10 minutes</li>
+                <li>Never share this code with anyone</li>
+                <li>If you didn't request this code, please ignore this email</li>
+              </ul>
+            </div>
+
+            <p>Enter this code in the app to complete your verification.</p>
+
+            <div class="footer" style="${emailStyles.footer}">
+              <p>This is an automated message. Please do not reply to this email.</p>
+              <p>&copy; ${new Date().getFullYear()} BlizFlow. All rights reserved.</p>
+            </div>
+          </div>
+        `, `<style>
             body {
               font-family: Arial, sans-serif;
               line-height: 1.6;
@@ -140,41 +175,7 @@ export async function POST(request: NextRequest) {
               margin: 20px 0;
               border-radius: 4px;
             }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>🔐 Email Verification</h1>
-            </div>
-            
-            <p>Hello,</p>
-            
-            <p>You've requested a verification code to verify your email address.</p>
-            
-            <p>Your verification code is:</p>
-            
-            <div class="otp-code">${otp}</div>
-            
-            <div class="warning">
-              <strong>⚠️ Security Notice:</strong>
-              <ul>
-                <li>This code will expire in 10 minutes</li>
-                <li>Never share this code with anyone</li>
-                <li>If you didn't request this code, please ignore this email</li>
-              </ul>
-            </div>
-            
-            <p>Enter this code in the app to complete your verification.</p>
-            
-            <div class="footer">
-              <p>This is an automated message. Please do not reply to this email.</p>
-              <p>&copy; ${new Date().getFullYear()} BlizFlow. All rights reserved.</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
+          </style>`);
 
     const textContent = `
 Email Verification
@@ -204,7 +205,7 @@ This is an automated message. Please do not reply to this email.
       text: textContent,
     };
 
-    const info = await transporter.sendMail(mailOptions);
+    const info = transporter ? await transporter.sendMail(mailOptions) : await sendMailHubEmail(mailOptions);
 
     console.log('OTP email sent successfully:', info.messageId);
     console.log('Email sent to:', email);
@@ -215,6 +216,9 @@ This is an automated message. Please do not reply to this email.
       messageId: info.messageId,
     });
   } catch (error: any) {
+    if (isMailHubConfigured()) {
+      return NextResponse.json({ success: false, error: 'Unable to send verification email' }, { status: 502 });
+    }
     console.error('Error sending OTP:', error);
     const errorEmail = email || 'unknown';
     const errorOtp = otp || 'unknown';

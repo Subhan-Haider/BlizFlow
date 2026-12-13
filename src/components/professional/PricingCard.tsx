@@ -24,7 +24,7 @@ export function PricingCard({ name, price, period, features, popular = false, gr
       style={{ animationDelay: `${delay}s` }}
     >
       {popular && (
-        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-2 rounded-full text-sm font-semibold shadow-lg whitespace-nowrap">
+        <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-blue-600 to-emerald-600 text-white px-6 py-2 rounded-full text-sm font-semibold shadow-lg whitespace-nowrap">
           Most Popular
         </div>
       )}
@@ -51,7 +51,7 @@ export function PricingCard({ name, price, period, features, popular = false, gr
           <Button
             className={`w-full py-6 text-lg font-semibold ${
               popular
-                ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg'
+                ? 'bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white shadow-lg'
                 : ''
             }`}
             variant={popular ? 'default' : 'outline'}

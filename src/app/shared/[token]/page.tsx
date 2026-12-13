@@ -350,7 +350,7 @@ export default function SharedResourcePage() {
               {isDocument ? (
                 <FileText className="h-8 w-8 text-blue-600" />
               ) : (
-                <FolderKanban className="h-8 w-8 text-purple-600" />
+                <FolderKanban className="h-8 w-8 text-emerald-600" />
               )}
               <div>
                 <CardTitle>{resource.name}</CardTitle>

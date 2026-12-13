@@ -66,9 +66,9 @@ class WhiteLabelService {
       enabled: false,
       branding: {
         companyName: 'BlizFlow',
-        primaryColor: '#667eea',
-        secondaryColor: '#764ba2',
-        accentColor: '#f093fb',
+        primaryColor: '#047857',
+        secondaryColor: '#115e59',
+        accentColor: '#5eead4',
       },
       removeBranding: false,
       emailBranding: {

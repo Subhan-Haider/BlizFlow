@@ -1,3 +1,5 @@
+import { isMailHubConfigured } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import emailRoutingService from '@/services/emailRoutingService';
 
@@ -7,6 +9,9 @@ import emailRoutingService from '@/services/emailRoutingService';
  */
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const body = await request.json();
     const { purpose, to, from, subject, html, text, attachments } = body;
 
@@ -35,7 +40,7 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           success: true,
           skipped: true,
-          message: 'Email skipped — SMTP not configured. Add SMTP credentials in Admin Panel or .env.local.',
+          message: 'Email skipped - SMTP not configured. Add SMTP credentials in Admin Panel or .env.local.',
         });
       }
 

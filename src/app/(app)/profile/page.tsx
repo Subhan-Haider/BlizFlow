@@ -258,14 +258,6 @@ export default function ProfilePage() {
     }
   };
 
-  const handlePayNow = () => {
-    if (subscription) {
-      router.push(`/checkout?plan=${subscription.plan}&billing=${subscription.billing}`);
-    } else {
-      router.push('/subscription');
-    }
-  };
-
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
@@ -739,15 +731,6 @@ export default function ProfilePage() {
                 My Permissions
               </Button>
             </Link>
-            {/* Show subscription link only for owners/admins */}
-            {(userRole === 'owner' || userRole === 'admin') && (
-              <Link href="/settings/subscription" className="block">
-                <Button variant="outline" className="w-full justify-start">
-                  <Wallet className="h-4 w-4 mr-2" />
-                  Subscription
-                </Button>
-              </Link>
-            )}
             {/* Show business settings only for owners/admins */}
             {(userRole === 'owner' || userRole === 'admin') && (
               <>

@@ -9,7 +9,6 @@ import { useState, useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useUser } from '@/firebase/auth/use-user';
-import { useSubscription } from '@/hooks/useSubscription';
 import { usePathname } from 'next/navigation';
 
 // Lazy import for AdBlockerDetector
@@ -66,7 +65,6 @@ interface AdDisplayProps {
 function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
   const { user } = useUser();
   const pathname = usePathname();
-  const { subscription } = useSubscription();
   const [ads, setAds] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [adBlocked, setAdBlocked] = useState(false);
@@ -81,7 +79,7 @@ function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
         setAdBlockerDetector(() => Component);
       });
     }
-  }, [user, subscription, pathname, type, position]);
+  }, [user, pathname, type, position]);
 
   const loadAds = async () => {
     setLoading(true);
@@ -91,8 +89,7 @@ function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
       
       // If no user, still try to load ads (for public pages)
       if (!user) {
-        // For non-authenticated users, show ads to 'free' plan
-        const userAds = await service.getAdsForUser('anonymous', 'free', pathname);
+        const userAds = await service.getAdsForUser('anonymous', pathname);
         
         console.log('[AdDisplay] Loaded ads for anonymous user:', {
           totalAds: userAds.length,
@@ -119,17 +116,15 @@ function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
         return;
       }
 
-      const userPlan = subscription?.plan || 'free';
-      const userAds = await service.getAdsForUser(user.uid, userPlan, pathname);
+      const userAds = await service.getAdsForUser(user.uid, pathname);
       
       console.log('[AdDisplay] Loaded ads for user:', {
         userId: user.uid,
-        plan: userPlan,
         pathname,
         totalAds: userAds.length,
         type,
         position,
-        ads: userAds.map((ad: any) => ({ id: ad.id, name: ad.name, type: ad.type, position: ad.position, enabled: ad.enabled, showToPlans: ad.showToPlans }))
+        ads: userAds.map((ad: any) => ({ id: ad.id, name: ad.name, type: ad.type, position: ad.position, enabled: ad.enabled }))
       });
       
       // Filter by type and position if specified
@@ -208,7 +203,6 @@ function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
     position,
     pathname,
     user: user?.uid || 'anonymous',
-    userPlan: subscription?.plan || 'free',
   });
 
   if (ads.length === 0) {
@@ -217,14 +211,11 @@ function AdDisplay({ type, position, className = '' }: AdDisplayProps) {
       position,
       pathname,
       user: user?.uid || 'anonymous',
-      userPlan: subscription?.plan || 'free',
       'Steps to fix': [
         '1. Go to Admin > Ads Management',
         '2. Ensure at least one ad is enabled',
         `3. Ensure ad type matches: "${type}"`,
         `4. Ensure ad position matches: "${position}"`,
-        '5. Check if showToPlans includes your plan (or is empty)',
-        '6. Check if hideFromPlans excludes your plan',
       ]
     });
     return null;

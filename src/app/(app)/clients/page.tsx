@@ -2,10 +2,12 @@
 
 type ClientData = any;
 const handleGenerateClientNotes = async (m: any) => {};
-const handleGenerateEmailDraft = async () => {};
 
 
 
+
+import { renderPlainTextEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
 import { useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
@@ -22,7 +24,7 @@ import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
 import { FeatureLock } from '@/components/FeatureLock';
 
-import { callOpenRouter } from '@/lib/api/openrouter';
+
 import { updateDoc } from 'firebase/firestore';
 
 export default function ClientsPage() {
@@ -61,7 +63,22 @@ function ClientsContent() {
   const [selectedClientForNotes, setSelectedClientForNotes] = useState<any>(null);
   const [clientNotes, setClientNotes] = useState<string | null>(null);
   const [isGeneratingNotes, setIsGeneratingNotes] = useState(false);
-  const [isGeneratingEmail, setIsGeneratingEmail] = useState(false);
+  const handleGenerateEmailDraft = () => {
+    const greeting = 'Dear ' + (selectedClient?.name || 'Customer') + ',';
+    const closing = 'Best regards,\n' + (user?.displayName || 'Your Team');
+    const intro = 'I hope this email finds you well.';
+    const starter = [greeting, intro, closing].join('\n\n');
+    const topic = emailSubject.trim();
+    const line = topic && topic !== 'Hello ' + selectedClient?.name
+      ? 'I’m writing about “' + topic + '”. Please let me know if you have any questions.'
+      : 'Please let me know if there’s anything I can help with.';
+    if (!emailContent.trim() || emailContent === starter) {
+      setEmailContent([greeting, intro, line, closing].join('\n\n'));
+    } else {
+      setEmailContent(emailContent.replace(/I hope this email finds you well\./, 'I hope you’re doing well.'));
+      toast.success('Kept your existing draft.');
+    }
+  };
   const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState<any>(null);
@@ -158,26 +175,26 @@ function ClientsContent() {
     }
   };
 
-  
+
 
 
 
   const handleSaveClientNotes = async () => {
     if (!selectedClientForNotes || !user || !clientNotes) return;
     setIsSavingNotes(true);
-    
+
     try {
       const clientRef = doc(db, `users/${user.uid}/clients`, selectedClientForNotes.id);
-      
+
       // Combine existing notes with new AI notes if there are existing notes
       const existingNotes = selectedClientForNotes.notes ? selectedClientForNotes.notes + '\n\n' : '';
       const newNotes = existingNotes + '--- AI Notes ---\n' + clientNotes;
-      
+
       await updateDoc(clientRef, {
         notes: newNotes,
         updatedAt: new Date().toISOString(),
       });
-      
+
       toast.success('Notes saved to client profile!');
       setShowClientNotesModal(false);
       setSelectedClientForNotes(null);
@@ -192,7 +209,7 @@ function ClientsContent() {
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    
+
     // Check total size limit (10MB)
     const totalSize = files.reduce((acc, file) => acc + file.size, 0);
     if (totalSize > 10 * 1024 * 1024) {
@@ -223,128 +240,70 @@ function ClientsContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
-      <div className="container mx-auto py-6 lg:py-8 px-4 sm:px-6 max-w-7xl">
+    <div className="min-w-0">
+      <div className="mx-auto w-full max-w-6xl py-3 sm:py-6">
         {/* Header Section */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 Clients
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">Manage and organize your client relationships</p>
+              <p className="text-muted-foreground mt-2 text-sm sm:text-base">Keep client contacts and billing details together.</p>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all">
+                <Button className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Client
+                  Add client
                 </Button>
               </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New Client</DialogTitle>
-              <DialogDescription>Add a new client to your database</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Name *</Label>
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:hidden">
-                    <User className="w-5 h-5" />
-                  </span>
-                  <Input
-                    id="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Client name"
-                    className="w-full h-12 min-h-[49px] rounded-md border border-input bg-background pl-10 md:pl-4 pr-4 text-sm md:text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email *</Label>
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:hidden">
-                    <Mail className="w-5 h-5" />
-                  </span>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="client@example.com"
-                    className="w-full h-12 min-h-[49px] rounded-md border border-input bg-background pl-10 md:pl-4 pr-4 text-sm md:text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone</Label>
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:hidden">
-                    <Phone className="w-5 h-5" />
-                  </span>
-                  <Input
-                    id="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Phone number"
-                    className="w-full h-12 min-h-[49px] rounded-md border border-input bg-background pl-10 md:pl-4 pr-4 text-sm md:text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="company">Company</Label>
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:hidden">
-                    <Building className="w-5 h-5" />
-                  </span>
-                  <Input
-                    id="company"
-                    value={company}
-                    onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Company name"
-                    className="w-full h-12 min-h-[49px] rounded-md border border-input bg-background pl-10 md:pl-4 pr-4 text-sm md:text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="address">Address</Label>
-                <div className="relative w-full">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground md:hidden">
-                    <MapPin className="w-5 h-5" />
-                  </span>
-                  <Input
-                    id="address"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Address"
-                    className="w-full h-12 min-h-[49px] rounded-md border border-input bg-background pl-10 md:pl-4 pr-4 text-sm md:text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="notes">Notes</Label>
-                <Textarea
-                  id="notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Additional notes about this client..."
-                  className="min-h-[100px] resize-none"
-                />
-              </div>
-              <Button type="button" onClick={handleAddClient} disabled={isSaving} className="w-full">
-                {isSaving ? 'Adding...' : 'Add Client'}
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+              <DialogContent aria-labelledby="add-client-title" className="max-h-[85dvh] max-w-xl gap-0 bg-card p-0 text-card-foreground shadow-xl backdrop-blur-none">
+                <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-12">
+                  <DialogTitle id="add-client-title">Add client</DialogTitle>
+                  <DialogDescription>Name and email are required.</DialogDescription>
+                </DialogHeader>
+                <form onSubmit={(event) => { event.preventDefault(); if (!isSaving) void handleAddClient(); }}>
+                  <div className="grid gap-4 p-5 sm:grid-cols-2 sm:px-6">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="client-name">Name</Label>
+                      <Input id="client-name" value={name} onChange={(e) => setName(e.target.value)} required />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="client-email">Email</Label>
+                      <Input id="client-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="client-company">Company</Label>
+                      <Input id="client-company" value={company} onChange={(e) => setCompany(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="client-phone">Phone</Label>
+                      <Input id="client-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="client-address">Address</Label>
+                      <Input id="client-address" value={address} onChange={(e) => setAddress(e.target.value)} />
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label htmlFor="client-notes">Notes</Label>
+                      <Textarea id="client-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+                    </div>
+                  </div>
+                  <div className="flex justify-end gap-2 border-t border-border/70 bg-muted/20 px-5 py-3 sm:px-6">
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+                    <Button type="submit" disabled={isSaving} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
+                      {isSaving ? 'Adding…' : 'Add client'}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
       {loading ? (
-        <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0">
+        <Card className="rounded-xl border-border/80 bg-card shadow-sm">
           <CardContent className="py-12">
             <div className="flex flex-col items-center justify-center">
               <Loader2 className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400 mb-4" />
@@ -353,90 +312,15 @@ function ClientsContent() {
           </CardContent>
         </Card>
       ) : !clients || clients.length === 0 ? (
-        <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0">
-          <CardContent className="py-16 text-center">
+        <Card className="rounded-xl border-border/80 bg-card shadow-sm">
+          <CardContent className="px-5 py-8 text-center sm:py-10">
             <div className="max-w-md mx-auto">
-              <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full flex items-center justify-center">
-                <Users className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+              <div className="mx-auto mb-3 grid size-11 place-items-center rounded-lg bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                <Users className="size-5" />
               </div>
               <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">No clients yet</h3>
-              <p className="text-muted-foreground mb-6">Get started by adding your first client</p>
-              <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Your First Client
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Add New Client</DialogTitle>
-                    <DialogDescription>Add a new client to your database</DialogDescription>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name-empty">Name *</Label>
-                      <Input
-                        id="name-empty"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="Client name"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email-empty">Email *</Label>
-                      <Input
-                        id="email-empty"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="client@example.com"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="phone-empty">Phone</Label>
-                      <Input
-                        id="phone-empty"
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="Phone number"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="company-empty">Company</Label>
-                      <Input
-                        id="company-empty"
-                        value={company}
-                        onChange={(e) => setCompany(e.target.value)}
-                        placeholder="Company name"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="address-empty">Address</Label>
-                      <Input
-                        id="address-empty"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Address"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="notes-empty">Notes</Label>
-                      <Textarea
-                        id="notes-empty"
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder="Additional notes about this client..."
-                        className="min-h-[80px] resize-none"
-                      />
-                    </div>
-                    <Button type="button" onClick={handleAddClient} disabled={isSaving} className="w-full">
-                      {isSaving ? 'Adding...' : 'Add Client'}
-                    </Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
+              <p className="text-sm text-muted-foreground">Add a client to keep their contact details ready for invoices.</p>
+
             </div>
           </CardContent>
         </Card>
@@ -445,19 +329,19 @@ function ClientsContent() {
           {clients.map((client: any) => (
             <Card 
               key={client.id}
-              className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all duration-200 border-l-4 border-l-blue-500 dark:border-l-blue-400 group"
+              className="min-w-0 rounded-xl border-border/80 bg-card shadow-sm"
             >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex-1 min-w-0">
-                    <CardTitle className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                    <CardTitle className="mb-1 text-base font-semibold text-foreground">
                       {client.name}
                     </CardTitle>
                     <CardDescription className="text-sm font-medium text-gray-600 dark:text-gray-400">
                       {client.company || 'No company'}
                     </CardDescription>
                   </div>
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 flex items-center justify-center flex-shrink-0">
+                  <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-emerald-50 dark:bg-emerald-950">
                     <span className="text-blue-600 dark:text-blue-400 font-semibold text-sm">
                       {client.name.charAt(0).toUpperCase()}
                     </span>
@@ -484,8 +368,8 @@ function ClientsContent() {
                   )}
                   {client.company && (
                     <div className="flex items-center gap-2.5 text-sm text-gray-700 dark:text-gray-300">
-                      <div className="p-1.5 bg-purple-50 dark:bg-purple-900/20 rounded-md">
-                        <Building className="h-3.5 w-3.5 text-purple-600 dark:text-purple-400" />
+                      <div className="p-1.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-md">
+                        <Building className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                       </div>
                       <span className="truncate">{client.company}</span>
                     </div>
@@ -503,7 +387,7 @@ function ClientsContent() {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
-                  
+
                   {client.email && (
                     <Button
                       variant="outline"
@@ -580,16 +464,11 @@ function ClientsContent() {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="absolute bottom-2 right-2 h-8 text-xs bg-purple-100/50 hover:bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 dark:text-purple-300"
+                    className="absolute bottom-2 right-2 h-8 text-xs bg-emerald-100/50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 dark:text-emerald-300"
                     onClick={handleGenerateEmailDraft}
-                    disabled={isGeneratingEmail}
                   >
-                    {isGeneratingEmail ? (
-                      <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3 w-3 mr-1" />
-                    )}
-                    {isGeneratingEmail ? 'Drafting...' : 'AI Draft'}
+                    <Sparkles className="h-3 w-3 mr-1" />
+                    AI Draft
                   </Button>
                 </div>
               </div>
@@ -651,7 +530,7 @@ function ClientsContent() {
 
                     setSendingEmailId(selectedClient.id);
                     try {
-                      const response = await fetch('/api/emails/bulk-send', {
+                      const response = await emailRequest('/api/emails/bulk-send', {
                         method: 'POST',
                         headers: {
                           'Content-Type': 'application/json',
@@ -659,7 +538,7 @@ function ClientsContent() {
                         body: JSON.stringify({
                           recipients: [selectedClient.email],
                           subject: emailSubject,
-                          html: emailContent.replace(/\n/g, '<br>'),
+                          html: renderPlainTextEmail(emailSubject, emailContent),
                           text: emailContent,
                           emailPurpose: 'notifications',
                           attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
@@ -667,7 +546,7 @@ function ClientsContent() {
                       });
 
                       const result = await response.json();
-                      
+
                       if (result.success) {
                         toast.success(`Email sent to ${selectedClient.name}!`);
                         setShowEmailModal(false);
@@ -868,18 +747,18 @@ function AIClientNotesModal({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col p-0">
         <DialogHeader className="p-6 pb-2">
           <DialogTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-purple-600" />
+            <Sparkles className="h-5 w-5 text-emerald-600" />
             AI-Generated Notes: {client.name}
           </DialogTitle>
           <DialogDescription>
             AI-powered summary and talking points for your client meeting
           </DialogDescription>
         </DialogHeader>
-        
+
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {isGenerating ? (
             <div className="flex flex-col items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-purple-600 mb-4" />
+              <Loader2 className="h-8 w-8 animate-spin text-emerald-600 mb-4" />
               <p className="text-muted-foreground">Generating client notes...</p>
             </div>
           ) : clientNotes ? (
@@ -944,7 +823,7 @@ function AIClientNotesModal({
             </Button>
             <Button
               variant="secondary"
-              className="flex-1 min-w-[120px] bg-purple-100 hover:bg-purple-200 text-purple-700 dark:bg-purple-900/30 dark:hover:bg-purple-900/50 dark:text-purple-300"
+              className="flex-1 min-w-[120px] bg-emerald-100 hover:bg-emerald-200 text-emerald-700 dark:bg-emerald-900/30 dark:hover:bg-emerald-900/50 dark:text-emerald-300"
               onClick={onRegenerate}
               disabled={isGenerating || isSaving}
             >
@@ -953,7 +832,7 @@ function AIClientNotesModal({
             </Button>
             <Button
               variant="default"
-              className="flex-[2] min-w-[140px] bg-purple-600 hover:bg-purple-700 text-white"
+              className="flex-[2] min-w-[140px] bg-emerald-600 hover:bg-emerald-700 text-white"
               onClick={onSave}
               disabled={isSaving || !clientNotes}
             >

@@ -1,5 +1,7 @@
 'use client';
 
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -202,47 +204,38 @@ export function ShareDialog({
 
         if (shareLink) {
           const emailSubject = `${user.displayName || user.email || 'Someone'} shared a ${resourceType} with you`;
-          const emailHtml = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-              <meta charset="utf-8">
-              <style>
-                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-                .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-                .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-                .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-                .link-box { background: #e0f2f7; border: 1px solid #b3e5fc; padding: 15px; border-radius: 8px; margin-top: 20px; word-break: break-all; }
-              </style>
-            </head>
-            <body>
-              <div class="container">
-                <div class="header">
-                  <h1>${resourceType === 'document' ? 'Document' : 'Project'} Shared With You</h1>
+          const emailHtml = renderPremiumEmail(`
+              <div class="container" style="${emailStyles.container}">
+                <div class="header" style="${emailStyles.header}">
+                  <h1 style="${emailStyles.heading}">${resourceType === 'document' ? 'Document' : 'Project'} Shared With You</h1>
                 </div>
-                <div class="content">
+                <div class="content" style="${emailStyles.content}">
                   <p>Hello,</p>
                   <p><strong>${user.displayName || user.email || 'Someone'}</strong> has shared a <strong>${resourceType}</strong> with you:</p>
                   <p><strong>${resourceName}</strong></p>
                   <p>Permission: <strong>${permission === 'edit' ? 'Can Edit' : 'View Only'}</strong></p>
                   <p>Click the button below to access it:</p>
-                  <a href="${shareLink}" class="button">View ${resourceType === 'document' ? 'Document' : 'Project'}</a>
+                  <a href="${shareLink}" class="button" style="${emailStyles.button}">View ${resourceType === 'document' ? 'Document' : 'Project'}</a>
                   <p>Or copy and paste this link into your browser:</p>
-                  <div class="link-box">
+                  <div class="link-box" style="${emailStyles.panel}">
                     <code>${shareLink}</code>
                   </div>
                   ${passwordProtected && password ? `<p><strong>Password:</strong> <code>${password}</code></p>` : ''}
                   <p>If you didn't expect this ${resourceType}, you can safely ignore this email.</p>
                 </div>
-                <div class="footer">
+                <div class="footer" style="${emailStyles.footer}">
                   <p>This is an automated email from BlizFlow.</p>
                 </div>
               </div>
-            </body>
-            </html>
-          `;
+            `, `<style>
+                body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+                .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+                .header { background: linear-gradient(135deg, #047857 0%, #115e59 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+                .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+                .button { display: inline-block; padding: 12px 30px; background: #047857; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+                .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+                .link-box { background: #e0f2f7; border: 1px solid #b3e5fc; padding: 15px; border-radius: 8px; margin-top: 20px; word-break: break-all; }
+              </style>`);
 
           const emailText = `${user.displayName || user.email || 'Someone'} has shared a ${resourceType} with you: ${resourceName}
 
@@ -254,7 +247,7 @@ ${passwordProtected && password ? `Password: ${password}` : ''}
 If you didn't expect this ${resourceType}, you can safely ignore this email.`;
 
           // Send email via API
-          const response = await fetch('/api/send-invoice-email', {
+          const response = await emailRequest('/api/send-invoice-email', {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',

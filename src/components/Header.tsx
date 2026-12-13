@@ -48,14 +48,12 @@ export function Header() {
   const useConfig = mounted && config;
 
   const defaultNavItems = [
-    { id: 'features', label: 'Features', href: '/features' },
-    { id: 'pricing', label: 'Pricing', href: '/pricing' },
-    { id: 'about', label: 'About', href: '/about' },
-    { id: 'download', label: 'Download', href: '/download' },
+    { id: 'about', label: 'About', href: 'https://about.subhanh.com/' },
   ];
 
   // Always use default nav items initially to avoid hydration mismatch
-  const navItems = (mounted && config?.navigation?.items) ? config.navigation.items : defaultNavItems;
+  const navItems = ((mounted && config?.navigation?.items) ? config.navigation.items : defaultNavItems)
+    .filter(({ href }) => !/^\/(?:api|blog|careers|changelog|community|cookies|docs|download|guides|integrations|pricing|refund|security|tutorials|updates)(?:[/?#]|$)/i.test(href));
 
   // Determine header classes
   const headerClasses = cn(
@@ -112,9 +110,9 @@ export function Header() {
                   rel={(mounted && config?.navigation?.items?.find(i => i.id === item.id)?.external) ? 'noopener noreferrer' : undefined}
                 >
                   {item.label}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-600 to-purple-600 group-hover:w-full transition-all duration-300"></span>
+                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-600 to-emerald-600 group-hover:w-full transition-all duration-300"></span>
                   {(mounted && config?.navigation?.items?.find(i => i.id === item.id)?.badge) && (
-                    <span className="ml-2 text-xs bg-gradient-to-r from-blue-500 to-purple-500 text-white px-2 py-0.5 rounded-full font-semibold">
+                    <span className="ml-2 text-xs bg-gradient-to-r from-blue-500 to-emerald-500 text-white px-2 py-0.5 rounded-full font-semibold">
                       {config.navigation.items.find(i => i.id === item.id)?.badge}
                     </span>
                   )}
@@ -167,13 +165,13 @@ export function Header() {
                 </Link>
                 <Link href="/sign-up">
                   <Button
-                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hidden sm:flex"
+                    className="bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-semibold shadow-lg hover:shadow-xl transition-all duration-300 hidden sm:flex"
                   >
                     Get Started
                   </Button>
                   <Button
                     size="icon"
-                    className="sm:hidden bg-gradient-to-r from-blue-600 to-purple-600 text-white"
+                    className="sm:hidden bg-gradient-to-r from-blue-600 to-emerald-600 text-white"
                   >
                     <User className="h-5 w-5" />
                   </Button>
@@ -218,7 +216,7 @@ export function Header() {
               >
                 {item.label}
                 {(mounted && config?.navigation?.items?.find(i => i.id === item.id)?.badge) && (
-                  <span className="ml-2 text-xs bg-gradient-to-r from-blue-500 to-purple-500 text-white px-2 py-0.5 rounded-full font-semibold">
+                  <span className="ml-2 text-xs bg-gradient-to-r from-blue-500 to-emerald-500 text-white px-2 py-0.5 rounded-full font-semibold">
                     {config.navigation.items.find(i => i.id === item.id)?.badge}
                   </span>
                 )}
@@ -240,7 +238,7 @@ export function Header() {
                 </Button>
               </Link>
               <Link href="/sign-up" onClick={() => setMobileMenuOpen(false)}>
-                <Button className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold">
+                <Button className="w-full bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white font-semibold">
                   Get Started
                 </Button>
               </Link>

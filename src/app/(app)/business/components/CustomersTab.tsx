@@ -107,7 +107,7 @@ export default function CustomersTab() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl font-bold flex items-center gap-2">
-            <Users className="h-5 w-5 text-purple-600" />
+            <Users className="h-5 w-5 text-emerald-600" />
             Customer Directory
           </h2>
           <p className="text-sm text-muted-foreground">Detailed overview of your client base and lifetime value</p>
@@ -128,7 +128,7 @@ export default function CustomersTab() {
         </CardHeader>
         <CardContent className="p-0">
           {loading ? (
-            <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-purple-500" /></div>
+            <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-emerald-500" /></div>
           ) : filteredCustomers.length === 0 ? (
             <div className="text-center py-20">
               <User className="h-16 w-16 text-gray-200 mx-auto mb-4" />
@@ -152,7 +152,7 @@ export default function CustomersTab() {
                     <tr key={customer.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-900/20 transition-colors">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-full bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 font-bold">
+                          <div className="h-10 w-10 rounded-full bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 font-bold">
                             {customer.name.charAt(0)}
                           </div>
                           <div>
@@ -184,7 +184,7 @@ export default function CustomersTab() {
                         <div className="flex items-center justify-end gap-2">
                            <Button variant="outline" size="sm" className="h-8 gap-1.5 focus:ring-0 text-xs shadow-sm bg-white" asChild>
                              <a href={`/invoices/new?customer=${encodeURIComponent(customer.name)}&email=${encodeURIComponent(customer.email)}`}>
-                               <FileText className="h-3 w-3 text-purple-600" />
+                               <FileText className="h-3 w-3 text-emerald-600" />
                                Invoice
                              </a>
                            </Button>

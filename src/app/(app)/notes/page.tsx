@@ -17,7 +17,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function NotesPage() {
   return (
-    <FeatureLock feature="notes" featureName="Notes" requiredPlan="basic">
+    <FeatureLock feature="notes" featureName="Notes">
       <NotesContent />
     </FeatureLock>
   );

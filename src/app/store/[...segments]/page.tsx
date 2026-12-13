@@ -1,5 +1,6 @@
 'use client';
 
+import { storeProductImages } from '@/app/store/components/store-product-images';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { db } from '@/firebase';
@@ -13,6 +14,7 @@ import { toast } from 'sonner';
 import { useUser } from '@/firebase/auth/use-user';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import StoreFooter from '@/app/store/components/StoreFooter';
 import StoreHeader from '@/app/store/components/StoreHeader';
 import CustomerLoginDialog from '@/app/store/components/CustomerLoginDialog';
 
@@ -128,7 +130,10 @@ export default function UniversalStorePage() {
     const invQuery = query(invRef, where('visibleToCustomers', '==', true));
     const unsub = onSnapshot(invQuery, (snap) => {
         const data = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-        setProducts(data.filter((p: any) => p.visibleToCustomers !== false));
+        setProducts(data.filter((p: any) => p.visibleToCustomers !== false).map((p: any) => ({
+          ...p,
+          imageUrl: storeProductImages(p.imageUrl, p.imageUrls)[0],
+        })));
         setProductsLoading(false);
     });
     unsubscribes.push(unsub);
@@ -206,32 +211,29 @@ export default function UniversalStorePage() {
         slug={pageConfig.slug}
       />
 
-      <section className="pt-32 pb-24 container mx-auto px-4 text-center">
-         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
-            {pageConfig.logoUrl ? (
-                <img src={pageConfig.logoUrl} className="h-32 mx-auto mb-8 object-contain" />
-            ) : (
-                <h1 className="text-6xl font-black mb-6">{pageConfig.name}</h1>
-            )}
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto mb-12">{pageConfig.description}</p>
-         </motion.div>
+      <section className="mx-auto max-w-7xl px-4 pb-8 pt-32 sm:px-6">
+        <div className="rounded-2xl border bg-card p-6 sm:p-10">
+          <h1 className="break-words font-serif text-4xl font-medium tracking-tight sm:text-6xl">{pageConfig.name}</h1>
+          {pageConfig.description && <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">{pageConfig.description}</p>}
+        </div>
       </section>
 
-      <section className="container mx-auto px-4 pb-32">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <section id="collection" className="mx-auto max-w-7xl scroll-mt-28 px-4 pb-16 sm:px-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {products.filter(p => !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase())).map(product => (
-                <Card key={product.id} className="overflow-hidden rounded-3xl border-border/50 hover:shadow-2xl transition-all h-full flex flex-col">
+                <Card key={product.id} className="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-none">
                     <div className="aspect-[4/5] bg-muted relative overflow-hidden group">
-                        <img src={product.imageUrl || 'https://placehold.co/400x500'} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" />
+                        <div className="grid h-full w-full place-items-center"><Package aria-hidden="true" className="size-6 text-muted-foreground" /></div>
+                        {product.imageUrl && <img src={product.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
                         <div className="absolute top-4 left-4">
                             <Badge className="bg-background/80 backdrop-blur-md text-foreground border-none font-bold uppercase tracking-widest text-[10px]">{product.category || 'Featured'}</Badge>
                         </div>
                     </div>
-                    <CardContent className="p-6 flex-1 flex flex-col">
-                        <h3 className="font-bold text-xl mb-2">{product.name}</h3>
+                    <CardContent className="flex flex-1 flex-col p-4">
+                        <h3 className="mb-2 text-base font-semibold">{product.name}</h3>
                         <p className="text-muted-foreground text-sm line-clamp-2 mb-6">{product.description}</p>
                         <div className="mt-auto pt-6 border-t border-border/50 flex items-center justify-between">
-                            <span className="text-2xl font-black">${product.price?.toFixed(2)}</span>
+                            <span className="text-lg font-semibold tabular-nums">${product.price?.toFixed(2)}</span>
                             <Button onClick={() => addToCart(product)} style={{ backgroundColor: primaryColor }} className="rounded-xl font-bold">Add to Cart</Button>
                         </div>
                     </CardContent>
@@ -244,85 +246,14 @@ export default function UniversalStorePage() {
       <AnimatePresence>
         {cart.length > 0 && (
           <motion.div initial={{ y: 100 }} animate={{ y: 0 }} className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50">
-             <Button className="h-16 px-10 rounded-2xl shadow-2xl font-black text-lg gap-4" style={{ backgroundColor: primaryColor }} onClick={() => router.push(`/store/${identifier}/checkout`)}>
-                <ShoppingBag className="h-6 w-6" />
-                Checkout • ${cart.reduce((s, i) => s + i.total, 0).toFixed(2)}
-             </Button>
+             <p className="rounded-xl border bg-card px-4 py-3 text-sm font-medium shadow-md">Online checkout is unavailable.</p>
           </motion.div>
         )}
       </AnimatePresence>
-      {/* Footer */}
-      <footer className="bg-white border-t border-border mt-32 py-20">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-            <div className="col-span-1 md:col-span-1">
-              <h3 className="text-2xl font-black mb-8">{pageConfig.name}</h3>
-              <p className="text-muted-foreground text-base max-w-sm mb-8 leading-relaxed">
-                {pageConfig.footerDescription || pageConfig.description || "Thank you for visiting! Experience the best in quality accessories and customer satisfaction."}
-              </p>
-              <div className="flex flex-col gap-4">
-                {pageConfig.businessPhone && (
-                  <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                    <div className="p-2 bg-muted rounded-full"><Phone className="h-4 w-4" /></div>
-                    {pageConfig.businessPhone}
-                  </div>
-                )}
-                {pageConfig.businessEmail && (
-                  <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                    <div className="p-2 bg-muted rounded-full"><Mail className="h-4 w-4" /></div>
-                    {pageConfig.businessEmail}
-                  </div>
-                )}
-                {pageConfig.businessLocation && (
-                  <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                    <div className="p-2 bg-muted rounded-full"><MapPin className="h-4 w-4" /></div>
-                    {pageConfig.businessLocation}
-                  </div>
-                )}
-              </div>
-            </div>
-            
-            <div>
-              <h4 className="font-black uppercase tracking-widest text-xs mb-8">Categories</h4>
-              <ul className="space-y-4">
-                {(pageConfig.categoriesList || ['Trending', 'New Arrivals', 'Featured', 'Promotions']).map((cat: string) => (
-                  <li key={cat}>
-                    <button onClick={() => setSearchQuery(cat === 'Trending' ? '' : cat)} className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">{cat}</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-black uppercase tracking-widest text-xs mb-8">Customer Service</h4>
-              <ul className="space-y-4">
-                {['Shipping Policy', 'Returns & Exchanges', 'Privacy Policy', 'Terms of Service'].map((link) => (
-                  <li key={link}>
-                    <button className="text-muted-foreground hover:text-foreground transition-colors text-sm font-medium">{link}</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="font-black uppercase tracking-widest text-xs mb-8">Secure Shopping</h4>
-              <div className="flex gap-4 items-center">
-                <div className="h-10 w-14 bg-muted/50 rounded-lg flex items-center justify-center font-bold text-[10px] text-muted-foreground">STRIPE</div>
-                <div className="h-10 w-14 bg-muted/50 rounded-lg flex items-center justify-center font-bold text-[10px] text-muted-foreground">VISA</div>
-                <div className="h-10 w-14 bg-muted/50 rounded-lg flex items-center justify-center font-bold text-[10px] text-muted-foreground">MC</div>
-              </div>
-            </div>
-          </div>
-          
-          <div className="mt-20 pt-8 border-t border-border flex flex-col md:flex-row justify-between items-center gap-4 text-xs font-bold text-muted-foreground/50 uppercase tracking-widest">
-            <p>© {new Date().getFullYear()} {pageConfig.name}. Powered by BlizFlow.</p>
-            <div className="flex gap-8">
-              <button className="hover:text-foreground transition-colors">Privacy</button>
-              <button className="hover:text-foreground transition-colors">Terms</button>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <StoreFooter store={pageConfig} onBrowse={category => {
+        setSearchQuery(category);
+        document.getElementById('collection')?.scrollIntoView({ block: 'start' });
+      }} />
     </div>
   );
 }

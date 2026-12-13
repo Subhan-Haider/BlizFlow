@@ -150,8 +150,8 @@ function ResetPasswordContent() {
   return (
     <div className="relative flex items-center justify-center min-h-screen overflow-hidden bg-[#0a0a0b]">
       {/* Dynamic Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full animate-pulse" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-500/10 blur-[120px] rounded-full animate-pulse delay-700" />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 blur-[120px] rounded-full animate-pulse" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-500/10 blur-[120px] rounded-full animate-pulse delay-700" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -164,10 +164,10 @@ function ResetPasswordContent() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="inline-flex items-center gap-2 mb-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20"
+            className="inline-flex items-center gap-2 mb-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20"
           >
-            <ShieldCheck className="h-4 w-4 text-indigo-400" />
-            <span className="text-[11px] font-bold tracking-wider text-indigo-300 uppercase">Secure Encryption</span>
+            <ShieldCheck className="h-4 w-4 text-blue-400" />
+            <span className="text-[11px] font-bold tracking-wider text-blue-300 uppercase">Secure Encryption</span>
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: -10 }}
@@ -175,16 +175,16 @@ function ResetPasswordContent() {
             transition={{ delay: 0.2 }}
             className="text-3xl font-black text-white tracking-tight"
           >
-            Bliz<span className="text-indigo-500">Flow</span>
+            Bliz<span className="text-blue-500">Flow</span>
           </motion.h1>
         </div>
 
         <Card className="border-0 bg-white shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] overflow-hidden rounded-[24px]">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-purple-500/5 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-emerald-500/5 pointer-events-none" />
 
           {validating ? (
             <div className="py-20 text-center space-y-4">
-              <Loader2 className="h-12 w-12 animate-spin text-indigo-500 mx-auto" />
+              <Loader2 className="h-12 w-12 animate-spin text-blue-500 mx-auto" />
               <p className="text-slate-500 font-medium">Validating security token...</p>
             </div>
           ) : !valid ? (
@@ -199,7 +199,7 @@ function ResetPasswordContent() {
                 </CardDescription>
               </div>
               <div className="space-y-3">
-                <Button onClick={() => router.push('/forgot-password')} className="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-bold">
+                <Button onClick={() => router.push('/forgot-password')} className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 font-bold">
                   Request New Link
                 </Button>
                 <Button onClick={() => router.push('/sign-in')} variant="ghost" className="w-full h-12 text-slate-500 font-bold">
@@ -224,13 +224,13 @@ function ResetPasswordContent() {
                   <div className="space-y-2 text-left">
                     <Label className="text-xs font-bold uppercase tracking-widest text-slate-400 ml-1">New Password</Label>
                     <div className="relative group">
-                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                      <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                       <Input
                         type={showPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="h-14 pl-12 pr-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium"
+                        className="h-14 pl-12 pr-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all font-medium"
                         required
                       />
                       <button
@@ -273,13 +273,13 @@ function ResetPasswordContent() {
                   <div className="space-y-2 text-left">
                     <Label className="text-xs font-bold uppercase tracking-widest text-slate-400 ml-1">Confirm Identity</Label>
                     <div className="relative group">
-                      <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+                      <ShieldCheck className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
                       <Input
                         type={showConfirmPassword ? 'text' : 'password'}
                         placeholder="••••••••"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
-                        className="h-14 pl-12 pr-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all font-medium"
+                        className="h-14 pl-12 pr-12 rounded-xl bg-slate-50 border-slate-100 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all font-medium"
                         required
                       />
                       <button
@@ -307,7 +307,7 @@ function ResetPasswordContent() {
                       )}
                     </Button>
                     <p className="mt-6 text-center">
-                      <Link href="/sign-in" className="text-sm font-bold text-slate-400 hover:text-indigo-500 transition-colors inline-flex items-center gap-1.5">
+                      <Link href="/sign-in" className="text-sm font-bold text-slate-400 hover:text-blue-500 transition-colors inline-flex items-center gap-1.5">
                         <ArrowLeft className="h-3.5 w-3.5" />
                         Back to sign in
                       </Link>
@@ -337,7 +337,7 @@ export default function ResetPasswordPage() {
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen bg-[#0a0a0b]">
         <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-indigo-500 mx-auto mb-4" />
+          <Loader2 className="h-10 w-10 animate-spin text-blue-500 mx-auto mb-4" />
           <p className="text-white font-black tracking-widest text-xs uppercase">Initializing Authentication Layer</p>
         </div>
       </div>

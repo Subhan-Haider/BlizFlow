@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
-import { useSubscription } from '@/hooks/useSubscription';
 import { usePathname } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,7 +10,6 @@ import { RefreshCw } from 'lucide-react';
 
 export function AdDebugInfo() {
   const { user } = useUser();
-  const { subscription } = useSubscription();
   const pathname = usePathname();
   const [adsData, setAdsData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -21,14 +19,12 @@ export function AdDebugInfo() {
     try {
       const { default: adsService } = await import('@/services/adsService');
       const allAds = await adsService.getEnabledAds();
-      const userPlan = subscription?.plan || 'free';
       const userId = user?.uid || 'anonymous';
-      const userAds = await adsService.getAdsForUser(userId, userPlan, pathname);
+      const userAds = await adsService.getAdsForUser(userId, pathname);
 
       setAdsData({
         allEnabledAds: allAds,
         userAds,
-        userPlan,
         userId,
         pathname,
       });
@@ -42,7 +38,7 @@ export function AdDebugInfo() {
 
   useEffect(() => {
     loadDebugInfo();
-  }, [user, subscription, pathname]);
+  }, [user, pathname]);
 
   if (loading) {
     return (
@@ -69,7 +65,7 @@ export function AdDebugInfo() {
       </CardHeader>
       <CardContent className="space-y-3 text-xs">
         <div>
-          <strong>User:</strong> {adsData.userId} | <strong>Plan:</strong> {adsData.userPlan}
+          <strong>User:</strong> {adsData.userId}
         </div>
         <div>
           <strong>Pathname:</strong> {adsData.pathname}
@@ -95,8 +91,6 @@ export function AdDebugInfo() {
                   </div>
                   <div className="text-xs text-muted-foreground space-y-1">
                     <div>Type: {ad.type} | Position: {ad.position}</div>
-                    <div>Show to Plans: {ad.showToPlans?.length ? ad.showToPlans.join(', ') : 'ALL'}</div>
-                    <div>Hide from Plans: {ad.hideFromPlans?.length ? ad.hideFromPlans.join(', ') : 'NONE'}</div>
                     <div>Has Content: {ad.content ? 'Yes' : 'No'} | Has Image: {ad.imageUrl ? 'Yes' : 'No'}</div>
                     <div>Matches User: {adsData.userAds?.some((a: any) => a.id === ad.id) ? '✅ Yes' : '❌ No'}</div>
                   </div>

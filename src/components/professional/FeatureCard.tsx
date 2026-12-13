@@ -12,7 +12,7 @@ interface FeatureCardProps {
   gradient?: string;
 }
 
-export function FeatureCard({ icon: Icon, title, description, delay = 0, gradient = 'from-blue-500 to-purple-500' }: FeatureCardProps) {
+export function FeatureCard({ icon: Icon, title, description, delay = 0, gradient = 'from-blue-500 to-emerald-500' }: FeatureCardProps) {
   const [hovered, setHovered] = useState(false);
 
   return (

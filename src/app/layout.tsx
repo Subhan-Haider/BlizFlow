@@ -11,6 +11,17 @@ import { ClientOnlyComponents } from "@/components/ClientOnlyComponents";
 const inter = Inter({ subsets: ["latin"], variable: '--font-inter' });
 const outfit = Outfit({ subsets: ["latin"], variable: '--font-outfit' });
 
+const defaultAppUrl = 'https://blizflow.subhanh.com';
+const metadataBase = (() => {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_APP_URL?.trim() || defaultAppUrl);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url;
+  } catch {
+    // Fall back to the public origin if the configured URL is malformed.
+  }
+  return new URL(defaultAppUrl);
+})();
+
 export const metadata: Metadata = {
   title: "BlizFlow - Professional Business Management & Invoice System",
   description: "Streamline business operations with invoice management, CRM, inventory tracking, and analytics. Trusted by thousands of businesses worldwide.",
@@ -23,14 +34,14 @@ export const metadata: Metadata = {
     address: false,
     telephone: false,
   },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online'),
+  metadataBase,
   alternates: {
-    canonical: 'https://blizflow.online',
+    canonical: defaultAppUrl,
   },
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online',
+    url: metadataBase.href,
     title: 'BlizFlow - Professional Business Management System',
     description: 'Streamline your business operations with comprehensive invoice management, CRM, inventory tracking, and more.',
     siteName: 'BlizFlow',
@@ -63,7 +74,7 @@ export const metadata: Metadata = {
   verification: {
     google: process.env.NEXT_PUBLIC_GOOGLE_VERIFICATION,
   },
-  manifest: '/manifest.json',
+  manifest: '/manifest.json?v=emerald',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -71,19 +82,18 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/logo.png?v=4', sizes: '32x32', type: 'image/png' },
-      { url: '/logo.svg?v=4', sizes: 'any', type: 'image/svg+xml' },
+      { url: '/logo.svg?v=emerald', sizes: 'any', type: 'image/svg+xml' },
     ],
-    shortcut: '/logo.png?v=4',
+    shortcut: '/favicon.ico?v=emerald',
     apple: [
-      { url: '/logo.png?v=4', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon.png?v=emerald', sizes: '180x180', type: 'image/png' },
     ],
   },
   other: {
     'mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-capable': 'yes',
     'apple-mobile-web-app-status-bar-style': 'black-translucent',
-    'theme-color': '#667eea',
+    'theme-color': '#047857',
   },
 };
 
@@ -103,10 +113,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Favicon - bigger, high-res logo */}
-        <link rel="icon" href="/logo.png?v=4" type="image/png" sizes="32x32" />
-        <link rel="shortcut icon" href="/logo.png?v=4" type="image/png" />
-        <link rel="apple-touch-icon" href="/logo.png?v=4" sizes="180x180" />
         {/* Preconnect to external domains for faster loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -119,7 +125,7 @@ export default function RootLayout({
       </head>
       <body className={`${inter.className}`} suppressHydrationWarning={true}>
         <ErrorBoundary>
-          
+
           <ThemeProvider>
             {children}
             <Toaster />

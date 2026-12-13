@@ -20,12 +20,11 @@ export async function POST(request: NextRequest) {
 
     // For add-ons, metadata.type will be 'addon'
     const isAddon = metadata?.type === 'addon';
-    const description = isAddon
-      ? `Add-on: ${metadata.addonName || 'Add-on Purchase'}`
-      : `Subscription: ${plan} (${billing})`;
-    const referenceId = isAddon
-      ? `addon-${metadata.addonId || userId}-${Date.now()}`
-      : `subscription-${userId}-${Date.now()}`;
+    if (!isAddon) {
+      return NextResponse.json({ error: 'Subscription checkout has been discontinued.' }, { status: 410 });
+    }
+    const description = `Add-on: ${metadata.addonName || 'Add-on Purchase'}`;
+    const referenceId = `addon-${metadata.addonId || userId}-${Date.now()}`;
 
     // Get PayPal credentials from admin settings
     // Get PayPal credentials (priority: Firestore > Env Vars)

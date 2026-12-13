@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+
 /**
  * SendGrid Email Service
  * Handles email sending via SendGrid API
@@ -178,42 +180,33 @@ class SendGridService {
    * Generate invoice email HTML template
    */
   private generateInvoiceEmailHTML(invoice: any, invoiceNumber: string): string {
-    return `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
+    return renderPremiumEmail(`
+          <div class="container" style="${emailStyles.container}">
+            <div class="header" style="${emailStyles.header}">
+              <h1 style="${emailStyles.heading}">Invoice ${invoiceNumber}</h1>
+            </div>
+            <div class="content" style="${emailStyles.content}">
+              <p>Dear ${invoice.clientName || 'Customer'},</p>
+              <p>Please find your invoice attached.</p>
+              <div class="invoice-details" style="${emailStyles.panel}">
+                <p><strong>Invoice Number:</strong> ${invoiceNumber}</p>
+                <p><strong>Total Amount:</strong> $${invoice.total?.toFixed(2) || '0.00'}</p>
+                <p><strong>Due Date:</strong> ${invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}</p>
+              </div>
+            </div>
+            <div class="footer" style="${emailStyles.footer}">
+              <p>Thank you for your business!</p>
+              <p>BlizFlow</p>
+            </div>
+          </div>
+        `, `<style>
             body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
             .container { max-width: 600px; margin: 0 auto; padding: 20px; }
             .header { background-color: #3b82f6; color: white; padding: 20px; text-align: center; }
             .content { background-color: #f9fafb; padding: 20px; }
             .invoice-details { background-color: white; padding: 15px; margin: 20px 0; border-radius: 8px; }
             .footer { text-align: center; padding: 20px; color: #6b7280; font-size: 12px; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>Invoice ${invoiceNumber}</h1>
-            </div>
-            <div class="content">
-              <p>Dear ${invoice.clientName || 'Customer'},</p>
-              <p>Please find your invoice attached.</p>
-              <div class="invoice-details">
-                <p><strong>Invoice Number:</strong> ${invoiceNumber}</p>
-                <p><strong>Total Amount:</strong> $${invoice.total?.toFixed(2) || '0.00'}</p>
-                <p><strong>Due Date:</strong> ${invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : 'N/A'}</p>
-              </div>
-            </div>
-            <div class="footer">
-              <p>Thank you for your business!</p>
-              <p>BlizFlow</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
+          </style>`);
   }
 }
 

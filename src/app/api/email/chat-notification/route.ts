@@ -1,3 +1,4 @@
+import { emailStyles, escapeEmailText, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import sendGridService from '@/services/sendGridService';
@@ -63,29 +64,19 @@ export async function POST(req: NextRequest) {
             ? `🚨 New Support Request from ${senderName}`
             : `💬 Update on your support chat with ${senderName}`;
 
-        const supportLink = type === 'admin' ? 'https://blizflow.online/admin/support' : 'https://blizflow.online/help-center';
+        const supportLink = type === 'admin' ? 'blizflow.subhanh.com/admin/support' : 'blizflow.subhanh.com/help-center';
 
         const result = await sendGridService.sendEmail({
             to: recipients,
             from: 'BlizFlow <noreply@blizflow.online>',
             subject,
-            html: `
-            <div style="font-family: sans-serif; padding: 20px; color: #333; line-height: 1.6;">
-                <h2 style="color: #0070f3;">${type === 'admin' ? 'Support Attention Required' : 'Support Message Received'}</h2>
-                <p><strong>${senderName}</strong> sent a new message:</p>
-                <div style="background: #f4f7f6; padding: 20px; border-radius: 8px; border-left: 4px solid #0070f3; margin: 20px 0;">
-                    <em>"${messagePreview}"</em>
-                </div>
-                <p style="margin-top: 30px;">
-                    <a href="${supportLink}" style="background: #0070f3; color: white; padding: 12px 24px; text-decoration: none; border-radius: 5px; font-weight: bold;">
-                        View Conversation
-                    </a>
-                </p>
-                <p style="margin-top: 40px; font-size: 12px; color: #888; border-top: 1px solid #eee; padding-top: 20px;">
-                    This is an automated notification from BlizFlow Support System.
-                </p>
-            </div>
-            `
+            html: renderPremiumEmail(`
+                <h2 style="${emailStyles.heading}">${type === "admin" ? "Support Attention Required" : "Support Message Received"}</h2>
+                <p><strong>${escapeEmailText(senderName)}</strong> sent a new message:</p>
+                <div style="${emailStyles.panel}">${escapeEmailText(messagePreview)}</div>
+                <p><a href="${escapeEmailText(supportLink)}" style="${emailStyles.button}">View Conversation</a></p>
+                <p style="${emailStyles.footer}">This is an automated notification from BlizFlow Support System.</p>
+              `)
         });
 
         if (result.success) {

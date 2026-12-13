@@ -2,9 +2,9 @@
  * Image Upload Utility
  *
  * Priority order:
- *  1. Admin Google Drive — if a super-admin has connected Google Drive, all uploads go there.
- *  2. Firebase Storage  — if admin Drive isn't connected or fails, use Firebase Storage (Shared).
- *  3. Browser Storage   — last resort, save the file locally in IndexedDB (local only).
+ *  1. Admin Google Drive - if a super-admin has connected Google Drive, all uploads go there.
+ *  2. Firebase Storage  - if admin Drive isn't connected or fails, use Firebase Storage (Shared).
+ *  3. Browser Storage   - last resort, save the file locally in IndexedDB (local only).
  */
 
 import { optimizeImage, formatFileSize, type ImageOptimizationOptions } from './imageOptimizer';
@@ -39,7 +39,7 @@ async function getAdminUid(): Promise<string | null> {
   try {
     const { auth } = await import('@/firebase');
     const currentUser = auth.currentUser;
-    
+
     // We use the current user as the "admin" for their own uploads. 
     // This resolves permission issues where one user tries to check another user's Drive settings.
     _cachedAdminUid = currentUser?.uid || null;
@@ -59,15 +59,15 @@ async function uploadToLootopsStorage(
 ): Promise<ImageUploadResult> {
   try {
     const lootopsStorageService = (await import('@/services/lootopsStorageService')).default;
-    
+
     // Lootops doesn't support progress events natively yet in our wrapper, 
     // so we simulate progress or just call it directly.
     if (onProgress) {
       onProgress(50);
     }
-    
+
     const result = await lootopsStorageService.uploadImage(file);
-    
+
     if (result.success && result.url) {
       if (onProgress) {
         onProgress(100);
@@ -148,9 +148,9 @@ export async function uploadImage(
       return { ...sharedResult, originalSize, optimizedSize: optimizedSize || originalSize };
     }
 
-    // Primary storage failed — fallback to local browser storage
+    // Primary storage failed - fallback to local browser storage
     console.warn('[ImageUpload] Primary Storage upload failed, falling back to browser storage:', sharedResult.error);
-    if (showProgress) toast.warning('Primary storage failed — saving locally to browser');
+    if (showProgress) toast.warning('Primary storage failed - saving locally to browser');
 
     // ── Path C: Browser storage (IndexedDB) ──
     if (showProgress) toast.info('Saving to browser storage...', { duration: 2000 });

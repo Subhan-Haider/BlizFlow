@@ -58,8 +58,8 @@ export async function generateSubscriptionReceiptHTML(receipt: SubscriptionRecei
   });
 
   const companyName = receipt.companyName || 'BlizFlow';
-  const companyEmail = receipt.companyEmail || 'support@blizflow.online';
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://blizflow.online';
+  const companyEmail = receipt.companyEmail || 'hello@subhanh.com';
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com';
 
   return `
 <!DOCTYPE html>
@@ -367,10 +367,7 @@ export async function generateSubscriptionReceiptHTML(receipt: SubscriptionRecei
       <div class="footer-text">
         Please keep a copy of this receipt for your records.
       </div>
-      <div class="footer-links">
-        <a href="${appUrl}/subscription" class="footer-link">View your subscription</a>
-        <a href="${appUrl}/billing/invoices" class="footer-link">View your purchase history</a>
-      </div>
+      <div class="footer-links"><a href="https://support.subhanh.com/" class="footer-link">Contact support</a></div>
       <div class="footer-policy">
         Subscriptions purchased on ${escapeHtml(companyName)} are eligible for cancellation at any time. Refunds are available within 14 days of purchase for monthly subscriptions and within 30 days for yearly subscriptions. For more information, please contact us at <a href="mailto:${escapeHtml(companyEmail)}" style="color: #1a1a1a;">${escapeHtml(companyEmail)}</a>.
       </div>

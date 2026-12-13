@@ -11,15 +11,8 @@ Disallow: /subscription/
 
 # Allow important pages
 Allow: /
-Allow: /features
-Allow: /pricing
-Allow: /about
-Allow: /blog
-Allow: /contact
-Allow: /download
-Allow: /guides
 Allow: /terms
 Allow: /privacy
 
-Sitemap: https://blizflow.online/sitemap.xml
+Sitemap: blizflow.subhanh.com/sitemap.xml
 

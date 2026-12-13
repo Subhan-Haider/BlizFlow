@@ -1,3 +1,6 @@
+import { renderPlainTextEmail } from '@/lib/utils/premium-email';
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import nodemailer from 'nodemailer';
 
@@ -13,6 +16,9 @@ const smtpConfig = {
 
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const { to, subject, body } = await request.json();
 
     if (!to || !subject || !body) {
@@ -22,8 +28,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create email transporter
-    const transporter = nodemailer.createTransport(smtpConfig);
+
 
     // Send email
     const mailOptions = {
@@ -31,10 +36,14 @@ export async function POST(request: NextRequest) {
       to,
       subject,
       text: body,
-      html: body.replace(/\n/g, '<br>'),
+      html: renderPlainTextEmail(subject, body),
     };
 
-    await transporter.sendMail(mailOptions);
+    if (isMailHubConfigured()) {
+      await sendMailHubEmail(mailOptions);
+    } else {
+      await nodemailer.createTransport(smtpConfig).sendMail(mailOptions);
+    }
 
     return NextResponse.json({
       success: true,

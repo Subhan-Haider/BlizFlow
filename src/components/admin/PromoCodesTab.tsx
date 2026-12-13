@@ -1,5 +1,7 @@
 'use client';
 
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
 import { useState, useEffect } from 'react';
 
 import { useUser } from '@/firebase/auth/use-user';
@@ -35,9 +37,9 @@ interface PromoCode {
 }
 
 export function PromoCodesTab({ user }: { user: any }) {
-  
-  
-  
+
+
+
   const [loading, setLoading] = useState(true);
   const [promoCodes, setPromoCodes] = useState<PromoCode[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -68,7 +70,7 @@ export function PromoCodesTab({ user }: { user: any }) {
     }
   }, [user]);
 
-  
+
 
   const loadPromoCodes = async () => {
     setLoading(true);
@@ -250,7 +252,7 @@ export function PromoCodesTab({ user }: { user: any }) {
         document.body.appendChild(textArea);
         textArea.focus();
         textArea.select();
-        
+
         try {
           const successful = document.execCommand('copy');
           if (successful) {
@@ -284,35 +286,18 @@ export function PromoCodesTab({ user }: { user: any }) {
     setSendingEmail(true);
     try {
       const recipients = emailRecipients.split(',').map(e => e.trim()).filter(Boolean);
-      
+
       // Generate promo code email HTML
       const discountText = selectedCode.discountType === 'percentage' 
         ? `${selectedCode.discountValue}% OFF`
         : `$${selectedCode.discountValue} OFF`;
-      
-      const emailHTML = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
-    .container { max-width: 600px; margin: 0 auto; background: #ffffff; }
-    .header { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 50px 20px; text-align: center; }
-    .content { padding: 40px 30px; }
-    .discount-box { background: #fff3cd; border: 2px solid #ffc107; padding: 30px; border-radius: 10px; margin: 30px 0; text-align: center; }
-    .code-box { background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0; text-align: center; border: 2px dashed #667eea; }
-    .code { font-size: 32px; font-weight: bold; color: #667eea; letter-spacing: 3px; }
-    .button { display: inline-block; padding: 14px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
-    .footer { background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>🎉 Special Offer Just For You!</h1>
+
+      const emailHTML = renderPremiumEmail(`
+  <div class="container" style="${emailStyles.container}">
+    <div class="header" style="${emailStyles.header}">
+      <h1 style="${emailStyles.heading}">🎉 Special Offer Just For You!</h1>
     </div>
-    <div class="content">
+    <div class="content" style="${emailStyles.content}">
       <p>Hello,</p>
       <p>We're excited to offer you an exclusive promotional code!</p>
       <div class="discount-box">
@@ -325,16 +310,25 @@ export function PromoCodesTab({ user }: { user: any }) {
       </div>
       <p><strong>Valid Until:</strong> ${new Date(selectedCode.validUntil).toLocaleDateString()}</p>
       ${selectedCode.minPurchase ? `<p><strong>Minimum Purchase:</strong> $${selectedCode.minPurchase}</p>` : ''}
-      <a href="${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/subscription" class="button">Use Promo Code</a>
+      <a href="https://support.subhanh.com/" class="button" style="${emailStyles.button}">Contact support</a>
       <p>Thank you for being a valued customer!</p>
       <p>Best regards,<br>The BlizFlow Team</p>
     </div>
-    <div class="footer">
+    <div class="footer" style="${emailStyles.footer}">
       <p>© 2024 BlizFlow. All rights reserved.</p>
     </div>
   </div>
-</body>
-</html>`;
+`, `<style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 0 auto; background: #ffffff; }
+    .header { background: linear-gradient(135deg, #5eead4 0%, #f5576c 100%); color: white; padding: 50px 20px; text-align: center; }
+    .content { padding: 40px 30px; }
+    .discount-box { background: #fff3cd; border: 2px solid #ffc107; padding: 30px; border-radius: 10px; margin: 30px 0; text-align: center; }
+    .code-box { background: #f8f9fa; padding: 20px; border-radius: 5px; margin: 20px 0; text-align: center; border: 2px dashed #047857; }
+    .code { font-size: 32px; font-weight: bold; color: #047857; letter-spacing: 3px; }
+    .button { display: inline-block; padding: 14px 30px; background: #047857; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+    .footer { background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px; }
+  </style>`);
 
       const emailText = `Special Offer Just For You!
 
@@ -350,7 +344,7 @@ Your Promo Code: ${selectedCode.code}
 Valid Until: ${new Date(selectedCode.validUntil).toLocaleDateString()}
 ${selectedCode.minPurchase ? `Minimum Purchase: $${selectedCode.minPurchase}` : ''}
 
-Use your promo code at: ${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/subscription
+For help applying your promo code, contact support: https://support.subhanh.com/
 
 Thank you for being a valued customer!
 
@@ -358,7 +352,7 @@ Best regards,
 The BlizFlow Team`;
 
       // Send emails via bulk email API
-      const response = await fetch('/api/emails/bulk-send', {
+      const response = await emailRequest('/api/emails/bulk-send', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -374,7 +368,7 @@ The BlizFlow Team`;
       });
 
       const result = await response.json();
-      
+
       if (result.success) {
         if (result.failed > 0) {
           toast.warning(`Promo code sent to ${result.sent} recipient(s), but ${result.failed} failed. ${result.errors ? result.errors.slice(0, 3).join(', ') : ''}`);
@@ -413,7 +407,7 @@ The BlizFlow Team`;
     return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
   }
 
-  
+
 
   return (
     <div className="container mx-auto py-8 px-4">

@@ -48,7 +48,7 @@ export function PlanCard({
             >
                 {isPopular && (
                     <div className="absolute -top-3 left-0 right-0 flex justify-center z-20">
-                        <span className="bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
+                        <span className="bg-gradient-to-r from-teal-600 to-blue-600 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg">
                             Most Popular
                         </span>
                     </div>
@@ -59,7 +59,7 @@ export function PlanCard({
                     isCurrent
                         ? "bg-emerald-50/50 border-2 border-emerald-500/20 shadow-xl shadow-emerald-500/5"
                         : "bg-card hover:bg-card/80 shadow-lg hover:shadow-xl border-border/50",
-                    isPopular && !isCurrent && "border-indigo-500/30 shadow-indigo-500/10"
+                    isPopular && !isCurrent && "border-blue-500/30 shadow-blue-500/10"
                 )}>
                     <CardHeader className="pb-4">
                         <div className="flex justify-between items-start mb-2">
@@ -109,7 +109,7 @@ export function PlanCard({
                                 isCurrent
                                     ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border border-emerald-200 cursor-default disabled:opacity-100"
                                     : isPopular
-                                        ? "bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white shadow-violet-500/25 shadow-md hover:shadow-lg hover:scale-[1.02]"
+                                        ? "bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-700 hover:to-blue-700 text-white shadow-teal-500/25 shadow-md hover:shadow-lg hover:scale-[1.02]"
                                         : "bg-gray-900 text-white hover:bg-gray-800 hover:scale-[1.02]"
                             )}
                             variant={isCurrent ? "outline" : "default"}

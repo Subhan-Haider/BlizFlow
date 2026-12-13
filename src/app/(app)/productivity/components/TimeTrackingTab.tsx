@@ -16,7 +16,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function TimeTrackingTab() {
   return (
-    <FeatureLock feature="time_tracking" featureName="Time Tracking" requiredPlan="basic">
+    <FeatureLock feature="time_tracking" featureName="Time Tracking">
       <TimeTrackingTabContent />
     </FeatureLock>
   );

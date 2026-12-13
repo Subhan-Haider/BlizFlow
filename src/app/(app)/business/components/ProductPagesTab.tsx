@@ -27,7 +27,7 @@ import { db } from '@/firebase';
 
 export default function ProductPagesTab() {
   return (
-    <FeatureLock feature="product_pages" featureName="Product Pages" requiredPlan="basic">
+    <FeatureLock feature="product_pages" featureName="Product Pages">
       <ProductPagesTabContent />
     </FeatureLock>
   );
@@ -611,60 +611,17 @@ function ProductPagesTabContent() {
       return;
     }
 
-    setIsMagicFilling(true);
-    const toastId = toast.loading('AI is writing your entire page...');
-
-    try {
-      const prompt = `You are a professional e-commerce copywriter. Generate high-conversion content for a new online store called "${name}". 
-      Return the response STRICTLY as a JSON object with these keys:
-      - description: A short, catchy store description (2-3 sentences).
-      - footerDescription: A more detailed "About Us" for the footer (1 paragraph).
-      - aboutTitle: An eyebrow title for the about section (all caps, 2-4 words).
-      - aboutHeading: A powerful main heading for the about section.
-      - aboutFeature1Title: Short title for feature 1.
-      - aboutFeature1Desc: Description for feature 1.
-      - aboutFeature2Title: Short title for feature 2.
-      - aboutFeature2Desc: Description for feature 2.
-      - shippingPolicy: Detailed markdown shipping policy.
-      - returnsPolicy: Detailed markdown returns and exchanges policy.
-      - privacyPolicy: Detailed markdown privacy policy.
-      - termsPolicy: Detailed markdown terms of service.
-      - categoriesList: A comma-separated string of 4 relevant categories (e.g., "Trending, New Arrivals, Featured, Promotions").
-      - primaryColor: A hex color code that fits the brand name (e.g., "#3B82F6").
-
-      Make the content professional, trust-building, and tailored to the name "${name}". Do not include any text outside the JSON object.`;
-
-      const response = await callOpenRouter([
-        { role: 'system', content: 'You are a professional e-commerce expert. Always respond with valid JSON. No markdown formatting for the JSON itself.' },
-        { role: 'user', content: prompt }
-      ]);
-
-      // Clean response if it contains markdown code blocks
-      const cleanResponse = response?.replace(/```json/g, '').replace(/```/g, '').trim();
-      const content = JSON.parse(cleanResponse || '{}');
-
-      if (content.description) setDescription(content.description);
-      if (content.footerDescription) setFooterDescription(content.footerDescription);
-      if (content.aboutTitle) setAboutTitle(content.aboutTitle);
-      if (content.aboutHeading) setAboutHeading(content.aboutHeading);
-      if (content.aboutFeature1Title) setAboutFeature1Title(content.aboutFeature1Title);
-      if (content.aboutFeature1Desc) setAboutFeature1Desc(content.aboutFeature1Desc);
-      if (content.aboutFeature2Title) setAboutFeature2Title(content.aboutFeature2Title);
-      if (content.aboutFeature2Desc) setAboutFeature2Desc(content.aboutFeature2Desc);
-      if (content.shippingPolicy) setShippingPolicy(content.shippingPolicy);
-      if (content.returnsPolicy) setReturnsPolicy(content.returnsPolicy);
-      if (content.privacyPolicy) setPrivacyPolicy(content.privacyPolicy);
-      if (content.termsPolicy) setTermsPolicy(content.termsPolicy);
-      if (content.categoriesList) setCategoriesList(content.categoriesList);
-      if (content.primaryColor) setPrimaryColor(content.primaryColor);
-
-      toast.success('AI Magic Fill complete! All fields populated.', { id: toastId });
-    } catch (error) {
-      console.error('Magic Fill Error:', error);
-      toast.error('AI failed to fill all fields. Please try again or use the individual AI Assistants.', { id: toastId });
-    } finally {
-      setIsMagicFilling(false);
-    }
+    const store = name.trim();
+    if (!store) return toast.error('Please enter a page name first.');
+    setDescription(previous => previous.trim() ? previous : 'Welcome to ' + store + '. Browse our collection and find your next favorite.');
+    setFooterDescription(previous => previous.trim() ? previous : description.trim() || 'Thank you for visiting ' + store + '.');
+    setAboutTitle(previous => previous.trim() ? previous : 'About ' + store);
+    setAboutHeading(previous => previous.trim() ? previous : 'Get to know ' + store);
+    setAboutFeature1Title(previous => previous.trim() ? previous : 'Explore our collection');
+    setAboutFeature1Desc(previous => previous.trim() ? previous : 'Browse products and compare details at your own pace.');
+    setAboutFeature2Title(previous => previous.trim() ? previous : 'Have a question?');
+    setAboutFeature2Desc(previous => previous.trim() ? previous : 'Contact us for help choosing a product.');
+    toast.success('Checked store copy and filled blank text fields. Review policies separately.');
   };
 
   const handleGenerateFullStore = async () => {
@@ -717,27 +674,27 @@ function ProductPagesTabContent() {
       const generatedProducts = data.products || [];
 
       // Update Page States
-      if (config.description) setDescription(config.description);
-      if (config.footerDescription) setFooterDescription(config.footerDescription);
-      if (config.aboutTitle) setAboutTitle(config.aboutTitle);
-      if (config.aboutHeading) setAboutHeading(config.aboutHeading);
-      if (config.aboutFeature1Title) setAboutFeature1Title(config.aboutFeature1Title);
-      if (config.aboutFeature1Desc) setAboutFeature1Desc(config.aboutFeature1Desc);
-      if (config.aboutFeature2Title) setAboutFeature2Title(config.aboutFeature2Title);
-      if (config.aboutFeature2Desc) setAboutFeature2Desc(config.aboutFeature2Desc);
-      if (config.shippingPolicy) setShippingPolicy(config.shippingPolicy);
-      if (config.returnsPolicy) setReturnsPolicy(config.returnsPolicy); 
-      if (config.privacyPolicy) setPrivacyPolicy(config.privacyPolicy);
-      if (config.termsPolicy) setTermsPolicy(config.termsPolicy);
-      if (config.categoriesList) setCategoriesList(config.categoriesList);
-      if (config.primaryColor) setPrimaryColor(config.primaryColor);
+      if (typeof config.description === 'string') setDescription(previous => previous.trim() ? previous : config.description);
+      if (typeof config.footerDescription === 'string') setFooterDescription(previous => previous.trim() ? previous : config.footerDescription);
+      if (typeof config.aboutTitle === 'string') setAboutTitle(previous => previous.trim() ? previous : config.aboutTitle);
+      if (typeof config.aboutHeading === 'string') setAboutHeading(previous => previous.trim() ? previous : config.aboutHeading);
+      if (typeof config.aboutFeature1Title === 'string') setAboutFeature1Title(previous => previous.trim() ? previous : config.aboutFeature1Title);
+      if (typeof config.aboutFeature1Desc === 'string') setAboutFeature1Desc(previous => previous.trim() ? previous : config.aboutFeature1Desc);
+      if (typeof config.aboutFeature2Title === 'string') setAboutFeature2Title(previous => previous.trim() ? previous : config.aboutFeature2Title);
+      if (typeof config.aboutFeature2Desc === 'string') setAboutFeature2Desc(previous => previous.trim() ? previous : config.aboutFeature2Desc);
+      if (typeof config.shippingPolicy === 'string') setShippingPolicy(previous => previous.trim() ? previous : config.shippingPolicy);
+      if (typeof config.returnsPolicy === 'string') setReturnsPolicy(previous => previous.trim() ? previous : config.returnsPolicy); 
+      if (typeof config.privacyPolicy === 'string') setPrivacyPolicy(previous => previous.trim() ? previous : config.privacyPolicy);
+      if (typeof config.termsPolicy === 'string') setTermsPolicy(previous => previous.trim() ? previous : config.termsPolicy);
+      if (typeof config.categoriesList === 'string') setCategoriesList(previous => previous.trim() ? previous : config.categoriesList);
+      if (typeof config.primaryColor === 'string') setPrimaryColor(previous => previous.trim() ? previous : config.primaryColor);
       
-      if (data.announcement) {
+      if (data.announcement && !announcementText.trim()) {
         setAnnouncementText(data.announcement);
         setAnnouncementEnabled(true);
       }
       
-      if (data.testimonials) setTestimonials(data.testimonials);
+      if (data.testimonials) setTestimonials(previous => previous.length ? previous : data.testimonials);
 
       // Create Products in Firestore
       if (ownerId && generatedProducts.length > 0) {
@@ -748,7 +705,7 @@ function ProductPagesTabContent() {
             visibleToCustomers: true,
             sellInPOS: true,
             createdAt: new Date().toISOString(),
-            imageUrls: [`https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=500&auto=format&fit=crop`], // Generic high quality placeholder
+            imageUrls: [],
             unit: 'pcs'
           });
         }
@@ -771,9 +728,9 @@ function ProductPagesTabContent() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold">Product Pages</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Storefront pages</h2>
           <p className="text-muted-foreground text-sm">
-            Create no-code product pages for your customers
+            Manage published storefronts and drafts.
           </p>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={(open) => {
@@ -783,8 +740,7 @@ function ProductPagesTabContent() {
           <DialogTrigger asChild>
             <Button onClick={() => resetForm()} className="w-full sm:w-auto">
               <Plus className="h-4 w-4 mr-2" />
-              <span className="hidden sm:inline">Create Product Page</span>
-              <span className="sm:hidden">Create</span>
+              Create page
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-4xl lg:max-w-5xl xl:max-w-6xl max-h-[90vh] overflow-y-auto w-[95vw] sm:w-full mx-4 sm:mx-0">
@@ -793,11 +749,13 @@ function ProductPagesTabContent() {
               <DialogDescription>
                 Build a custom product page without coding
               </DialogDescription>
-              <div className="flex justify-end mt-2">
+              <details className="rounded-lg border px-3 py-2 text-left">
+                <summary className="cursor-pointer text-sm font-medium">AI setup tools</summary>
+                <div className="mt-2 flex flex-wrap gap-2">
                 <Button 
                   onClick={handleMagicFill} 
                   disabled={isMagicFilling}
-                  className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-md gap-2 h-9 px-4"
+                  variant="outline" className="gap-2"
                 >
                   {isMagicFilling ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -810,16 +768,17 @@ function ProductPagesTabContent() {
                   onClick={handleGenerateFullStore} 
                   disabled={isGeneratingStore}
                   variant="outline"
-                  className="border-indigo-600 text-indigo-600 hover:bg-indigo-50 shadow-md gap-2 h-9 px-4 ml-2"
+                  className="gap-2"
                 >
                   {isGeneratingStore ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
                     <Store className="h-4 w-4" />
                   )}
-                  {isGeneratingStore ? 'Generating Stock...' : 'Generate Full Store'}
+                  {isGeneratingStore ? 'Generating stock…' : 'Generate full store'}
                 </Button>
-              </div>
+                </div>
+              </details>
             </DialogHeader>
             <Tabs defaultValue="general" className="w-full">
               <div className="border-b px-0 pt-2">
@@ -2110,28 +2069,28 @@ function ProductPagesTabContent() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 lg:gap-6">
+        <div className="grid gap-3 sm:grid-cols-2">
           {pages.map((page) => (
-            <Card key={page.id} className="hover:shadow-lg hover:scale-[1.02] transition-all duration-200 cursor-pointer">
-              <CardHeader className="pb-4 lg:pb-6">
-                <div className="flex items-center justify-between gap-4">
-                  <CardTitle className="text-lg lg:text-xl">{page.name}</CardTitle>
+            <Card key={page.id} className="flex min-w-0 flex-col shadow-none">
+              <CardHeader className="p-4 pb-2">
+                <div className="flex items-start justify-between gap-3">
+                  <CardTitle className="min-w-0 break-words text-base font-semibold">{page.name}</CardTitle>
                   {page.published ? (
-                    <Badge variant="default">Published</Badge>
+                    <Badge variant="outline" className="shrink-0 border-emerald-500/30 text-emerald-800 dark:text-emerald-300">Published</Badge>
                   ) : (
                     <Badge variant="secondary">Draft</Badge>
                   )}
                 </div>
                 {page.description && (
-                  <CardDescription className="mt-2">{page.description}</CardDescription>
+                  <CardDescription className="mt-2 line-clamp-2">{page.description}</CardDescription>
                 )}
               </CardHeader>
-              <CardContent className="space-y-4 lg:space-y-6 pt-4 lg:pt-6">
+              <CardContent className="mt-auto space-y-3 p-4 pt-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Layout className="h-4 w-4" />
-                  <span className="capitalize">{page.layout}</span>
+                  <span className="min-w-0 truncate" title={page.slug}>/{page.slug}</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 border-t pt-3">
                   <Button
                     variant="outline"
                     size="sm"
@@ -2141,7 +2100,7 @@ function ProductPagesTabContent() {
                     title="View Page"
                   >
                     <Eye className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">View</span>
+                    <span>View</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -2152,13 +2111,13 @@ function ProductPagesTabContent() {
                     title="Copy Link"
                   >
                     <Copy className="h-4 w-4 sm:mr-1" />
-                    <span className="hidden sm:inline">Copy Link</span>
+                    <span>Copy link</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => page.id && handleEdit(page)}
-                    title="Edit"
+                    title="Edit" aria-label={`Edit ${page.name}`}
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
@@ -2167,7 +2126,7 @@ function ProductPagesTabContent() {
                     size="sm"
                     onClick={() => page.id && handleDelete(page.id)}
                     className="text-red-500 hover:text-red-700"
-                    title="Delete"
+                    title="Delete" aria-label={`Delete ${page.name}`}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>

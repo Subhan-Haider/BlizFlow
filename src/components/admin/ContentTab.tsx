@@ -24,7 +24,7 @@ export function ContentTab({ user }: { user: any }) {
     appLogo: '',
     appFavicon: '',
     primaryColor: '#3b82f6',
-    secondaryColor: '#8b5cf6',
+    secondaryColor: '#14b8a6',
 
     // Homepage Content
     homepageTitle: 'Welcome to BlizFlow',
@@ -83,7 +83,7 @@ BlizFlow may terminate or suspend your account at any time for violation of thes
 These Terms shall be governed by the laws of the jurisdiction in which BlizFlow operates, without regard to conflict of law provisions.
 
 11. CONTACT
-For questions about these Terms, contact us at: info@blizflow.online`,
+For questions about these Terms, contact us at: hello@subhanh.com`,
 
     privacyPolicy: `Privacy Policy
 Last Updated: July 2025
@@ -132,7 +132,7 @@ Depending on your location, you may have rights to:
 The Service is not intended for users under 18. We do not knowingly collect data from minors.
 
 10. CONTACT
-For privacy inquiries: privacy@blizflow.online`,
+For privacy inquiries: hello@subhanh.com`,
 
     refundPolicy: `Refund Policy
 Last Updated: July 2025
@@ -153,7 +153,7 @@ The following are not eligible for refunds:
 - Accounts terminated due to Terms of Service violations.
 
 4. HOW TO REQUEST A REFUND
-Email support@blizflow.online with:
+Email hello@subhanh.com with:
 - Your account email address.
 - The reason for your refund request.
 - Your order or invoice number.
@@ -164,7 +164,7 @@ We will process eligible refund requests within 5–10 business days. Refunds wi
 You may cancel your subscription at any time. Cancellation will take effect at the end of your current billing period. You will continue to have access to the Service until the end of the paid period.
 
 6. CONTACT
-For refund inquiries: support@blizflow.online`,
+For refund inquiries: hello@subhanh.com`,
 
     cookiePolicy: `Cookie Policy
 Last Updated: July 2025
@@ -211,11 +211,11 @@ By using BlizFlow, you consent to our use of cookies as described in this policy
 We may update this Cookie Policy periodically. We will notify you of significant changes via email or an in-app notice.
 
 7. CONTACT
-For cookie-related questions: privacy@blizflow.online`,
+For cookie-related questions: hello@subhanh.com`,
 
     // Help & Support
-    helpCenterUrl: 'https://blizflow.online/help-center',
-    supportEmail: 'support@blizflow.online',
+    helpCenterUrl: 'blizflow.subhanh.com/help-center',
+    supportEmail: 'hello@subhanh.com',
     supportPhone: '',
     supportHours: 'Monday - Friday, 9 AM - 6 PM',
 
@@ -399,7 +399,7 @@ For cookie-related questions: privacy@blizflow.online`,
                   <Input
                     value={content.secondaryColor}
                     onChange={(e) => setContent(prev => ({ ...prev, secondaryColor: e.target.value }))}
-                    placeholder="#8b5cf6"
+                    placeholder="#14b8a6"
                     className="flex-1"
                   />
                 </div>
@@ -494,7 +494,7 @@ For cookie-related questions: privacy@blizflow.online`,
                   type="email"
                   value={content.supportEmail}
                   onChange={(e) => setContent(prev => ({ ...prev, supportEmail: e.target.value }))}
-                  placeholder="support@blizflow.online"
+                  placeholder="hello@subhanh.com"
                 />
               </div>
               <div className="space-y-2">
@@ -518,7 +518,7 @@ For cookie-related questions: privacy@blizflow.online`,
                 <Input
                   value={content.helpCenterUrl}
                   onChange={(e) => setContent(prev => ({ ...prev, helpCenterUrl: e.target.value }))}
-                  placeholder="https://blizflow.online/help-center"
+                  placeholder="blizflow.subhanh.com/help-center"
                 />
               </div>
             </div>

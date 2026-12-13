@@ -6,16 +6,15 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth } from '@/firebase';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
-import { Shield, Lock, Eye, EyeOff, Smartphone, Monitor, Mail, Trash2, Plus, KeyRound, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Shield, Lock, Eye, EyeOff, Smartphone, Monitor, Mail, Trash2, Plus, KeyRound } from 'lucide-react';
 import twoFactorService from '@/services/twoFactorService';
 import { QRCodeSVG } from 'qrcode.react';
-import { requestAccountDeletion, getAccountDeletionStatus, cancelAccountDeletion, AccountDeletionRequest } from '@/services/accountDeletionService';
 import passkeyService, { PasskeyCredential } from '@/services/passkeyService';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
@@ -58,16 +57,10 @@ export default function SecuritySettingsPage() {
   const [passkeyName, setPasskeyName] = useState('');
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
 
-  // Account deletion state
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [deletionStatus, setDeletionStatus] = useState<AccountDeletionRequest | null>(null);
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-
   useEffect(() => {
     if (user) {
       loadSettings();
       load2FAStatus();
-      loadDeletionStatus();
       setPasskeySupported(passkeyService.isSupported());
       loadPasskeys();
     }
@@ -86,10 +79,6 @@ export default function SecuritySettingsPage() {
         });
       }
       
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-      if (userDoc.exists()) {
-        setUserRole(userDoc.data().role || 'owner');
-      }
     } catch (error) {
       console.error('Error loading settings:', error);
     } finally {
@@ -121,16 +110,6 @@ export default function SecuritySettingsPage() {
       setPasskeys(userPasskeys);
     } catch (error) {
       console.error('Error loading passkeys:', error);
-    }
-  };
-
-  const loadDeletionStatus = async () => {
-    if (!user) return;
-    try {
-      const status = await getAccountDeletionStatus(user.uid);
-      setDeletionStatus(status);
-    } catch (error) {
-      console.error('Error loading deletion status:', error);
     }
   };
 
@@ -251,33 +230,6 @@ export default function SecuritySettingsPage() {
     }
   };
 
-  const handleRequestDeletion = async () => {
-    if (!user || !user.email) return;
-    try {
-      const result = await requestAccountDeletion(user.uid, user.email, 'User requested from settings');
-      if (result.success) {
-        toast.success('Account deletion scheduled');
-        setShowDeleteDialog(false);
-        await loadDeletionStatus();
-      } else toast.error('Failed to request deletion');
-    } catch (error) {
-      toast.error('Failed to request deletion');
-    }
-  };
-
-  const handleCancelDeletion = async () => {
-    if (!user) return;
-    try {
-      const result = await cancelAccountDeletion(user.uid);
-      if (result.success) {
-        toast.success('Deletion request cancelled');
-        await loadDeletionStatus();
-      } else toast.error('Failed to cancel deletion');
-    } catch (error) {
-      toast.error('Failed to cancel deletion');
-    }
-  };
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -287,28 +239,26 @@ export default function SecuritySettingsPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500 pb-12">
+    <div className="w-full max-w-5xl space-y-4 pb-8">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Security</h2>
-          <p className="text-muted-foreground mt-1">Manage your account security and authentication preferences</p>
+          <h2 className="text-xl font-semibold tracking-tight">Security</h2>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
         {/* Main Content Column */}
-        <div className="lg:col-span-2 space-y-8">
+        <div className="min-w-0 space-y-4">
           
           {/* Password Section */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
+          <Card className="rounded-xl border-border/80 shadow-sm">
+            <CardHeader className="px-4 pb-3 pt-4 sm:px-5">
+              <CardTitle className="flex items-center gap-2 text-base">
                 <Lock className="h-5 w-5" />
                 Change Password
               </CardTitle>
-              <CardDescription>Update your password to keep your account secure.</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-4 pb-4 sm:px-5">
               <form onSubmit={handleChangePassword} className="space-y-4">
                 <div className="space-y-2">
                   <Label>Current Password</Label>
@@ -367,33 +317,31 @@ export default function SecuritySettingsPage() {
           </Card>
 
           {/* Two-Factor Authentication */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
+          <Card className="rounded-xl border-border/80 shadow-sm">
+            <CardHeader className="px-4 pb-3 pt-4 sm:px-5">
+              <CardTitle className="flex items-center gap-2 text-base">
                 <Smartphone className="h-5 w-5" />
                 Two-Factor Authentication (2FA)
               </CardTitle>
-              <CardDescription>Add an extra layer of security to your account.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between p-4 rounded-lg border bg-muted/20">
+            <CardContent className="space-y-3 px-4 pb-4 sm:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
                 <div>
-                  <p className="font-semibold">Two-Factor Authentication is {twoFactorEnabled ? 'Enabled' : 'Disabled'}</p>
                   <p className="text-sm text-muted-foreground mt-1">Require a verification code when signing in.</p>
                 </div>
                 <Badge variant={twoFactorEnabled ? 'default' : 'secondary'} className={twoFactorEnabled ? 'bg-green-600 text-white' : ''}>
-                  {twoFactorEnabled ? 'Active' : 'Inactive'}
+                  {twoFactorLoading ? 'Checking…' : twoFactorEnabled ? 'Enabled' : 'Disabled'}
                 </Badge>
               </div>
 
-              {!twoFactorEnabled && (
+              {!twoFactorLoading && !twoFactorEnabled && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button 
-                    className="flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-border bg-card hover:bg-muted/50 hover:border-primary/50 transition-all text-center" 
+                    className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted"
                     onClick={() => handleSetup2FA('app')}
                   >
-                    <div className="p-3 rounded-full bg-primary/10">
-                      <Monitor className="h-6 w-6 text-primary" />
+                    <div className="rounded-md bg-emerald-100 p-2 dark:bg-emerald-950">
+                      <Monitor className="size-4 text-emerald-800 dark:text-emerald-300" />
                     </div>
                     <div>
                       <p className="font-semibold text-foreground">Authenticator App</p>
@@ -401,14 +349,14 @@ export default function SecuritySettingsPage() {
                     </div>
                   </button>
                   <button 
-                    className="flex flex-col items-center justify-center gap-3 p-6 rounded-xl border-2 border-border bg-card hover:bg-muted/50 hover:border-primary/50 transition-all text-center" 
+                    className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted"
                     onClick={() => handleSetup2FA('email')}
                   >
-                    <div className="p-3 rounded-full bg-primary/10">
-                      <Mail className="h-6 w-6 text-primary" />
+                    <div className="rounded-md bg-emerald-100 p-2 dark:bg-emerald-950">
+                      <Mail className="size-4 text-emerald-800 dark:text-emerald-300" />
                     </div>
                     <div>
-                      <p className="font-semibold text-foreground">Email Verification</p>
+                      <p className="font-semibold text-foreground">Email codes</p>
                       <p className="text-xs text-muted-foreground font-normal mt-1">Receive codes via email</p>
                     </div>
                   </button>
@@ -419,12 +367,12 @@ export default function SecuritySettingsPage() {
         </div>
 
         {/* Sidebar Column */}
-        <div className="space-y-8">
+        <div className="min-w-0 space-y-4">
           
           {/* Settings / Preferences */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Security Preferences</CardTitle>
+          <Card className="rounded-xl border-border/80 shadow-sm">
+            <CardHeader className="px-4 pb-3 pt-4 sm:px-5">
+              <CardTitle className="text-base">Session and alerts</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
@@ -457,9 +405,9 @@ export default function SecuritySettingsPage() {
 
           {/* Passkeys */}
           {passkeySupported && (
-            <Card>
+            <Card className="rounded-xl border-border/80 shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-lg flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
                   <KeyRound className="h-5 w-5" />
                   Passkeys
                 </CardTitle>
@@ -467,7 +415,7 @@ export default function SecuritySettingsPage() {
                   <Plus className="h-4 w-4" />
                 </Button>
               </CardHeader>
-              <CardContent>
+              <CardContent className="px-4 pb-4 sm:px-5">
                 <p className="text-sm text-muted-foreground mb-4">Sign in safely with your face, fingerprint, or device PIN.</p>
                 {passkeys.length > 0 ? (
                   <div className="space-y-2">
@@ -483,31 +431,6 @@ export default function SecuritySettingsPage() {
                 ) : (
                   <div className="text-center py-4 text-muted-foreground border rounded-md border-dashed bg-muted/10">
                     <p className="text-sm">No passkeys registered</p>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Danger Zone */}
-          {(userRole === 'owner' || userRole === 'admin' || userRole === 'super_admin') && (
-            <Card className="border-red-200">
-              <CardHeader>
-                <CardTitle className="text-lg text-red-600 flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Danger Zone
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {deletionStatus?.status === 'pending' ? (
-                  <div className="space-y-4">
-                    <p className="text-sm font-medium text-amber-600">Account deletion scheduled for {deletionStatus.scheduledDeletionDate?.toLocaleDateString()}</p>
-                    <Button variant="outline" className="w-full" onClick={handleCancelDeletion}>Cancel Deletion</Button>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <p className="text-sm text-muted-foreground">Permanently delete your account and all associated data.</p>
-                    <Button variant="destructive" className="w-full" onClick={() => setShowDeleteDialog(true)}>Delete Account</Button>
                   </div>
                 )}
               </CardContent>
@@ -583,23 +506,6 @@ export default function SecuritySettingsPage() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Delete Account Dialog */}
-      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-red-600">Delete Account</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete your account? This action cannot be undone after the 15-day grace period.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleRequestDeletion} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              Confirm Deletion
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }

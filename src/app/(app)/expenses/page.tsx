@@ -17,7 +17,8 @@ import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDoc, collection, deleteDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { StatCard } from '@/components/professional/StatCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -301,34 +302,36 @@ function ExpensesContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
-      <div className="container mx-auto py-6 lg:py-8 px-4 sm:px-6 max-w-7xl">
+    <div className="min-w-0">
+      <div className="mx-auto w-full max-w-6xl py-3 sm:py-6">
         {/* Header Section */}
         <div className="mb-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+              <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 Expense Tracking
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">Track and manage your business expenses</p>
+              <p className="text-muted-foreground mt-2 text-sm sm:text-base">Review spending and record business expenses.</p>
             </div>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all">
+                <Button className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
                   <Plus className="h-4 w-4 mr-2" />
                   Add Expense
                 </Button>
               </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add New Expense</DialogTitle>
-                  <DialogDescription>Record a new business expense</DialogDescription>
+              <DialogContent aria-labelledby="add-expense-title" className="max-h-[85dvh] max-w-xl gap-0 bg-card p-0 text-card-foreground shadow-xl backdrop-blur-none">
+                <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-12">
+                  <DialogTitle id="add-expense-title">Add expense</DialogTitle>
+                  <DialogDescription>Enter the purchase details and amount.</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
+                <form onSubmit={(event) => { event.preventDefault(); if (!isSaving) void handleAddExpense(); }}>
+                  <div className="grid gap-4 p-5 sm:grid-cols-2 sm:px-6">
+                  <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="description">Description *</Label>
                     <Input
                       id="description"
+                      required
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="What was this expense for?"
@@ -338,6 +341,7 @@ function ExpensesContent() {
                     <Label htmlFor="amount">Amount ($) *</Label>
                     <Input
                       id="amount"
+                      required
                       type="number"
                       step="0.01"
                       value={amount}
@@ -367,74 +371,40 @@ function ExpensesContent() {
                       onChange={(e) => setDate(e.target.value)}
                     />
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5 sm:col-span-2">
                     <Label htmlFor="notes">Notes (Optional)</Label>
                     <Textarea
                       id="notes"
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Add any additional details or context..."
-                      className="min-h-[100px] resize-none"
+                      className="min-h-[72px] resize-y"
                     />
                   </div>
-                  <Button type="button" onClick={handleAddExpense} disabled={isSaving} className="w-full">
-                    {isSaving ? 'Adding...' : 'Add Expense'}
-                  </Button>
-                </div>
+                  </div>
+                  <div className="flex justify-end gap-2 border-t border-border/70 bg-muted/20 px-5 py-3 sm:px-6">
+                    <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+                    <Button type="submit" disabled={isSaving} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
+                      {isSaving ? 'Adding…' : 'Add expense'}
+                    </Button>
+                  </div>
+                </form>
               </DialogContent>
             </Dialog>
           </div>
         </div>
 
-        {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mb-6">
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-red-500 dark:border-l-red-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Expenses</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-red-50 to-red-100 dark:from-red-900/30 dark:to-red-900/20 rounded-lg">
-                <DollarSign className="h-4 w-4 text-red-600 dark:text-red-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">${totalExpenses.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">All time</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-blue-500 dark:border-l-blue-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">This Month</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-900/20 rounded-lg">
-                <Calendar className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                ${expenses?.filter((exp: any) => {
-                  const expDate = new Date(exp.date);
-                  const now = new Date();
-                  return expDate.getMonth() === now.getMonth() && expDate.getFullYear() === now.getFullYear();
-                }).reduce((sum: number, exp: any) => sum + (exp.amount || 0), 0).toFixed(2) || '0.00'}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">Current month</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-purple-500 dark:border-l-purple-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Categories</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-900/20 rounded-lg">
-                <Tag className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">{Object.keys(expensesByCategory).length}</div>
-              <p className="text-xs text-muted-foreground mt-1">Active categories</p>
-            </CardContent>
-          </Card>
+        <div className="mb-5 grid gap-3 sm:grid-cols-3 sm:gap-4">
+          <StatCard title="Total expenses" value={`$${totalExpenses.toFixed(2)}`} icon={DollarSign}
+            iconColor="text-amber-700 dark:text-amber-400" description="Recorded expenses" />
+          <StatCard title="This month" value={`$${(thisMonthExpenses ?? 0).toFixed(2)}`} icon={Calendar}
+            iconColor="text-blue-700 dark:text-blue-400" description="Current calendar month" />
+          <StatCard title="Categories" value={Object.keys(expensesByCategory).length} icon={Tag}
+            iconColor="text-emerald-700 dark:text-emerald-400" description="Categories used" />
         </div>
 
-        {/* Expenses List */}
         {loading ? (
-          <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0">
+          <Card className="rounded-xl border-border/80 bg-card shadow-sm">
             <CardContent className="py-12">
               <div className="flex flex-col items-center justify-center">
                 <DollarSign className="h-8 w-8 animate-pulse text-blue-600 dark:text-blue-400 mb-4" />
@@ -443,15 +413,15 @@ function ExpensesContent() {
             </CardContent>
           </Card>
         ) : !expenses || expenses.length === 0 ? (
-          <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0">
-            <CardContent className="py-16 text-center">
+          <Card className="rounded-xl border-border/80 bg-card shadow-sm">
+            <CardContent className="py-10 text-center">
               <div className="max-w-md mx-auto">
-                <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-red-100 to-rose-100 dark:from-red-900/30 dark:to-rose-900/30 rounded-full flex items-center justify-center">
+                <div className="mx-auto mb-3 grid size-11 place-items-center rounded-lg bg-emerald-50 dark:bg-emerald-950">
                   <DollarSign className="h-8 w-8 text-red-600 dark:text-red-400" />
                 </div>
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">No expenses recorded yet</h3>
                 <p className="text-muted-foreground mb-6">Get started by adding your first expense</p>
-                <Button onClick={() => setIsDialogOpen(true)} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg">
+                <Button onClick={() => setIsDialogOpen(true)} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
                   <Plus className="h-4 w-4 mr-2" />
                   Add Your First Expense
                 </Button>
@@ -459,22 +429,22 @@ function ExpensesContent() {
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm">
             {expenses.map((expense: any) => (
               <Card
                 key={expense.id}
-                className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all duration-200 border-l-4 border-l-red-500 dark:border-l-red-400 group"
+                className="rounded-none border-0 bg-transparent shadow-none"
               >
-                <CardContent className="p-4 sm:p-5">
+                <CardContent className="px-4 py-3.5 sm:px-5">
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-lg text-gray-900 dark:text-gray-100 mb-2 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                      <h3 className="mb-1 break-words text-base font-semibold text-foreground">
                         {expense.description}
                       </h3>
                       <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-sm text-muted-foreground">
                         <span className="flex items-center gap-1.5">
-                          <div className="p-1 bg-purple-50 dark:bg-purple-900/20 rounded">
-                            <Tag className="h-3 w-3 text-purple-600 dark:text-purple-400" />
+                          <div className="p-1 bg-emerald-50 dark:bg-emerald-900/20 rounded">
+                            <Tag className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                           </div>
                           {expense.category}
                         </span>
@@ -486,9 +456,9 @@ function ExpensesContent() {
                         </span>
                       </div>
                       {expense.notes && (
-                        <div className="mt-3 p-3 bg-gray-50 dark:bg-gray-900/40 rounded-xl border border-dashed border-gray-200 dark:border-gray-800 flex gap-2">
+                        <div className="mt-2 flex items-start gap-2 text-muted-foreground">
                            <FileText className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
-                           <p className="text-xs text-muted-foreground leading-relaxed italic">
+                           <p className="break-words text-xs leading-relaxed">
                              {expense.notes}
                            </p>
                         </div>
@@ -514,7 +484,7 @@ function ExpensesContent() {
                         </Badge>
                       )}
 
-                      <span className="text-xl sm:text-2xl font-bold bg-gradient-to-r from-red-600 to-rose-600 bg-clip-text text-transparent">
+                      <span className="min-w-[4.5rem] text-right text-base font-semibold tabular-nums text-foreground sm:text-lg">
                         ${expense.amount?.toFixed(2) || '0.00'}
                       </span>
 

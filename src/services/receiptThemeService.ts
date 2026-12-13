@@ -57,9 +57,9 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
     { name: 'Formal Navy', primary: '#1e3a8a', secondary: '#3b82f6', accent: '#60a5fa' },
     { name: 'Corporate Green', primary: '#065f46', secondary: '#059669', accent: '#10b981' },
     { name: 'Business Brown', primary: '#78350f', secondary: '#92400e', accent: '#d97706' },
-    { name: 'Professional Purple', primary: '#581c87', secondary: '#7c3aed', accent: '#a78bfa' },
+    { name: 'Professional Teal', primary: '#064e3b', secondary: '#0d9488', accent: '#2dd4bf' },
     { name: 'Corporate Teal', primary: '#134e4a', secondary: '#0d9488', accent: '#14b8a6' },
-    { name: 'Executive Indigo', primary: '#312e81', secondary: '#4f46e5', accent: '#818cf8' },
+    { name: 'Executive Blue', primary: '#1e3a8a', secondary: '#2563eb', accent: '#60a5fa' },
   ];
 
   professionalThemes.forEach((theme, index) => {
@@ -113,7 +113,7 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
   // Modern Themes (10)
   const modernThemes = [
     { name: 'Modern Blue', primary: '#3b82f6', secondary: '#60a5fa', accent: '#93c5fd' },
-    { name: 'Modern Purple', primary: '#8b5cf6', secondary: '#a78bfa', accent: '#c4b5fd' },
+    { name: 'Modern Teal', primary: '#14b8a6', secondary: '#2dd4bf', accent: '#5eead4' },
     { name: 'Modern Green', primary: '#10b981', secondary: '#34d399', accent: '#6ee7b7' },
     { name: 'Modern Pink', primary: '#ec4899', secondary: '#f472b6', accent: '#f9a8d4' },
     { name: 'Modern Orange', primary: '#f97316', secondary: '#fb923c', accent: '#fdba74' },
@@ -121,7 +121,7 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
     { name: 'Modern Red', primary: '#ef4444', secondary: '#f87171', accent: '#fca5a5' },
     { name: 'Modern Yellow', primary: '#eab308', secondary: '#facc15', accent: '#fde047' },
     { name: 'Modern Teal', primary: '#14b8a6', secondary: '#2dd4bf', accent: '#5eead4' },
-    { name: 'Modern Indigo', primary: '#6366f1', secondary: '#818cf8', accent: '#a5b4fc' },
+    { name: 'Modern Blue', primary: '#3b82f6', secondary: '#60a5fa', accent: '#93c5fd' },
   ];
 
   modernThemes.forEach((theme, index) => {
@@ -179,7 +179,7 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
     { name: 'Soft Beige', primary: '#fef3c7', secondary: '#fde68a', accent: '#fcd34d' },
     { name: 'Pale Blue', primary: '#eff6ff', secondary: '#dbeafe', accent: '#bfdbfe' },
     { name: 'Mint Green', primary: '#f0fdf4', secondary: '#dcfce7', accent: '#bbf7d0' },
-    { name: 'Lavender', primary: '#faf5ff', secondary: '#f3e8ff', accent: '#e9d5ff' },
+    { name: 'Lavender', primary: '#ecfdf5', secondary: '#d1fae5', accent: '#a7f3d0' },
     { name: 'Peach', primary: '#fff7ed', secondary: '#ffedd5', accent: '#fed7aa' },
     { name: 'Sky Blue', primary: '#f0f9ff', secondary: '#e0f2fe', accent: '#bae6fd' },
   ];
@@ -234,14 +234,14 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
 
   // Colorful Themes (8)
   const colorfulThemes = [
-    { name: 'Rainbow', primary: '#ec4899', secondary: '#8b5cf6', accent: '#3b82f6' },
-    { name: 'Sunset', primary: '#f97316', secondary: '#ec4899', accent: '#8b5cf6' },
-    { name: 'Ocean', primary: '#06b6d4', secondary: '#3b82f6', accent: '#6366f1' },
+    { name: 'Rainbow', primary: '#ec4899', secondary: '#14b8a6', accent: '#3b82f6' },
+    { name: 'Sunset', primary: '#f97316', secondary: '#ec4899', accent: '#14b8a6' },
+    { name: 'Ocean', primary: '#06b6d4', secondary: '#3b82f6', accent: '#3b82f6' },
     { name: 'Forest', primary: '#10b981', secondary: '#059669', accent: '#047857' },
     { name: 'Fire', primary: '#ef4444', secondary: '#f97316', accent: '#f59e0b' },
-    { name: 'Lavender Dream', primary: '#a78bfa', secondary: '#c084fc', accent: '#d8b4fe' },
+    { name: 'Lavender Dream', primary: '#2dd4bf', secondary: '#34d399', accent: '#6ee7b7' },
     { name: 'Tropical', primary: '#10b981', secondary: '#06b6d4', accent: '#3b82f6' },
-    { name: 'Vibrant', primary: '#f59e0b', secondary: '#ec4899', accent: '#8b5cf6' },
+    { name: 'Vibrant', primary: '#f59e0b', secondary: '#ec4899', accent: '#14b8a6' },
   ];
 
   colorfulThemes.forEach((theme, index) => {
@@ -299,7 +299,7 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
     { name: 'Burgundy', primary: '#991b1b', secondary: '#dc2626', accent: '#ef4444' },
     { name: 'Emerald', primary: '#047857', secondary: '#059669', accent: '#10b981' },
     { name: 'Sapphire', primary: '#1e40af', secondary: '#2563eb', accent: '#3b82f6' },
-    { name: 'Amethyst', primary: '#6b21a8', secondary: '#7c3aed', accent: '#8b5cf6' },
+    { name: 'Amethyst', primary: '#065f46', secondary: '#0d9488', accent: '#14b8a6' },
   ];
 
   elegantThemes.forEach((theme, index) => {
@@ -355,7 +355,7 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
     { name: 'Bold Red', primary: '#dc2626', secondary: '#ef4444', accent: '#f87171' },
     { name: 'Bold Blue', primary: '#1e40af', secondary: '#2563eb', accent: '#3b82f6' },
     { name: 'Bold Green', primary: '#059669', secondary: '#10b981', accent: '#34d399' },
-    { name: 'Bold Purple', primary: '#7c3aed', secondary: '#8b5cf6', accent: '#a78bfa' },
+    { name: 'Bold Teal', primary: '#0d9488', secondary: '#14b8a6', accent: '#2dd4bf' },
     { name: 'Bold Orange', primary: '#ea580c', secondary: '#f97316', accent: '#fb923c' },
   ];
 
@@ -409,8 +409,8 @@ const generateReceiptThemes = (): ReceiptTheme[] => {
 
   // Creative Themes (5)
   const creativeThemes = [
-    { name: 'Artistic', primary: '#8b5cf6', secondary: '#ec4899', accent: '#f59e0b' },
-    { name: 'Playful', primary: '#f59e0b', secondary: '#ec4899', accent: '#8b5cf6' },
+    { name: 'Artistic', primary: '#14b8a6', secondary: '#ec4899', accent: '#f59e0b' },
+    { name: 'Playful', primary: '#f59e0b', secondary: '#ec4899', accent: '#14b8a6' },
     { name: 'Dynamic', primary: '#3b82f6', secondary: '#10b981', accent: '#f59e0b' },
     { name: 'Energetic', primary: '#ef4444', secondary: '#f97316', accent: '#eab308' },
     { name: 'Fresh', primary: '#10b981', secondary: '#06b6d4', accent: '#3b82f6' },

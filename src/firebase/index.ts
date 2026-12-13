@@ -1,5 +1,5 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, setPersistence, browserLocalPersistence } from "firebase/auth";
+import { getAuth } from "firebase/auth";
 import { getFirestore, enableIndexedDbPersistence, setLogLevel } from "firebase/firestore";
 import { getMessaging, isSupported } from "firebase/messaging";
 // Firebase Configuration - Use environment variables with fallbacks for development
@@ -96,12 +96,6 @@ try {
 // Export auth for use in other modules
 export { auth };
 
-// Set default persistence to localStorage (remember login)
-if (typeof window !== 'undefined') {
-  setPersistence(auth, browserLocalPersistence).catch((error) => {
-    console.warn('Failed to set auth persistence:', error);
-  });
-}
 export const db = getFirestore(app);
 
 // Initialize Firebase Cloud Messaging (only in browser)

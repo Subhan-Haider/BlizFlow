@@ -54,8 +54,8 @@ export default function DownloadSection() {
 
   const getCategoryTheme = (category: string) => {
     switch (category) {
-      case 'desktop': return { gradient: 'from-blue-600 to-indigo-600', bg: 'bg-blue-50', text: 'text-blue-600' };
-      case 'mobile': return { gradient: 'from-purple-600 to-pink-600', bg: 'bg-purple-50', text: 'text-purple-600' };
+      case 'desktop': return { gradient: 'from-blue-600 to-blue-600', bg: 'bg-blue-50', text: 'text-blue-600' };
+      case 'mobile': return { gradient: 'from-emerald-600 to-pink-600', bg: 'bg-emerald-50', text: 'text-emerald-600' };
       case 'extensions': return { gradient: 'from-amber-500 to-orange-600', bg: 'bg-amber-50', text: 'text-amber-600' };
       default: return { gradient: 'from-slate-600 to-slate-800', bg: 'bg-slate-50', text: 'text-slate-600' };
     }
@@ -85,7 +85,7 @@ export default function DownloadSection() {
       <div className="absolute inset-0 pointer-events-none z-0">
         <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-white to-transparent opacity-100" />
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-100/40 blur-[100px] rounded-full animate-pulse" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-purple-100/40 blur-[100px] rounded-full animate-pulse delay-1000" />
+        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-emerald-100/40 blur-[100px] rounded-full animate-pulse delay-1000" />
       </div>
 
       <div className="container mx-auto px-4 relative z-10">
@@ -101,7 +101,7 @@ export default function DownloadSection() {
             <span className="text-xs font-black uppercase tracking-[0.2em] leading-none">Cross-Platform Ready</span>
           </div>
           <h2 className="text-5xl md:text-8xl font-black text-slate-900 tracking-tighter mb-8 leading-[0.9]">
-            Software without <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 italic">boundaries.</span>
+            Software without <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-600 to-emerald-600 italic">boundaries.</span>
           </h2>
           <p className="text-xl md:text-2xl text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed">
             Experience the full power of BlizFlow natively on your Desktop, Mobile, or directly in your browser.

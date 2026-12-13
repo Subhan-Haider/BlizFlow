@@ -1,79 +1,7 @@
 import { collection, doc, getDoc, Timestamp, query, where, getDocs, limit } from 'firebase/firestore';
 import { db } from '@/firebase';
 
-export interface CheckoutData {
-    ownerId: string;
-    pageId?: string;
-    email: string;
-    phone: string;
-    address: {
-        street: string;
-        city: string;
-        country: string;
-        zipCode: string;
-    };
-    companyName?: string;
-    receiverName: string;
-    paymentMethod: 'cash_on_delivery' | 'pay_now';
-    items: any[];
-    subtotal: number;
-    discount?: number;
-    taxes?: number;
-    total: number;
-    coupon?: any;
-    customerId?: string;
-    paymentIntentId?: string;
-    paymentStatus?: string;
-    status?: string;
-}
-
 class StoreOrderService {
-    /**
-     * Submit a new store order via server-side API
-     */
-    async submitOrder(data: CheckoutData) {
-        try {
-            const response = await fetch('/api/store/place-order', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(data),
-            });
-
-            const result = await response.json();
-
-            if (!result.success) {
-                return { success: false, error: result.error };
-            }
-
-            const orderId = result.orderId;
-
-            // Send non-blocking notification to owner
-            try {
-                import('./pushNotificationService').then(m => {
-                    const pushNotificationService = m.default;
-                    pushNotificationService.sendNotification({
-                        userId: data.ownerId,
-                        title: '🛒 New Order Received',
-                        body: `New order from ${data.receiverName} for $${data.total.toFixed(2)}`,
-                        icon: '/icons/icon-192x192.png',
-                        url: `/business?tab=orders`,
-                        tag: 'new_order',
-                        type: 'order',
-                        requireInteraction: false,
-                    }).catch(err => console.warn('Push notification failed:', err));
-                });
-            } catch (e) {
-                console.warn('Notification service failed:', e);
-            }
-
-            return { success: true, orderId };
-        } catch (error: any) {
-            console.error('Error submitting order via API:', error);
-            return { success: false, error: error.message || 'An unexpected error occurred' };
-        }
-    }
 
     /**
      * Get order status and details (publicly accessible)

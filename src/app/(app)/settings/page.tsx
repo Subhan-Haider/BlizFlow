@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import { Building2, User, Lock, Bell, Archive, FileText, Palette, CreditCard, ExternalLink } from 'lucide-react';
+import { Building2, User, Lock, Bell, Archive, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import roleService from '@/services/roleService';
@@ -373,24 +373,24 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-6">
       {/* Company Settings - Only for Owners/Admins */}
       {isOwnerOrAdmin && (
         <section>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
-              <Building2 className="h-6 w-6" />
+          <div className="mb-3 flex items-center gap-3">
+            <div className="rounded-lg bg-muted p-2 text-muted-foreground">
+              <Building2 className="size-4" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-foreground">Company Settings</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">Company Settings</h2>
               <p className="text-sm text-muted-foreground">Configure your company identity and contact details</p>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="md:col-span-2 overflow-hidden border-border/50 shadow-sm">
-              <CardContent className="p-6 sm:p-8">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
+              <CardContent className="p-4 sm:p-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="company-name" className="text-sm font-semibold">Company Name</Label>
                     <Input
@@ -531,7 +531,7 @@ export default function SettingsPage() {
                   <Button
                     onClick={handleSaveCompanySettings}
                     disabled={savingCompany}
-                    className="h-11 px-8 font-bold shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-95"
+                    className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
                   >
                     {savingCompany ? (
                       <div className="flex items-center gap-2">
@@ -547,48 +547,21 @@ export default function SettingsPage() {
         </section>
       )}
 
-      {/* Billing Settings - Only for Owners/Admins */}
-      {isOwnerOrAdmin && (
-        <section>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2.5 bg-green-500/10 rounded-xl text-green-600">
-              <CreditCard className="h-6 w-6" />
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-foreground">Billing & Subscription</h2>
-              <p className="text-sm text-muted-foreground">Manage your subscription plan and billing details</p>
-            </div>
-          </div>
-
-          <Card className="border-border/50 shadow-sm overflow-hidden hover:shadow-md transition-all group cursor-pointer" onClick={() => router.push('/billing')}>
-            <CardContent className="p-6 sm:p-8 flex items-center justify-between gap-4">
-              <div className="space-y-1">
-                <h3 className="font-bold text-lg group-hover:text-primary transition-colors">Go to Billing Portal</h3>
-                <p className="text-muted-foreground">View invoices, download receipts, and manage your subscription plan</p>
-              </div>
-              <Button variant="secondary" className="shrink-0 h-10 w-10 p-0 rounded-full">
-                <ExternalLink className="h-5 w-5" />
-              </Button>
-            </CardContent>
-          </Card>
-        </section>
-      )}
-
       {/* Invoice Settings - Only for Owners/Admins */}
       {isOwnerOrAdmin && (
         <section>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2.5 bg-violet-500/10 rounded-xl text-violet-500">
-              <FileText className="h-6 w-6" />
+          <div className="mb-3 flex items-center gap-3">
+            <div className="rounded-lg bg-muted p-2 text-muted-foreground">
+              <FileText className="size-4" />
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-foreground">Invoice Preferences</h2>
+              <h2 className="text-lg font-semibold tracking-tight text-foreground">Invoice Preferences</h2>
               <p className="text-sm text-muted-foreground">Customize how your invoices look and work</p>
             </div>
           </div>
 
           <Card className="border-border/50 shadow-sm overflow-hidden">
-            <CardContent className="p-6 sm:p-8 space-y-8">
+            <CardContent className="p-4 sm:p-5 space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="tax-rate" className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Default Tax Rate (%)</Label>
@@ -657,7 +630,7 @@ export default function SettingsPage() {
                   aria-checked={showBranding}
                   onClick={() => setShowBranding(!showBranding)}
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:outline-none ${
-                    showBranding ? 'bg-violet-500' : 'bg-muted'
+                    showBranding ? 'bg-teal-500' : 'bg-muted'
                   }`}
                 >
                   <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform ${
@@ -666,13 +639,10 @@ export default function SettingsPage() {
                 </button>
               </div>
 
-              <div className="pt-8 border-t border-border/50">
-                <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
-                  <Palette className="h-5 w-5 text-muted-foreground" />
-                  Visual Customization
-                </h3>
+              <details className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2">
+                <summary className="cursor-pointer py-1.5 text-sm font-medium">Invoice colors</summary>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
+                <div className="mt-3 grid grid-cols-1 gap-4 pb-2 sm:grid-cols-2 lg:grid-cols-4">
                   {Object.entries(invoiceColors).map(([key, value]) => (
                     <div key={key} className="space-y-2.5">
                       <Label htmlFor={key} className="text-xs font-bold text-muted-foreground uppercase tracking-tight">
@@ -698,20 +668,20 @@ export default function SettingsPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </details>
 
               <div className="pt-6 flex justify-end">
                 <Button
                   onClick={handleSaveInvoiceSettings}
                   disabled={savingInvoice}
-                  className="h-11 px-8 font-bold bg-violet-600 hover:bg-violet-700 shadow-lg shadow-violet-200 dark:shadow-violet-950/20 transition-all hover:scale-[1.02] active:scale-95"
+                  className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
                 >
                   {savingInvoice ? (
                     <div className="flex items-center gap-2">
                       <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                       Saving...
                     </div>
-                  ) : 'Update Palette'}
+                  ) : 'Save invoice preferences'}
                 </Button>
               </div>
             </CardContent>

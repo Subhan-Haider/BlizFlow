@@ -3,6 +3,7 @@
  * Handles bulk email sending, campaigns, and scheduled emails
  */
 
+import { emailRequest } from '@/lib/email-request';
 import { collection, addDoc, query, where, getDocs, doc, updateDoc, Timestamp, writeBatch } from 'firebase/firestore';
 import { db } from '@/firebase';
 import emailRoutingService from './emailRoutingService';
@@ -168,7 +169,7 @@ class BulkEmailService {
           text = text.replace(/{{email}}/g, email);
 
           const purpose = campaign.emailPurpose || 'marketing';
-          const response = await fetch('/api/email/send', {
+          const response = await emailRequest('/api/email/send', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({

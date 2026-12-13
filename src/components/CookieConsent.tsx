@@ -53,8 +53,8 @@ export default function CookieConsent() {
               <p className="text-sm sm:text-base text-muted-foreground mb-4">
                 We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. 
                 By clicking "Accept All", you consent to our use of cookies.{' '}
-                <Link href="/cookies" className="text-blue-600 hover:underline">
-                  Learn more
+                <Link href="/privacy" className="text-blue-600 hover:underline">
+                  Privacy Policy
                 </Link>
               </p>
               <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
@@ -64,11 +64,6 @@ export default function CookieConsent() {
                 <Button onClick={handleDecline} variant="outline" className="flex-1 sm:flex-initial">
                   Decline
                 </Button>
-                <Link href="/cookies" className="flex-1 sm:flex-initial">
-                  <Button variant="ghost" className="w-full sm:w-auto">
-                    Cookie Settings
-                  </Button>
-                </Link>
               </div>
             </div>
             <Button

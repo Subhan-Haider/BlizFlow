@@ -1,5 +1,6 @@
 'use client';
 
+import { emailRequest } from '@/lib/email-request';
 import { useState } from 'react';
 import { db, auth } from '@/firebase';
 import {
@@ -61,7 +62,7 @@ export default function CustomerLoginDialog({ ownerId, onLoginSuccess, trigger }
                 </div>
             `;
 
-            await fetch('/api/email/send', {
+            await emailRequest('/api/email/send', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({

@@ -203,10 +203,7 @@ class HeaderFooterBuilderService {
       navigation: {
         items: [
           { id: '1', label: 'Home', href: '/' },
-          { id: '2', label: 'Features', href: '/features' },
-          { id: '3', label: 'Pricing', href: '/pricing' },
-          { id: '4', label: 'About', href: '/about' },
-          { id: '5', label: 'Contact', href: '/contact' },
+          { id: '4', label: 'About', href: 'https://about.subhanh.com/' },
         ],
         position: 'center',
         style: 'default',
@@ -243,33 +240,17 @@ class HeaderFooterBuilderService {
     return {
       columns: [
         {
-          id: '1',
-          title: 'Product',
-          links: [
-            { id: '1', label: 'Features', href: '/features' },
-            { id: '2', label: 'Pricing', href: '/pricing' },
-            { id: '3', label: 'Integrations', href: '/integrations' },
-            { id: '4', label: 'Updates', href: '/updates' },
-          ],
-        },
-        {
           id: '2',
           title: 'Company',
           links: [
-            { id: '1', label: 'About Us', href: '/about' },
-            { id: '2', label: 'Blog', href: '/blog' },
-            { id: '3', label: 'Careers', href: '/careers' },
-            { id: '4', label: 'Contact', href: '/contact' },
+            { id: '1', label: 'About Us', href: 'https://about.subhanh.com/' },
           ],
         },
         {
           id: '3',
           title: 'Resources',
           links: [
-            { id: '1', label: 'Documentation', href: '/docs' },
-            { id: '2', label: 'Support', href: '/support' },
-            { id: '3', label: 'API', href: '/api' },
-            { id: '4', label: 'Community', href: '/community' },
+            { id: '2', label: 'Support', href: 'https://support.subhanh.com/' },
           ],
         },
         {
@@ -278,8 +259,6 @@ class HeaderFooterBuilderService {
           links: [
             { id: '1', label: 'Privacy Policy', href: '/privacy' },
             { id: '2', label: 'Terms of Service', href: '/terms' },
-            { id: '3', label: 'Cookie Policy', href: '/cookies' },
-            { id: '4', label: 'Security', href: '/security' },
           ],
         },
       ],

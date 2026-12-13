@@ -15,9 +15,6 @@ export interface Ad {
   imageUrl?: string;
   linkUrl?: string;
   enabled: boolean;
-  // Subscription control
-  showToPlans: SubscriptionPlan[]; // Which plans should see this ad
-  hideFromPlans: SubscriptionPlan[]; // Which plans should NOT see this ad
   // User control
   showToUsers?: string[]; // Specific user IDs to show ad to
   hideFromUsers?: string[]; // Specific user IDs to hide ad from
@@ -90,22 +87,19 @@ class AdsService {
   }
 
   /**
-   * Get ads for a specific user based on subscription and settings
+   * Get ads for a specific user based on targeting settings
    */
-  async getAdsForUser(userId: string, userPlan: SubscriptionPlan, currentPage?: string): Promise<Ad[]> {
+  async getAdsForUser(userId: string, currentPage?: string): Promise<Ad[]> {
     try {
       const allAds = await this.getEnabledAds();
       console.log('[AdsService] getAdsForUser - Total enabled ads:', allAds.length, {
         userId,
-        userPlan,
         currentPage,
         ads: allAds.map(ad => ({
           name: ad.name,
           type: ad.type,
           position: ad.position,
           enabled: ad.enabled,
-          showToPlans: ad.showToPlans,
-          hideFromPlans: ad.hideFromPlans,
         }))
       });
       
@@ -150,24 +144,6 @@ class AdsService {
             }
           }
         }
-
-        // Check subscription plan visibility
-        // If showToPlans is empty/undefined, show to all plans (default behavior)
-        // If hideFromPlans includes user plan, hide it
-        if (ad.hideFromPlans && Array.isArray(ad.hideFromPlans) && ad.hideFromPlans.length > 0 && ad.hideFromPlans.includes(userPlan)) {
-          console.log('[AdsService] Ad filtered out (hidden from plan):', ad.name, userPlan);
-          return false;
-        }
-        // Only filter by showToPlans if it's explicitly set and not empty
-        // Empty array or undefined means show to all plans
-        // IMPORTANT: If showToPlans is empty array [], it means show to all (don't filter)
-        if (ad.showToPlans && Array.isArray(ad.showToPlans) && ad.showToPlans.length > 0) {
-          if (!ad.showToPlans.includes(userPlan)) {
-            console.log('[AdsService] Ad filtered out (not shown to plan):', ad.name, userPlan, ad.showToPlans);
-            return false;
-          }
-        }
-        // If showToPlans is empty array or undefined, show to all plans
 
         // Check user-specific visibility (skip for anonymous users)
         if (userId !== 'anonymous') {

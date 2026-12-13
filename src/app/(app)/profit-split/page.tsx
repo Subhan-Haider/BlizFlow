@@ -1,13 +1,11 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import {
-  PlusCircle, Trash2, ArrowLeft, TrendingUp, Users,
-  DollarSign, Percent, RefreshCw, Copy, Check, ChevronDown,
-  Wallet, Activity, X, History, Bookmark
+  PlusCircle, Trash2, TrendingUp, Users,
+  Copy, Check, ChevronDown,
+  Wallet, Activity, X, History, Bookmark, Scale, SlidersHorizontal
 } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -68,7 +66,7 @@ export default function ProfitSplitPage() {
   useEffect(() => {
     const saved = localStorage.getItem('blizflow_profit_split');
     const savedHistory = localStorage.getItem('blizflow_profit_history');
-    
+
     if (saved) {
       try {
         const data = JSON.parse(saved);
@@ -143,7 +141,7 @@ export default function ProfitSplitPage() {
       const pcts = partners.map(p => parseFloat(p.customPct) || 0);
       const sum = pcts.reduce((s, v) => s + v, 0);
       if (Math.abs(sum - 100) > 0.01 && sum !== 0) {
-        setPctError(`Percentages sum to ${sum.toFixed(1)}% — must equal 100%`);
+        setPctError(`Percentages sum to ${sum.toFixed(1)}% - must equal 100%`);
       } else {
         setPctError('');
       }
@@ -204,98 +202,89 @@ export default function ProfitSplitPage() {
   };
 
   const sym = currency.symbol;
-  const finalVal = parseFloat(finalAmount) || 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900/50 font-sans pb-20">
-      <main className="max-w-6xl mx-auto px-4 py-8 sm:py-12 space-y-8">
+    <div className="min-h-screen bg-[#f4f6fa] dark:bg-slate-950 font-sans pb-16">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 space-y-8">
         {/* ── Header Area (Native Style) ── */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-7">
           <div>
-            <div className="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-400/20 text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1 rounded-full mb-4">
-              <TrendingUp className="h-3 w-3" /> Productivity Tool
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black text-slate-900 dark:text-white tracking-tight leading-tight">
-              Profit Split <span className="text-slate-400">Calculator</span>
+            <h1 className="text-3xl sm:text-5xl font-semibold text-slate-950 dark:text-white tracking-[-0.045em] leading-tight">
+              Profit Split Calculator
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm sm:text-base mt-2 font-medium">
-              Calculate fair distributions based on investment ratios or custom splits.
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1.5 font-medium">
+              Split profits by investment or set your own percentages.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-             <button
+            <button
               onClick={() => setShowHistory(true)}
-              className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white text-sm font-bold px-4 py-2.5 rounded-2xl shadow-sm hover:shadow-md transition-all"
+              className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white text-sm font-bold px-4 py-2 rounded-[0.9rem] shadow-sm hover:shadow-md"
             >
-              <History className="h-4 w-4 text-indigo-500" />
-              <span className="hidden sm:inline">History</span>
-              {history.length > 0 && <span className="w-5 h-5 bg-indigo-600 text-white text-[10px] rounded-full flex items-center justify-center">{history.length}</span>}
+              <History className="h-4 w-4 text-blue-500" />
+              <span>History</span>
+              {history.length > 0 && <span className="w-5 h-5 bg-slate-900 text-white dark:bg-blue-600 text-xs rounded-full flex items-center justify-center">{history.length}</span>}
             </button>
-             <div className="relative">
+            <div className="relative">
               <button
                 onClick={() => setShowCurrencyMenu(v => !v)}
-                className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white text-sm font-bold px-4 py-2.5 rounded-2xl shadow-sm hover:shadow-md transition-all"
+                className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white text-sm font-bold px-4 py-2 rounded-[0.9rem] shadow-sm hover:shadow-md"
               >
                 {currency.code} ({currency.symbol}) <ChevronDown className="h-4 w-4 opacity-50" />
               </button>
-              <AnimatePresence>
-                {showCurrencyMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 6 }}
-                    className="absolute right-0 mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden shadow-2xl z-50 min-w-[120px]"
-                  >
-                    {CURRENCIES.map(c => (
-                      <button
-                        key={c.code}
-                        onClick={() => { setCurrency(c); setShowCurrencyMenu(false); }}
-                        className={`w-full px-4 py-3 text-sm font-bold text-left transition-colors ${currency.code === c.code ? 'bg-indigo-600 text-white' : 'text-slate-600 dark:text-white/70 hover:bg-slate-50 dark:hover:bg-white/5'}`}
-                      >
-                        {c.code} <span className="text-slate-400 font-normal">{c.symbol}</span>
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {showCurrencyMenu && (
+                <div
+                  className="absolute right-0 mt-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden shadow-2xl z-50 min-w-[120px]"
+                >
+                  {CURRENCIES.map(c => (
+                    <button
+                      key={c.code}
+                      onClick={() => { setCurrency(c); setShowCurrencyMenu(false); }}
+                      className={`w-full px-4 py-3 text-sm font-bold text-left ${currency.code === c.code ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-white/70 hover:bg-slate-50 dark:hover:bg-white/5'}`}
+                    >
+                      {c.code} <span className="text-slate-400 font-normal">{c.symbol}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,10fr)] gap-8">
 
           {/* ── LEFT: Inputs ── */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.1 }}
-            className="lg:col-span-5 space-y-6"
+          <div
+            className="min-w-0 space-y-5"
           >
             {/* Final Amount */}
-            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2.5rem] p-8 shadow-sm">
-              <label className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 block mb-4">Total Amount to Split</label>
-              <div className="relative">
-                <span className="absolute left-6 top-1/2 -translate-y-1/2 text-indigo-500 font-black text-xl sm:text-2xl">{sym}</span>
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 sm:p-8 shadow-sm">
+              <label htmlFor="split-amount" className="text-sm font-semibold text-slate-700 dark:text-slate-200 block mb-3">Total Amount to Split</label>
+              <div className="flex items-center gap-4 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 focus-within:ring-2 focus-within:ring-blue-500">
+                <span className="text-blue-500 font-semibold text-xl sm:text-2xl">{sym}</span>
                 <input
                   type="number"
+                  id="split-amount"
                   value={finalAmount}
                   onChange={e => setFinalAmount(e.target.value)}
                   placeholder="219"
-                  className="w-full pl-24 pr-6 py-6 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-3xl text-slate-900 dark:text-white font-black text-3xl focus:outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all shadow-inner"
+                  className="min-w-0 w-full py-5 bg-transparent text-slate-900 dark:text-white font-semibold tabular-nums tracking-tight text-4xl focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Mode Toggle */}
-            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-2 shadow-sm flex gap-2">
+            <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-2 shadow-sm flex gap-2">
               {(['auto', 'custom'] as const).map(m => (
                 <button
                   key={m}
                   onClick={() => setMode(m)}
-                  className={`flex-1 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${mode === m ? 'bg-indigo-600 text-white shadow-lg' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+                  aria-pressed={mode === m}
+                  className={`flex-1 flex items-center justify-center gap-1.5 px-1 py-2.5 rounded-2xl text-xs font-semibold ${mode === m ? 'bg-slate-900 text-white dark:bg-blue-600 ' : 'text-slate-500 hover:text-slate-600 dark:hover:text-slate-200'}`}
                 >
-                  {m === 'auto' ? '⚖ Auto Investment Ratio' : '✏ Custom % Split'}
+                  {m === 'auto' ? <Scale className="h-3 w-3 shrink-0" /> : <SlidersHorizontal className="h-3 w-3 shrink-0" />}
+                  {m === 'auto' ? 'Investment ratio' : 'Custom split'}
                 </button>
               ))}
             </div>
@@ -303,111 +292,106 @@ export default function ProfitSplitPage() {
             {/* Partners List */}
             <div className="space-y-4">
               <div className="flex items-center justify-between px-2">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400 flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
                   <Users className="h-4 w-4" /> Partners ({partners.length})
                 </h3>
               </div>
-              
-              <AnimatePresence mode="popLayout">
-                {partners.map((p, i) => (
-                  <motion.div
-                    key={p.id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, x: -20, height: 0 }}
-                    className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl p-6 shadow-sm group hover:border-indigo-300 dark:hover:border-indigo-900 transition-all"
-                  >
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex flex-col gap-1 w-full">
-                        <label className="text-[9px] font-black uppercase tracking-widest text-indigo-500 mb-1">Partner Name</label>
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-600 text-xs font-black shrink-0">
-                            {i + 1}
-                          </div>
-                          <input
-                            value={p.name}
-                            onChange={e => updatePartner(p.id, 'name', e.target.value)}
-                            className="bg-transparent text-slate-900 dark:text-white font-black text-lg focus:outline-none focus:text-indigo-600 transition-colors w-full"
-                            placeholder={`e.g. Partner ${i + 1}`}
-                          />
-                        </div>
-                      </div>
-                      {partners.length > 2 && (
-                        <button onClick={() => removePartner(p.id)} className="p-2 text-slate-300 hover:text-red-500 transition-colors shrink-0">
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      )}
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+              {partners.map((p, i) => (
+                <div
+                  key={p.id}
+                  className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 sm:p-6 shadow-sm group hover:border-blue-300 dark:hover:border-blue-900"
+                >
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex flex-col gap-1 w-full">
+                      <label htmlFor={`partner-${p.id}-name`} className="text-[11px] font-semibold text-blue-500 mb-1">Partner Name</label>
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-600 text-xs font-semibold shrink-0">
+                          {i + 1}
+                        </div>
+                        <input
+                          id={`partner-${p.id}-name`}
+                          value={p.name}
+                          onChange={e => updatePartner(p.id, 'name', e.target.value)}
+                          className="bg-transparent text-slate-900 dark:text-white font-semibold text-lg focus:outline-none focus:text-blue-600 w-full"
+                          placeholder={`e.g. Partner ${i + 1}`}
+                        />
+                      </div>
+                    </div>
+                    {partners.length > 2 && (
+                      <button onClick={() => removePartner(p.id)} className="p-2 text-slate-300 hover:text-red-500 shrink-0">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label htmlFor={`partner-${p.id}-investment`} className="text-[11px] font-semibold text-slate-400">Investment</label>
+                      <div className="flex items-center gap-3 rounded-2xl bg-slate-50 dark:bg-slate-900 px-3  focus-within:ring-2 focus-within:ring-blue-500">
+                        <span className="shrink-0 text-slate-500 text-xs font-bold">{sym}</span>
+                        <input
+                          type="number"
+                          id={`partner-${p.id}-investment`}
+                            value={p.investment}
+                          onChange={e => updatePartner(p.id, 'investment', e.target.value)}
+                          placeholder="0.00"
+                          className="min-w-0 w-full py-3 bg-transparent text-slate-900 dark:text-white font-bold text-sm focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                    {mode === 'custom' && (
                       <div className="space-y-1.5">
-                        <label className="text-[9px] font-black uppercase tracking-widest text-slate-400">Investment</label>
+                        <label htmlFor={`partner-${p.id}-customPct`} className="text-[11px] font-semibold text-slate-400">Profit Share</label>
                         <div className="relative">
-                          <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 text-xs font-bold">{sym}</span>
                           <input
                             type="number"
-                            value={p.investment}
-                            onChange={e => updatePartner(p.id, 'investment', e.target.value)}
-                            placeholder="0.00"
-                            className="w-full pl-14 pr-4 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:border-indigo-500 transition-all shadow-inner"
+                            id={`partner-${p.id}-customPct`}
+                            value={p.customPct}
+                            onChange={e => updatePartner(p.id, 'customPct', e.target.value)}
+                            placeholder="50"
+                            className="w-full pl-4 pr-9 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:border-blue-500 "
                           />
+                          <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-600 text-sm">%</span>
                         </div>
                       </div>
-                      {mode === 'custom' && (
-                        <div className="space-y-1.5">
-                          <label className="text-[9px] font-black uppercase tracking-widest text-slate-400">Profit Share</label>
-                          <div className="relative">
-                            <input
-                              type="number"
-                              value={p.customPct}
-                              onChange={e => updatePartner(p.id, 'customPct', e.target.value)}
-                              placeholder="50"
-                              className="w-full pl-4 pr-9 py-3 bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-bold text-sm focus:outline-none focus:border-indigo-500 transition-all shadow-inner"
-                            />
-                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-600 text-sm">%</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+                    )}
+                  </div>
+                </div>
+              ))}
 
               {pctError && (
-                <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-red-500 text-[10px] font-black uppercase tracking-widest px-2 py-2 bg-red-50 dark:bg-red-950/30 rounded-xl flex items-center gap-2">
+                <p className="text-red-500 text-xs font-semibold px-2 py-2 bg-red-50 dark:bg-red-950/30 rounded-xl flex items-center gap-2">
                   <X className="h-3 w-3" /> {pctError}
-                </motion.p>
+                </p>
               )}
 
               <button
                 onClick={addPartner}
-                className="w-full py-5 rounded-[2rem] bg-indigo-50 dark:bg-indigo-900/10 border-2 border-dashed border-indigo-200 dark:border-indigo-900/50 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-600 hover:text-white hover:border-transparent transition-all text-sm font-black uppercase tracking-widest flex items-center justify-center gap-2 group shadow-sm hover:shadow-xl hover:shadow-indigo-500/20 active:scale-[0.98]"
+                className="w-full py-4 rounded-2xl bg-transparent border border-dashed border-blue-200 dark:border-blue-900/50 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 text-sm font-semibold flex items-center justify-center gap-2"
               >
-                <PlusCircle className="h-5 w-5 transition-transform group-hover:rotate-90" /> Add New Partner
+                <PlusCircle className="h-5 w-5 " /> Add partner
               </button>
             </div>
-          </motion.div>
+          </div>
 
           {/* ── RIGHT: Results ── */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.15 }}
-            className="lg:col-span-7 space-y-6"
+          <div
+            className="min-w-0 space-y-5"
           >
             {/* Quick Summary Grid */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 divide-x divide-white/15 rounded-3xl border border-white/10 bg-gradient-to-br from-[#203653] to-[#101b30] px-1 py-4 shadow-lg shadow-slate-950/10 sm:px-3 sm:py-5">
               {[
-                { label: 'Total Capital', value: fmt(totalInvestment, sym), icon: <Wallet className="h-4 w-4" />, color: 'text-blue-600', bg: 'bg-blue-50' },
-                { label: 'Net Profit', value: fmt(totalProfit, sym), icon: <TrendingUp className="h-4 w-4" />, color: totalProfit >= 0 ? 'text-emerald-600' : 'text-red-600', bg: totalProfit >= 0 ? 'bg-emerald-50' : 'bg-red-50' },
-                { label: 'Split Yield', value: `${((totalProfit/totalInvestment)*100 || 0).toFixed(1)}%`, icon: <Activity className="h-4 w-4" />, color: 'text-violet-600', bg: 'bg-violet-50' },
+                { label: 'Total Capital', value: fmt(totalInvestment, sym), icon: <Wallet className="h-4 w-4" />, color: 'text-sky-200' },
+                { label: 'Net Profit', value: fmt(totalProfit, sym), icon: <TrendingUp className="h-4 w-4" />, color: totalProfit >= 0 ? 'text-emerald-200' : 'text-rose-200' },
+                { label: 'Split Yield', value: `${(totalInvestment ? (totalProfit / totalInvestment) * 100 : 0).toFixed(1)}%`, icon: <Activity className="h-4 w-4" />, color: 'text-sky-200' },
               ].map(card => (
-                <div key={card.label} className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2rem] p-6 shadow-sm">
-                  <div className={`w-10 h-10 ${card.bg} dark:bg-slate-900 rounded-2xl flex items-center justify-center mb-4 ${card.color} shadow-sm`}>
+                <div key={card.label} className="min-w-0 px-2 sm:px-4">
+                  <div className={`w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center mb-3 ${card.color}`}>
                     {card.icon}
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">{card.label}</p>
-                  <p className={`font-black text-base sm:text-xl ${card.color} truncate`}>{card.value}</p>
+                  <p className="text-xs font-medium text-slate-200 mb-1">{card.label}</p>
+                  <p className={`font-semibold tabular-nums tracking-tight text-sm sm:text-2xl ${card.color} break-words`}>{card.value}</p>
                 </div>
               ))}
             </div>
@@ -415,189 +399,160 @@ export default function ProfitSplitPage() {
             {/* Distribution List */}
             <div className="space-y-4">
               <div className="flex items-center justify-between px-2">
-                <h3 className="text-xs font-black uppercase tracking-widest text-slate-400">Distribution Breakdown</h3>
-                <button
-                  onClick={saveToHistory}
-                  className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-200 transition-colors"
-                >
-                  <Bookmark className="h-3 w-3" /> Save to History
-                </button>
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Partner payouts</h3>
               </div>
-              <AnimatePresence mode="popLayout">
-                {results.map((r, i) => (
-                  <motion.div
-                    key={r.id}
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: i * 0.05 }}
-                    className="relative bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2rem] p-6 sm:p-8 overflow-hidden shadow-sm"
-                  >
-                    {/* Visual share indicator */}
-                    <motion.div
-                      className="absolute bottom-0 left-0 h-1.5 bg-gradient-to-r from-indigo-500 to-violet-600"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${r.profitPct}%` }}
-                      transition={{ duration: 1, delay: i * 0.1, ease: "easeOut" }}
-                    />
+              {results.map(r => (
+                <div
+                  key={r.id}
+                  className="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-4 sm:p-6 overflow-hidden shadow-sm"
+                >
+                  {/* Visual share indicator */}
+                  <div
+                    className="absolute bottom-0 left-0 h-0.5 bg-sky-600/70"
+                    style={{ width: `${r.profitPct}%` }}
+                  />
 
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 mb-8">
-                      <div className="flex items-center gap-4">
-                        <div className="w-14 h-14 rounded-[1.5rem] bg-indigo-600 flex items-center justify-center text-white font-black text-xl shadow-xl shadow-indigo-500/20">
-                          {r.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <p className="text-slate-900 dark:text-white font-black text-xl">{r.name}</p>
-                          <div className="flex items-center gap-2 mt-1">
-                             <span className="text-[10px] font-black uppercase tracking-widest text-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-0.5 rounded-md">
-                               {r.profitPct.toFixed(1)}% Share
-                             </span>
-                             <span className="text-[10px] font-bold text-slate-400">
-                               {r.investmentPct.toFixed(0)}% Investment
-                             </span>
-                          </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="shrink-0 w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-blue-700 dark:text-blue-300 font-semibold text-xl ">
+                        {r.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="text-slate-900 dark:text-white font-semibold text-xl break-words">{r.name}</p>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <span className="text-xs font-semibold text-blue-600 bg-blue-50 dark:bg-blue-900/30 px-2 py-0.5 rounded-md">
+                            {r.profitPct.toFixed(1)}% Share
+                          </span>
+                          <span className="text-xs font-bold text-slate-400">
+                            {r.investmentPct.toFixed(0)}% Investment
+                          </span>
                         </div>
                       </div>
-                      <div className="sm:text-right">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Final Return</p>
-                        <p className="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">{fmt(r.payout, sym)}</p>
-                      </div>
                     </div>
+                    <div className="sm:text-right">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Final return</p>
+                      <p className="text-3xl font-semibold tabular-nums text-slate-950 dark:text-white tracking-tight break-words">{fmt(r.payout, sym)}</p>
+                    </div>
+                  </div>
 
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-4">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Initial</p>
-                        <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">{fmt(r.investment, sym)}</p>
-                      </div>
-                      <div className="bg-indigo-50 dark:bg-indigo-900/10 rounded-2xl p-4">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-indigo-400 mb-1">Profit</p>
-                        <p className="text-indigo-600 dark:text-indigo-400 font-black text-sm">+{fmt(r.profitShare, sym)}</p>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-4">
-                        <p className="text-[9px] font-black uppercase tracking-widest text-slate-400 mb-1">Yield</p>
-                        <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">{((r.profitShare/r.investment)*100 || 0).toFixed(0)}%</p>
-                      </div>
+                  <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                    <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-2 sm:p-3">
+                      <p className="text-[11px] font-semibold text-slate-400 mb-1">Initial</p>
+                      <p className="text-slate-600 dark:text-slate-300 font-bold text-xs sm:text-sm break-words">{fmt(r.investment, sym)}</p>
                     </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+                    <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-2 sm:p-3">
+                      <p className="text-[11px] font-semibold text-blue-400 mb-1">Profit</p>
+                      <p className="text-blue-600 dark:text-blue-400 font-semibold text-xs sm:text-sm break-words">{r.profitShare >= 0 ? '+' : ''}{fmt(r.profitShare, sym)}</p>
+                    </div>
+                    <div className="bg-slate-50 dark:bg-slate-900 rounded-xl p-2 sm:p-3">
+                      <p className="text-[11px] font-semibold text-slate-400 mb-1">Yield</p>
+                      <p className="text-slate-600 dark:text-slate-300 font-bold text-sm">{(r.investment ? (r.profitShare / r.investment) * 100 : 0).toFixed(0)}%</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
 
             {/* Final Actions */}
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row gap-4 pt-3">
               <button
                 onClick={copySummary}
-                className="flex-1 flex items-center justify-center gap-3 bg-slate-900 dark:bg-white dark:text-slate-900 text-white font-black py-5 rounded-[2rem] transition-all hover:scale-[1.02] active:scale-95 text-sm shadow-xl"
+                className="flex-1 flex items-center justify-center gap-3 bg-slate-900 dark:bg-white dark:text-slate-900 text-white font-semibold py-4 rounded-2xl hover:bg-slate-700 dark:hover:bg-slate-200 text-sm shadow-sm"
               >
-                {copied ? <><Check className="h-5 w-5" /> Breakdown Copied!</> : <><Copy className="h-5 w-5" /> Copy Detailed Summary</>}
+                {copied ? <><Check className="h-5 w-5" /> Breakdown Copied!</> : <><Copy className="h-5 w-5" /> Copy summary</>}
               </button>
               <button
                 onClick={saveToHistory}
-                className="flex-1 flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white font-black py-5 rounded-[2rem] transition-all hover:scale-[1.02] active:scale-95 text-sm shadow-sm"
+                className="flex-1 flex items-center justify-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-white font-semibold py-4 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 text-sm shadow-sm"
               >
-                <Bookmark className="h-5 w-5 text-indigo-500" /> Save to History
+                <Bookmark className="h-5 w-5 text-blue-500" /> Save to History
               </button>
             </div>
 
-            {/* Note */}
-            <div className="bg-amber-50 dark:bg-amber-900/10 border border-amber-100 dark:border-amber-900/30 rounded-2xl p-4 flex items-start gap-3">
-              <div className="mt-0.5"><Percent className="h-4 w-4 text-amber-600" /></div>
-              <p className="text-[11px] font-medium text-amber-700 dark:text-amber-400 leading-relaxed">
-                <span className="font-black uppercase tracking-widest">Logic:</span> Proportional split ensures that partners who invested more receive a larger share of the profit, maintaining the original ownership ratio. Use Custom Split for fixed-fee or performance-based payouts.
-              </p>
-            </div>
-          </motion.div>
+          </div>
         </div>
       </main>
 
       {/* ── History Panel ── */}
-      <AnimatePresence>
-        {showHistory && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setShowHistory(false)}
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[100]"
-            />
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-slate-900 z-[101] shadow-2xl flex flex-col"
-            >
-              <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-black text-slate-900 dark:text-white">Calculation History</h2>
-                  <p className="text-xs text-slate-500 font-medium mt-1">Your last 10 saved splits</p>
-                </div>
-                <button onClick={() => setShowHistory(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors">
-                  <X className="h-5 w-5" />
-                </button>
+      {showHistory && (
+        <>
+          <div
+            onClick={() => setShowHistory(false)}
+            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[100]"
+          />
+          <div
+            className="fixed top-0 right-0 h-full w-full max-w-md bg-white dark:bg-slate-900 z-[101] shadow-2xl flex flex-col"
+          >
+            <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900 dark:text-white">Calculation History</h2>
+                <p className="text-xs text-slate-500 font-medium mt-1">Your last 10 saved splits</p>
               </div>
+              <button onClick={() => setShowHistory(false)} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {history.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-8 opacity-40">
-                    <History className="h-12 w-12 mb-4" />
-                    <p className="text-sm font-bold">No saved history yet</p>
-                    <p className="text-xs">Save a calculation to see it here</p>
-                  </div>
-                ) : (
-                  history.map((item) => (
-                    <div
-                      key={item.id}
-                      onClick={() => loadFromHistory(item)}
-                      className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 cursor-pointer hover:border-indigo-500 transition-all group"
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                          {new Date(item.timestamp).toLocaleDateString()} · {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </span>
-                        <button
-                          onClick={(e) => deleteHistoryItem(item.id, e)}
-                          className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {history.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center p-8 opacity-40">
+                  <History className="h-12 w-12 mb-4" />
+                  <p className="text-sm font-bold">No saved history yet</p>
+                  <p className="text-xs">Save a calculation to see it here</p>
+                </div>
+              ) : (
+                history.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => loadFromHistory(item)}
+                    className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 cursor-pointer hover:border-blue-500 group"
+                  >
+                    <div className="flex justify-between items-start mb-3">
+                      <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest">
+                        {new Date(item.timestamp).toLocaleDateString()} · {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                      <button
+                        onClick={(e) => deleteHistoryItem(item.id, e)}
+                        className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <div className="flex justify-between items-end">
+                      <div>
+                        <p className="text-lg font-semibold text-slate-900 dark:text-white">
+                          {CURRENCIES.find(c => c.code === item.currency)?.symbol}{parseFloat(item.finalAmount).toLocaleString()}
+                        </p>
+                        <p className="text-xs font-bold text-blue-500 uppercase tracking-widest">
+                          {item.partners.length} Partners · {item.mode === 'auto' ? 'Auto Ratio' : 'Custom Split'}
+                        </p>
                       </div>
-                      <div className="flex justify-between items-end">
-                        <div>
-                          <p className="text-lg font-black text-slate-900 dark:text-white">
-                            {CURRENCIES.find(c => c.code === item.currency)?.symbol}{parseFloat(item.finalAmount).toLocaleString()}
-                          </p>
-                          <p className="text-[10px] font-bold text-indigo-500 uppercase tracking-widest">
-                            {item.partners.length} Partners · {item.mode === 'auto' ? 'Auto Ratio' : 'Custom Split'}
-                          </p>
-                        </div>
-                        <div className="flex -space-x-2">
-                          {item.partners.slice(0, 3).map((p: any, idx: number) => (
-                            <div key={idx} className="w-6 h-6 rounded-lg bg-indigo-600 border-2 border-white dark:border-slate-800 flex items-center justify-center text-[8px] font-black text-white">
-                              {p.name.charAt(0).toUpperCase()}
-                            </div>
-                          ))}
-                          {item.partners.length > 3 && (
-                            <div className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 border-2 border-white dark:border-slate-800 flex items-center justify-center text-[8px] font-black text-slate-500">
-                              +{item.partners.length - 3}
-                            </div>
-                          )}
-                        </div>
+                      <div className="flex -space-x-2">
+                        {item.partners.slice(0, 3).map((p: any, idx: number) => (
+                          <div key={idx} className="w-6 h-6 rounded-lg bg-blue-600 border-2 border-white dark:border-slate-800 flex items-center justify-center text-[8px] font-semibold text-white">
+                            {p.name.charAt(0).toUpperCase()}
+                          </div>
+                        ))}
+                        {item.partners.length > 3 && (
+                          <div className="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 border-2 border-white dark:border-slate-800 flex items-center justify-center text-[8px] font-semibold text-slate-500">
+                            +{item.partners.length - 3}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  ))
-                )}
-              </div>
+                  </div>
+                ))
+              )}
+            </div>
 
-              <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
-                <p className="text-[10px] font-medium text-slate-400 text-center uppercase tracking-widest">
-                  History is saved locally in your browser
-                </p>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            <div className="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+              <p className="text-xs font-medium text-slate-400 text-center uppercase tracking-widest">
+                History is saved locally in your browser
+              </p>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

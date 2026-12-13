@@ -33,7 +33,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 import { uploadImage } from '@/lib/utils/imageUpload';
 import { Switch } from '@/components/ui/switch';
-import { callOpenRouter } from '@/lib/api/openrouter';
+
 
 export default function InventoryPage() {
   return (
@@ -110,7 +110,7 @@ function ProductForm({
             type="button" 
             variant="ghost" 
             size="sm" 
-            className="h-6 px-2 text-xs text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+            className="h-6 px-2 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
             onClick={() => onRewriteField('name', name)}
             disabled={isRewriting === 'name' || !name}
           >
@@ -460,7 +460,7 @@ function ProductForm({
             type="button" 
             variant="ghost" 
             size="sm" 
-            className="h-6 px-2 text-xs text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+            className="h-6 px-2 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
             onClick={() => onRewriteField('description', description, name)}
             disabled={isRewriting === 'description'}
           >
@@ -488,13 +488,13 @@ function ProductForm({
         />
       </div>
 
-      <div className="flex items-center justify-between p-3 border rounded-lg bg-indigo-50/50 dark:bg-indigo-900/20 border-indigo-100 dark:border-indigo-800">
+      <div className="flex items-center justify-between p-3 border rounded-lg bg-blue-50/50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-800">
         <div className="space-y-0.5">
-          <Label htmlFor="featured" className="text-sm font-semibold text-indigo-900 dark:text-indigo-100 flex items-center gap-2">
-            <Star className="h-3.5 w-3.5 fill-indigo-500 text-indigo-500" />
+          <Label htmlFor="featured" className="text-sm font-semibold text-blue-900 dark:text-blue-100 flex items-center gap-2">
+            <Star className="h-3.5 w-3.5 fill-blue-500 text-blue-500" />
             Featured Highlight
           </Label>
-          <p className="text-xs text-indigo-700/70 dark:text-indigo-300/70">Showcase this in the "Top Products" banner on your store</p>
+          <p className="text-xs text-blue-700/70 dark:text-blue-300/70">Showcase this in the "Top Products" banner on your store</p>
         </div>
         <Switch
           id="featured"
@@ -784,26 +784,17 @@ function InventoryContent() {
 
     setIsRewriting(field);
     try {
-      let prompt = '';
+      const text = currentValue.trim().replace(/[ \t]{2,}/g, ' ');
       if (field === 'name') {
-        prompt = `Rewrite this product name to be more professional, catchy, and SEO-friendly for an e-commerce store. Keep it concise (max 6-8 words). Original: "${currentValue}"`;
-      } else if (field === 'description') {
-        const baseName = productName || name || 'this product';
-        prompt = `Write a compelling, professional e-commerce product description based on this draft/idea: "${currentValue || 'Generate a description for this'}". Include key benefits and formatting if necessary. Keep it under 3 paragraphs. Product Name: "${baseName}"`;
+        setName(text);
+      } else if (text) {
+        setDescription(text.replace(/^This product is perfect for /i, 'Ideal for '));
+      } else {
+        const item = (productName || name).trim();
+        if (!item) return toast.error('Please enter a product name first');
+        setDescription('Interested in ' + item + '? Contact us for details and availability.');
       }
-
-      const messages: { role: 'system' | 'user' | 'assistant', content: string }[] = [
-        { role: 'system', content: 'You are an expert copywriter for e-commerce. Output only the requested text without any quotes or conversational filler. No markdown formatting for the name, but basic markdown is okay for the description.' },
-        { role: 'user', content: prompt }
-      ];
-
-      const content = await callOpenRouter(messages);
-
-      if (content) {
-        if (field === 'name') setName(content.trim().replace(/^"|"$/g, ''));
-        if (field === 'description') setDescription(content.trim());
-        toast.success(`Product ${field} rewritten successfully!`);
-      }
+      toast.success(text ? 'Existing wording preserved.' : 'Description added.');
     } catch (error) {
       console.error('Error rewriting:', error);
       toast.error('Failed to rewrite. Please try again.');
@@ -1088,31 +1079,32 @@ function InventoryContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 dark:from-gray-950 dark:via-gray-900 dark:to-blue-950/20">
+    <div className="min-h-screen bg-background">
       <div className="container mx-auto py-6 lg:py-8 px-4 sm:px-6 max-w-7xl">
         {/* Header Section */}
         <div className="mb-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                Inventory Management
+              <h1 className="text-3xl font-semibold tracking-tight">
+                Inventory
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">Manage and track your product inventory</p>
+              <p className="mt-1 text-sm text-muted-foreground">Track stock, costs, and selling prices.</p>
             </div>
             
-            <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-              <div className="relative flex-1 sm:min-w-[300px]">
+            <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
+              <div className="relative min-w-40 flex-1 lg:w-60">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <Input
-                  placeholder="Search name, sku, or model..."
+                  aria-label="Search inventory"
+                  placeholder="Search products, SKU, or model"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 bg-white/50 border-gray-200 focus:bg-white transition-all shadow-sm h-10"
+                  className="h-10 pl-9"
                 />
               </div>
               
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                <SelectTrigger className="w-[140px] h-10 bg-white/50 shadow-sm">
+                <SelectTrigger aria-label="Filter by category" className="h-10 w-36">
                   <Filter className="h-3 w-3 mr-2" />
                   <SelectValue placeholder="Category" />
                 </SelectTrigger>
@@ -1144,9 +1136,9 @@ function InventoryContent() {
               }
             }}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all">
+                <Button>
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Product
+                  Add product
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -1232,7 +1224,7 @@ function InventoryContent() {
                     isRewriting={isRewriting} onRewriteField={handleRewriteField}
                     variants={variants} setVariants={setVariants}
                   />
-                  <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-indigo-600 hover:bg-indigo-700">
+                  <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-blue-600 hover:bg-blue-700">
                     {isSaving ? 'Saving Changes...' : 'Update Product'}
                   </Button>
                 </div>
@@ -1243,75 +1235,25 @@ function InventoryContent() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-6">
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-blue-500 dark:border-l-blue-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Products</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/30 dark:to-blue-900/20 rounded-lg">
-                <Package className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">{products?.length || 0}</div>
-              <p className="text-xs text-muted-foreground mt-1">Items in inventory</p>
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-indigo-500 dark:border-l-indigo-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Total Investment</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-indigo-50 to-indigo-100 dark:from-indigo-900/30 dark:to-indigo-900/20 rounded-lg">
-                <DollarSign className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">${totalInvestment.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Total buy cost</p>
-            </CardContent>
-          </Card>
+        <dl className="mb-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          {[
+            ['Products', String(products?.length ?? 0)],
+            ['Stock cost', '$' + totalInvestment.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+            ['Retail value', '$' + totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+            ['Potential profit', '$' + potentialProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+          ].map(([label, value]) => (
+            <div key={label} className="min-w-0 rounded-xl border bg-card px-3 py-3 sm:px-4">
+              <dt className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</dt>
+              <dd className="mt-1 break-words text-lg font-semibold tabular-nums sm:text-xl">{loading ? '—' : value}</dd>
+            </div>
+          ))}
+        </dl>
 
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-green-500 dark:border-l-green-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Revenue Potential</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/30 dark:to-green-900/20 rounded-lg">
-                <TrendingUp className="h-4 w-4 text-green-600 dark:text-green-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">${totalValue.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Total sell value</p>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all border-l-4 border-l-purple-500 dark:border-l-purple-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-gray-700 dark:text-gray-300">Estimated Profit</CardTitle>
-              <div className="p-2 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/30 dark:to-purple-900/20 rounded-lg">
-                <TrendingUp className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">${potentialProfit.toFixed(2)}</div>
-              <p className="text-xs text-muted-foreground mt-1">Revenue - Investment</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Low Stock Alert */}
         {lowStockProducts.length > 0 && (
-          <Card className="mb-6 border-orange-200 bg-orange-50">
-            <CardHeader>
-              <CardTitle className="text-orange-800 flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5" />
-                Low Stock Alert
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-orange-700">
-                {lowStockProducts.length} product(s) have low stock (less than 10 units)
-              </p>
-            </CardContent>
-          </Card>
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200">
+            <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
+            {lowStockProducts.length} {lowStockProducts.length === 1 ? 'product is' : 'products are'} low in stock
+          </div>
         )}
 
         {/* Products List */}
@@ -1328,12 +1270,12 @@ function InventoryContent() {
           <Card className="bg-white dark:bg-gray-800/50 shadow-lg border-0">
             <CardContent className="py-16 text-center">
               <div className="max-w-md mx-auto">
-                <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-blue-100 to-purple-100 dark:from-blue-900/30 dark:to-purple-900/30 rounded-full flex items-center justify-center">
+                <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-blue-100 to-emerald-100 dark:from-blue-900/30 dark:to-emerald-900/30 rounded-full flex items-center justify-center">
                   <Package className="h-8 w-8 text-blue-600 dark:text-blue-400" />
                 </div>
                 <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">No products in inventory</h3>
                 <p className="text-muted-foreground mb-6">Get started by adding your first product</p>
-                <Button onClick={() => setIsDialogOpen(true)} className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg">
+                <Button onClick={() => setIsDialogOpen(true)} className="bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white shadow-lg">
                   <Plus className="h-4 w-4 mr-2" />
                   Add Your First Product
                 </Button>
@@ -1346,7 +1288,7 @@ function InventoryContent() {
             {(searchQuery || selectedCategory !== 'All') && (
               <div className="flex items-center justify-between px-1">
                 <p className="text-sm text-muted-foreground">
-                  Found <span className="font-bold text-blue-600">{
+                  Found <span className="font-semibold text-foreground">{
                     products.filter((p: any) => {
                       const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
                                           p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -1360,14 +1302,14 @@ function InventoryContent() {
                   variant="ghost" 
                   size="sm" 
                   onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
-                  className="text-xs text-blue-600 h-8"
+                  className="h-8 text-xs"
                 >
                   Clear Filters
                 </Button>
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+            <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
               {products
                 .filter((p: any) => {
                   const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -1378,35 +1320,30 @@ function InventoryContent() {
                 })
                 .map((product: any) => {
                   return (
-                    <Card
-                key={product.id}
-                className={`bg-white dark:bg-gray-800/50 shadow-md hover:shadow-lg transition-all duration-200 border-l-4 ${product.quantity < 10
-                  ? 'border-l-orange-500 dark:border-l-orange-400'
-                  : 'border-l-blue-500 dark:border-l-blue-400'
-                  } group`}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-start gap-4">
-                    {/* Product Image Thumbnail */}
-                    <div className="h-16 w-16 rounded-lg bg-gray-100 flex-shrink-0 overflow-hidden border">
-                      <img
-                        src={(product.imageUrls && product.imageUrls[0]) || product.imageUrl || 'https://placehold.co/100x100?text=No+Img'}
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://placehold.co/100x100?text=No+Img';
-                        }}
-                      />
+              <Card key={product.id} className="min-w-0 shadow-none">
+                <CardHeader className="p-4 pb-3">
+                  <div className="flex items-start gap-3">
+                    <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
+                      <Package aria-hidden="true" className="size-4 text-muted-foreground" />
+                      {(product.imageUrls?.[0] || product.imageUrl) && (
+                        <img
+                          src={product.imageUrls?.[0] || product.imageUrl}
+                          alt=""
+                          loading="lazy"
+                          className="absolute inset-0 h-full w-full bg-muted object-cover"
+                          onError={event => { event.currentTarget.hidden = true; }}
+                        />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base sm:text-lg font-bold text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <CardTitle className="break-words text-sm font-semibold leading-snug">
                             {product.name}
                           </CardTitle>
                           <CardDescription className="truncate text-sm">{product.sku || 'No SKU'}</CardDescription>
                         </div>
-                        <div className="flex flex-col gap-1">
+                        <div className="flex shrink-0 gap-0.5">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -1423,7 +1360,7 @@ function InventoryContent() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 w-8 p-0 text-blue-600"
+                            className="h-8 w-8 p-0 text-muted-foreground"
                             onClick={() => {
                                setEditingProduct(product);
                               setName(product.name);
@@ -1452,18 +1389,18 @@ function InventoryContent() {
                               setVariants(product.variants || []);
                               setIsEditDialogOpen(true);
                             }}
-                            title="Edit Product"
+                            title="Edit product" aria-label={`Edit ${product.name}`}
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
                       <div className="flex items-center mt-2 flex-wrap gap-1">
-                        <Badge variant="outline" className="text-[10px] h-5 bg-blue-50 text-blue-700 border-blue-200">
+                        <Badge variant="outline" className="max-w-full break-words text-xs font-normal">
                           {product.category || 'Standard'}
                         </Badge>
                         {product.sellInPOS && (
-                          <Badge variant="outline" className="text-[10px] h-5 bg-green-50 text-green-700 border-green-200 ml-1">
+                          <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-800 dark:text-emerald-300">
                             POS
                           </Badge>
                         )}
@@ -1471,34 +1408,33 @@ function InventoryContent() {
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="pt-0">
-                  <div className="space-y-2.5 mb-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Buy Cost:</span>
-                      <span className="font-semibold text-blue-600 dark:text-blue-400">${product.buyPrice?.toFixed(2) || '0.00'}</span>
+                <CardContent className="space-y-3 px-4 pb-4 pt-0">
+                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/55 px-3 py-2">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Sell price</dt>
+                      <dd className="font-semibold tabular-nums">{'$' + (product.price || 0).toFixed(2)}</dd>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Total Cost:</span>
-                      <span className="font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/40 px-2 py-0.5 rounded">
-                        ${((product.buyPrice || 0) * (product.quantity || 0)).toFixed(2)}
-                      </span>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">In stock</dt>
+                      <dd className={product.quantity < (product.lowStockThreshold ?? 10) ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold'}>
+                        {product.quantity || 0} <span className="text-xs font-normal text-muted-foreground">{product.unit || 'pcs'}</span>
+                      </dd>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Sell Price:</span>
-                      <span className="font-semibold text-green-600 dark:text-green-400">${product.price?.toFixed(2) || '0.00'}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Est. Profit:</span>
-                      <span className="font-bold text-purple-600 dark:text-purple-400">
-                        ${((product.price || 0) - (product.buyPrice || 0)).toFixed(2)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">Quantity:</span>
-                      <span className={`font-semibold ${product.quantity < (product.lowStockThreshold || 10) ? 'text-red-600 dark:text-red-400 font-bold animate-pulse' : 'text-gray-900 dark:text-gray-100'}`}>
-                        {product.quantity || 0} <span className="text-[10px] opacity-70 font-normal">{product.unit || 'pcs'}</span>
-                      </span>
-                    </div>
+                  </dl>
+                  <details className="rounded-lg border px-3 py-2">
+                    <summary className="cursor-pointer text-xs font-medium">Cost and product details</summary>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                      {[
+                        ['Buy cost', product.buyPrice || 0],
+                        ['Stock cost', (product.buyPrice || 0) * (product.quantity || 0)],
+                        ['Profit per unit', (product.price || 0) - (product.buyPrice || 0)],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-muted-foreground">{label}</dt>
+                          <dd className="mt-1 font-medium">{'$' + Number(value).toFixed(2)}</dd>
+                        </div>
+                      ))}
+                    </dl>
 
                     {product.variants && product.variants.length > 0 && (
                       <div className="space-y-1 mt-2 p-2 bg-gray-50 dark:bg-gray-900/30 rounded border border-gray-100 dark:border-gray-800">
@@ -1544,7 +1480,7 @@ function InventoryContent() {
                             <Button 
                               variant="ghost" 
                               size="sm" 
-                              className="h-6 px-2 text-[10px] text-purple-600 hover:text-purple-700"
+                              className="h-6 px-2 text-[10px] text-emerald-600 hover:text-emerald-700"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 window.location.href = `mailto:${product.purchaseEmail}?subject=Reorder: ${product.name}`;
@@ -1557,12 +1493,12 @@ function InventoryContent() {
                         </div>
                       </div>
                     )}
-                  </div>
-                  <div className="flex gap-2 pt-3 border-t border-gray-200 dark:border-gray-700">
+                  </details>
+                  <div className="flex items-center justify-between gap-2 border-t pt-3">
                     <Button
                       variant="outline"
                       size="sm"
-                      className="text-indigo-600 border-indigo-200 hover:bg-indigo-50"
+                      className="text-muted-foreground"
                       onClick={() => {
                         // Find the first published page to preview
                         const previewUrl = `/store/${ownerId}`;
@@ -1570,12 +1506,12 @@ function InventoryContent() {
                       }}
                     >
                       <ExternalLink className="h-4 w-4 mr-1" />
-                      Preview
+                      Preview store
                     </Button>
-                    <div className="flex-1" />
                     <Button
                       variant="outline"
                       size="icon"
+                      aria-label={`Delete ${product.name}`}
                       onClick={() => handleDeleteProduct(product.id)}
                       className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 border-red-200 dark:border-red-800"
                     >

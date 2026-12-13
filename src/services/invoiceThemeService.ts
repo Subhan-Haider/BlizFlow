@@ -59,13 +59,13 @@ const generateThemes = (): InvoiceTheme[] => {
     // Professional themes
     { primary: '#2563eb', secondary: '#1e40af', bg: '#ffffff', text: '#1f2937', accent: '#3b82f6' },
     { primary: '#059669', secondary: '#047857', bg: '#ffffff', text: '#1f2937', accent: '#10b981' },
-    { primary: '#7c3aed', secondary: '#6d28d9', bg: '#ffffff', text: '#1f2937', accent: '#8b5cf6' },
+    { primary: '#0d9488', secondary: '#0f766e', bg: '#ffffff', text: '#1f2937', accent: '#14b8a6' },
     { primary: '#dc2626', secondary: '#b91c1c', bg: '#ffffff', text: '#1f2937', accent: '#ef4444' },
     { primary: '#ea580c', secondary: '#c2410c', bg: '#ffffff', text: '#1f2937', accent: '#f97316' },
     
     // Modern themes
     { primary: '#0ea5e9', secondary: '#0284c7', bg: '#f8fafc', text: '#0f172a', accent: '#38bdf8' },
-    { primary: '#8b5cf6', secondary: '#7c3aed', bg: '#faf5ff', text: '#1e1b4b', accent: '#a78bfa' },
+    { primary: '#14b8a6', secondary: '#0d9488', bg: '#ecfdf5', text: '#172554', accent: '#2dd4bf' },
     { primary: '#ec4899', secondary: '#db2777', bg: '#fdf2f8', text: '#831843', accent: '#f472b6' },
     { primary: '#14b8a6', secondary: '#0d9488', bg: '#f0fdfa', text: '#134e4a', accent: '#5eead4' },
     { primary: '#f59e0b', secondary: '#d97706', bg: '#fffbeb', text: '#78350f', accent: '#fbbf24' },
@@ -80,12 +80,12 @@ const generateThemes = (): InvoiceTheme[] => {
     { primary: '#10b981', secondary: '#059669', bg: '#ecfdf5', text: '#065f46', accent: '#34d399' },
     { primary: '#3b82f6', secondary: '#2563eb', bg: '#eff6ff', text: '#1e40af', accent: '#60a5fa' },
     { primary: '#f59e0b', secondary: '#d97706', bg: '#fffbeb', text: '#92400e', accent: '#fbbf24' },
-    { primary: '#8b5cf6', secondary: '#7c3aed', bg: '#f5f3ff', text: '#5b21b6', accent: '#a78bfa' },
+    { primary: '#14b8a6', secondary: '#0d9488', bg: '#f0fdfa', text: '#115e59', accent: '#2dd4bf' },
     { primary: '#ec4899', secondary: '#db2777', bg: '#fdf2f8', text: '#9f1239', accent: '#f472b6' },
     
     // Elegant themes
     { primary: '#1e293b', secondary: '#0f172a', bg: '#ffffff', text: '#1e293b', accent: '#334155' },
-    { primary: '#4338ca', secondary: '#3730a3', bg: '#eef2ff', text: '#312e81', accent: '#6366f1' },
+    { primary: '#1d4ed8', secondary: '#1e40af', bg: '#eff6ff', text: '#1e3a8a', accent: '#3b82f6' },
     { primary: '#7c2d12', secondary: '#6b1d0f', bg: '#fff7ed', text: '#7c2d12', accent: '#c2410c' },
     { primary: '#065f46', secondary: '#064e3b', bg: '#ecfdf5', text: '#065f46', accent: '#059669' },
     

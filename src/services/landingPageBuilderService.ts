@@ -201,7 +201,7 @@ class LandingPageBuilderService {
             subtitle: 'Manage your business operations with ease',
             description: 'All-in-one invoicing, CRM, inventory, and reporting solution.',
             primaryButton: { text: 'Get Started', link: '/sign-up' },
-            secondaryButton: { text: 'Learn More', link: '/features' },
+            secondaryButton: { text: 'Learn More', link: '/#features' },
             backgroundImage: '',
           },
         },

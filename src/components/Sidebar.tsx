@@ -165,20 +165,15 @@ function SidebarContent({
   renderCategory
 }: SidebarContentProps) {
   return (
-    <div className="flex flex-col h-full bg-background/80 backdrop-blur-md border-r border-border">
+    <div className="flex h-full min-h-0 flex-col bg-stone-50 dark:bg-background">
       {/* Header */}
-      <div className="p-4 flex items-center justify-center relative border-b border-border min-h-[72px]">
-        {!isCollapsed && (
-          <BrandLogo size="xl" href={user ? "/dashboard" : "/"} animate={false} link={true} />
-        )}
-        {/* Show just Logo Icon when collapsed */}
-        {isCollapsed && (
-          <BrandLogo size="md" href={user ? "/dashboard" : "/"} animate={false} link={true} />
-        )}
+      <div className={`relative flex min-h-[72px] shrink-0 items-center border-b border-border/70 py-3 ${isCollapsed ? 'justify-center' : 'gap-2 px-4 pr-12'}`}>
+        <BrandLogo size="sm" href={user ? "/dashboard" : "/"} animate={false} link={true} />
+        {!isCollapsed && <span className="truncate text-lg font-semibold tracking-tight text-foreground">BlizFlow</span>}
 
         {/* Mobile Close Button */}
         <div className="lg:hidden absolute right-2">
-          <Button variant="ghost" size="icon" onClick={onMobileClose} className="hover:bg-accent hover:text-accent-foreground">
+          <Button variant="ghost" size="icon" onClick={onMobileClose} aria-label="Close navigation" className="hover:bg-accent hover:text-accent-foreground">
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -186,15 +181,16 @@ function SidebarContent({
 
       {/* Search */}
       {!isCollapsed && customization.showSearch !== false && (
-        <div className="p-3 border-b border-border">
+        <div className="px-3 pb-1 pt-3">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors" />
             <input
               type="text"
-              placeholder="Search..."
+              placeholder="Search navigation"
+              aria-label="Search navigation"
               value={searchQuery}
               onChange={(e) => onSearch?.(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-secondary/50 border border-transparent focus:border-ring focus:bg-background rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-ring/20 placeholder:text-muted-foreground/70"
+              className="w-full rounded-lg border border-border bg-background py-2 pl-10 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             />
           </div>
         </div>
@@ -203,13 +199,14 @@ function SidebarContent({
       {/* Scrollable Nav */}
       <nav
         ref={navRef}
-        className="flex-1 py-3 px-2 overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent"
+        aria-label="Workspace navigation"
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-3 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent"
       >
         {categories.map(cat => renderCategory(cat))}
       </nav>
 
       {/* Footer */}
-      <div className="p-4 border-t border-border bg-secondary/30">
+      <div className="shrink-0 border-t border-border/70 p-3">
         {!isCollapsed ? (
           <Button
             variant="ghost"
@@ -434,8 +431,9 @@ export function Sidebar({
             else next.add(category.id);
             setExpandedCategories(next);
           }}
-          className={`w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors font-heading ${hasActiveItem
-            ? 'text-primary'
+          aria-expanded={isExpanded}
+          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wide transition-colors ${hasActiveItem
+            ? 'text-emerald-800 dark:text-emerald-300'
             : 'text-muted-foreground hover:text-foreground hover:bg-accent/50'
             } ${draggedItem?.type === 'category' && draggedItem.id === category.id ? 'opacity-50' : ''} ${dragOver?.type === 'category' && dragOver.id === category.id ? 'border-t-2 border-primary' : ''
             }`}
@@ -478,16 +476,17 @@ export function Sidebar({
         <Link
           key={item.href}
           href={item.href}
+          aria-current={isActive ? 'page' : undefined}
           onClick={onMobileClose}
           className={`relative flex items-center justify-center h-10 w-10 mx-auto mb-1 rounded-lg transition-all ${isActive
-            ? 'bg-primary text-primary-foreground shadow-md'
+            ? 'bg-emerald-100 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100'
             : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
             }`}
           title={item.label}
         >
           <Icon className="h-5 w-5" />
           {isActive && (
-            <span className="absolute left-0 top-1/2 transform -translate-y-1/2 w-1 h-6 bg-primary-foreground/30 rounded-r-full" />
+            <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
           )}
         </Link>
       );
@@ -497,6 +496,7 @@ export function Sidebar({
       <Link
         key={item.href}
         href={item.href}
+        aria-current={isActive ? 'page' : undefined}
         onClick={(e) => {
           if (draggedItem) {
             e.preventDefault();
@@ -509,8 +509,8 @@ export function Sidebar({
         onDragOver={(e) => handleDragOver(e, 'item', item.href, categoryId)}
         onDragEnd={handleDragEnd}
         onDragLeave={handleDragLeave}
-        className={`relative flex items-center gap-3 px-4 pl-8 py-2.5 transition-all duration-200 group rounded-md mx-2 ${isActive
-          ? 'bg-primary text-primary-foreground shadow-sm font-medium'
+        className={`relative mx-1 flex min-h-10 items-center gap-2.5 rounded-lg py-2 pl-5 pr-2 transition-colors ${isActive
+          ? 'bg-emerald-100 font-semibold text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100'
           : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
           } ${item.isAddon ? 'border-l-2 border-primary/30' : ''} ${draggedItem?.type === 'item' && draggedItem.id === item.href ? 'opacity-50' : ''
           } ${dragOver?.type === 'item' && dragOver.id === item.href ? 'border-t-2 border-primary' : ''
@@ -518,12 +518,12 @@ export function Sidebar({
         style={{ cursor: isDraggable ? 'move' : 'pointer' }}
       >
         {isActive && (
-          <span className="absolute left-2 top-1/2 transform -translate-y-1/2 w-1.5 h-1.5 bg-white rounded-full" />
+          <span aria-hidden="true" className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
         )}
         {isDraggable && (
-          <GripVertical className={`h-3 w-3 flex-shrink-0 ${isActive ? 'text-white/70' : 'text-muted-foreground'}`} />
+          <GripVertical className="h-3 w-3 shrink-0 opacity-70" />
         )}
-        <Icon className={`h-4 w-4 flex-shrink-0 transition-transform group-hover:scale-110 ${isActive ? 'text-primary-foreground' : 'text-muted-foreground'}`} />
+        <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
 
         <span className={`text-sm flex-1 truncate`}>
           {item.label}
@@ -590,7 +590,7 @@ export function Sidebar({
 
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col border-r border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 transition-all duration-300 ease-in-out relative h-screen sticky top-0`}
+        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border transition-[width] duration-300 ease-in-out lg:flex"
         style={{ width: isCollapsed ? customization.collapsedWidth : customization.expandedWidth }}
       >
         <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -600,7 +600,7 @@ export function Sidebar({
         {/* Collapse Toggle */}
         <button
           onClick={onToggleCollapse}
-          className="absolute -right-3 top-20 bg-background border border-border rounded-full p-1.5 shadow-lg hover:bg-accent hover:text-accent-foreground transition-colors z-10 flex items-center justify-center text-muted-foreground"
+          className="absolute -right-3 top-6 z-10 flex items-center justify-center rounded-full border border-border bg-background p-1 shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
           aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         >
           {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}

@@ -54,14 +54,14 @@ export default function ForgotPasswordPage() {
     <div className="flex min-h-screen bg-gray-50">
       {/* Left side - Illustration */}
       <motion.div
-        className="hidden lg:flex lg:w-2/3 relative bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50"
+        className="hidden lg:flex lg:w-2/3 relative bg-gradient-to-br from-blue-50 via-emerald-50 to-pink-50"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.5 }}
       >
         <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
           {/* Background gradient */}
-          <div className="absolute inset-0 bg-gradient-to-b from-purple-50/50 via-pink-50/30 to-orange-50/20" />
+          <div className="absolute inset-0 bg-gradient-to-b from-emerald-50/50 via-pink-50/30 to-orange-50/20" />
 
           {/* Animated elements */}
           <motion.div

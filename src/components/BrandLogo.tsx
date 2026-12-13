@@ -18,7 +18,7 @@ interface BrandLogoProps {
 }
 
 // Update this version string whenever you change the logo file to bust browser caches
-const LOGO_VERSION = '202604230440';
+const LOGO_VERSION = 'emerald';
 
 export function BrandLogo({
     size = 'md',
@@ -49,7 +49,7 @@ export function BrandLogo({
 
     // Build logo URL with cache-busting version param (local paths only)
     const rawUrl = settings.branding.logoUrl || '/logo.svg';
-    const logoUrl = rawUrl.startsWith('/') ? `${rawUrl}?v=${LOGO_VERSION}` : rawUrl;
+    const logoUrl = rawUrl.startsWith('/') ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${LOGO_VERSION}` : rawUrl;
 
     const LogoIcon = (
         <motion.div

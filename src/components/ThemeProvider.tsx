@@ -27,12 +27,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const applyColorScheme = (scheme: string) => {
     const root = document.documentElement;
     root.classList.remove('color-scheme-default', 'color-scheme-blue', 'color-scheme-green', 'color-scheme-purple');
-    root.classList.add(`color-scheme-${scheme}`);
+    const activeScheme = scheme === 'purple' ? 'green' : scheme;
+    root.classList.add(`color-scheme-${activeScheme}`);
 
     // Update CSS variables
     const colorSchemes: Record<string, Record<string, string>> = {
       default: {
-        '--primary': '221.2 83.2% 53.3%',
+        '--primary': '161 94% 24%',
         '--primary-foreground': '210 40% 98%',
       },
       blue: {
@@ -43,13 +44,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         '--primary': '142.1 76.2% 36.3%',
         '--primary-foreground': '210 40% 98%',
       },
-      purple: {
-        '--primary': '262.1 83.3% 57.8%',
-        '--primary-foreground': '210 40% 98%',
-      },
     };
 
-    const colors = colorSchemes[scheme] || colorSchemes.default;
+    const colors = colorSchemes[activeScheme] || colorSchemes.default;
     Object.entries(colors).forEach(([key, value]) => {
       root.style.setProperty(key, value);
     });

@@ -111,9 +111,9 @@ class CustomBrandingService {
         borderColor: '#e5e7eb',
       },
       modern: {
-        headerBg: '#667eea',
+        headerBg: '#047857',
         headerText: '#ffffff',
-        borderColor: '#667eea',
+        borderColor: '#047857',
       },
       minimal: {
         headerBg: '#f9fafb',

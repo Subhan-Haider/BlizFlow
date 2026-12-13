@@ -327,20 +327,19 @@ export default function PurchasesTab() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <ShoppingCart className="h-5 w-5 text-indigo-600" />
-            Purchases & Procurement
+          <h2 className="text-xl font-semibold tracking-tight">
+            Purchases
           </h2>
-          <p className="text-sm text-muted-foreground">Order products from suppliers and restock your inventory</p>
+          <p className="text-sm text-muted-foreground">Track supplier orders and received stock.</p>
         </div>
 
         <div className="flex gap-2">
           
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white shadow-md">
+              <Button>
                 <Plus className="h-4 w-4 mr-2" />
-                New Purchase
+                New purchase
               </Button>
             </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
@@ -358,7 +357,7 @@ export default function PurchasesTab() {
                     <SelectValue placeholder="Select product to buy" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="new" className="text-indigo-600 font-bold">+ Add New Product</SelectItem>
+                    <SelectItem value="new" className="text-blue-600 font-bold">+ Add New Product</SelectItem>
                     {products?.map(p => (
                       <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.quantity})</SelectItem>
                     ))}
@@ -367,8 +366,8 @@ export default function PurchasesTab() {
               </div>
 
               {selectedProductId === 'new' && (
-                <div className="space-y-2 p-3 bg-indigo-50 rounded-xl border border-indigo-100 animate-in fade-in slide-in-from-top-2">
-                  <Label className="text-indigo-700">New Product Name *</Label>
+                <div className="space-y-2 p-3 bg-blue-50 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
+                  <Label className="text-blue-700">New Product Name *</Label>
                   <Input 
                     value={newProductName} 
                     onChange={(e) => setNewProductName(e.target.value)} 
@@ -429,7 +428,7 @@ export default function PurchasesTab() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-indigo-600 font-bold flex items-center gap-2">
+                <Label className="text-blue-600 font-bold flex items-center gap-2">
                   <DollarSign className="h-3 w-3" />
                   Total Paid (Auto-calculate Unit Cost)
                 </Label>
@@ -439,12 +438,12 @@ export default function PurchasesTab() {
                   value={totalPaidInput} 
                   onChange={(e) => handleTotalPaidChange(e.target.value)} 
                   placeholder="Enter final bill amount"
-                  className="border-indigo-200 focus:ring-indigo-500 bg-indigo-50/30"
+                  className="border-blue-200 focus:ring-blue-500 bg-blue-50/30"
                 />
                 <p className="text-[10px] text-muted-foreground italic">Enter the final amount from your invoice to automatically set the per-unit cost.</p>
               </div>
 
-              <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 dark:bg-indigo-900/20 dark:border-indigo-900/30">
+              <div className="mt-4 p-4 rounded-xl bg-blue-50 border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30">
                 <div className="flex justify-between items-center text-sm mb-1">
                   <span className="text-muted-foreground">Subtotal:</span>
                   <span className="font-medium">${((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)).toFixed(2)}</span>
@@ -453,11 +452,11 @@ export default function PurchasesTab() {
                   <span className="text-muted-foreground">Tax ({taxPercentage || '0'}%):</span>
                   <span className="font-medium">${(((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)) * (parseFloat(taxPercentage || '0') / 100)).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center text-sm mb-2 border-b border-indigo-100 dark:border-indigo-900/30 pb-2">
+                <div className="flex justify-between items-center text-sm mb-2 border-b border-blue-100 dark:border-blue-900/30 pb-2">
                   <span className="text-muted-foreground">Fees:</span>
                   <span className="font-medium">${(parseFloat(processingFee || '0') || 0).toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center text-lg font-bold text-indigo-900 dark:text-indigo-100">
+                <div className="flex justify-between items-center text-lg font-bold text-blue-900 dark:text-blue-100">
                   <span>Total Amount:</span>
                   <span>${calculateTotalPreview().toFixed(2)}</span>
                 </div>
@@ -476,152 +475,61 @@ export default function PurchasesTab() {
 
       
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-indigo-50 border-indigo-100">
-          <CardHeader className="py-4">
-            <CardTitle className="text-sm font-medium text-indigo-800">Total Spent</CardTitle>
-          </CardHeader>
-          <CardContent>
-             <div className="text-2xl font-bold text-indigo-900">
-               ${purchases?.filter(p => p.status === 'received').reduce((acc, p) => acc + (p.totalCost || 0), 0).toFixed(2)}
-             </div>
-             <p className="text-xs text-indigo-600 mt-1">From all received purchases</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-blue-50 border-blue-100">
-          <CardHeader className="py-4">
-            <CardTitle className="text-sm font-medium text-blue-800">Pending Orders</CardTitle>
-          </CardHeader>
-          <CardContent>
-             <div className="text-2xl font-bold text-blue-900">
-               {purchases?.filter(p => p.status === 'pending').length || 0}
-             </div>
-             <p className="text-xs text-blue-600 mt-1">Awaiting delivery</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-green-50 border-green-100">
-          <CardHeader className="py-4">
-            <CardTitle className="text-sm font-medium text-green-800">Items Received</CardTitle>
-          </CardHeader>
-          <CardContent>
-             <div className="text-2xl font-bold text-green-900">
-               {purchases?.filter(p => p.status === 'received').reduce((acc, p) => acc + (p.quantity || 0), 0) || 0}
-             </div>
-             <p className="text-xs text-green-600 mt-1">Added to inventory</p>
-          </CardContent>
-        </Card>
+      <dl className="grid gap-2 sm:grid-cols-3">
+        {[
+          ['Total spent', '$' + (purchases?.filter(p => p.status === 'received').reduce((sum, p) => sum + (p.totalCost || 0), 0) ?? 0).toFixed(2)],
+          ['Pending orders', purchases?.filter(p => p.status === 'pending').length ?? 0],
+          ['Items received', purchases?.filter(p => p.status === 'received').reduce((sum, p) => sum + (p.quantity || 0), 0) ?? 0],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-xl border bg-card px-4 py-3">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{purchasesLoading ? '—' : value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="relative max-w-sm">
+        <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" />
+        <Input aria-label="Search purchases" placeholder="Search by product or supplier" className="h-10 pl-9" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
       </div>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="relative w-full sm:max-w-md">
-            <Input 
-              placeholder="Search by product or supplier..." 
-              className="pl-10 sm:pl-10" 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground z-10" />
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          {purchasesLoading ? (
-            <div className="flex justify-center p-12"><Loader2 className="h-8 w-8 animate-spin text-indigo-500" /></div>
-          ) : filteredPurchases.length === 0 ? (
-            <div className="text-center py-20">
-              <ClipboardList className="h-16 w-16 text-gray-200 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold">No purchase history</h3>
-              <p className="text-muted-foreground max-w-xs mx-auto">Create a new purchase order when you buy stock from suppliers.</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-gray-900/40 text-[11px] uppercase tracking-wider font-bold text-muted-foreground border-b border-gray-100 dark:border-gray-800">
-                    <th className="px-6 py-4">Item & Supplier</th>
-                    <th className="px-6 py-4">Order Details</th>
-                    <th className="px-6 py-4">Total Cost</th>
-                    <th className="px-6 py-4">Status</th>
-                    <th className="px-6 py-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50 dark:divide-gray-800/40">
-                  {filteredPurchases.map((purchase) => (
-                    <tr key={purchase.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-900/20 transition-colors">
-                      <td className="px-6 py-4">
-                        <div>
-                          <p className="font-bold text-sm text-indigo-900 dark:text-indigo-100">{purchase.productName}</p>
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            from {purchase.supplierName}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col gap-0.5">
-                          <span className="text-sm font-medium">Qty: {purchase.quantity}</span>
-                          <span className="text-[10px] text-muted-foreground">Unit Cost: ${purchase.unitCost.toFixed(2)}</span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex flex-col">
-                          <span className="font-mono font-bold text-sm">${purchase.totalCost.toFixed(2)}</span>
-                          {(purchase.taxAmount > 0 || purchase.processingFee > 0) && (
-                            <span className="text-[9px] text-muted-foreground leading-tight">
-                              Sub: ${(purchase.quantity * purchase.unitCost).toFixed(2)} 
-                              {purchase.taxAmount > 0 && ` + Tax: $${purchase.taxAmount.toFixed(2)}`}
-                              {purchase.processingFee > 0 && ` + Fee: $${purchase.processingFee.toFixed(2)}`}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        {getStatusBadge(purchase.status)}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        {purchase.status === 'pending' ? (
-                          <div className="flex justify-end gap-2 text-xs">
-                             <Button 
-                              size="sm" 
-                              className="h-8 bg-green-600 hover:bg-green-700 text-white gap-1.5"
-                              onClick={() => handleUpdateStatus(purchase, 'received')}
-                            >
-                              <PackageCheck className="h-3.5 w-3.5" />
-                              Mark Received
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="outline" 
-                              className="h-8 gap-1.5"
-                              onClick={() => handleEditPurchase(purchase)}
-                            >
-                              <Edit className="h-3.5 w-3.5" />
-                              Edit
-                            </Button>
-                            <Button 
-                              size="sm" 
-                              variant="ghost" 
-                              className="h-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                              onClick={() => handleUpdateStatus(purchase, 'cancelled')}
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              Cancel
-                            </Button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground flex items-center justify-end gap-1">
-                            <Calendar className="h-3 w-3" />
-                            {new Date(purchase.status === 'received' ? purchase.receivedAt! : purchase.date).toLocaleDateString()}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {purchasesLoading ? (
+        <p role="status" className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">Loading purchases…</p>
+      ) : filteredPurchases.length === 0 ? (
+        <p className="rounded-xl border bg-card p-5 text-sm text-muted-foreground">{searchTerm ? 'No purchases match your search.' : 'No purchases yet.'}</p>
+      ) : (
+        <ul className="divide-y rounded-xl border bg-card">
+          {filteredPurchases.map(purchase => (
+            <li key={purchase.id} className="grid min-w-0 gap-3 p-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="min-w-0 break-words text-sm font-semibold">{purchase.productName}</h3>
+                  {getStatusBadge(purchase.status)}
+                </div>
+                <p className="mt-1 break-words text-sm text-muted-foreground">{purchase.supplierName}</p>
+                <p className="mt-2 text-xs tabular-nums text-muted-foreground">
+                  {purchase.quantity} × {'$' + purchase.unitCost.toFixed(2)}
+                  {purchase.taxAmount > 0 && ' · Tax $' + purchase.taxAmount.toFixed(2)}
+                  {purchase.processingFee > 0 && ' · Fee $' + purchase.processingFee.toFixed(2)}
+                </p>
+              </div>
+              <div className="space-y-2 md:text-right">
+                <p className="text-sm font-semibold tabular-nums">{'$' + purchase.totalCost.toFixed(2)}</p>
+                {purchase.status === 'pending' ? (
+                  <div className="flex flex-wrap gap-2 md:justify-end">
+                    <Button size="sm" onClick={() => handleUpdateStatus(purchase, 'received')}><PackageCheck className="mr-1.5 size-4" /> Mark received</Button>
+                    <Button size="sm" variant="outline" onClick={() => handleEditPurchase(purchase)}>Edit</Button>
+                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleUpdateStatus(purchase, 'cancelled')}>Cancel</Button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground">{new Date(purchase.status === 'received' ? purchase.receivedAt || purchase.date : purchase.date).toLocaleDateString()}</p>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
     </div>
   );
 }

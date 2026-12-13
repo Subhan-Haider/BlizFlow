@@ -1,3 +1,4 @@
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { collection, query, where, getDocs, doc, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -17,6 +18,10 @@ try {
  */
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && (!process.env.MAIL_QUEUE_SECRET ||
+        request.headers.get('authorization') !== 'Bearer ' + process.env.MAIL_QUEUE_SECRET)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     // Get pending emails that are scheduled to be sent now or in the past
     const now = Timestamp.now();
     const queueQuery = query(
@@ -97,7 +102,10 @@ export async function POST(request: NextRequest) {
 
         // Skip SendGrid entirely - use Gmail SMTP only
         // Use Gmail SMTP directly
-        if (nodemailer && smtpConfig?.host && smtpConfig?.auth?.user && smtpConfig?.auth?.pass) {
+        if (isMailHubConfigured()) {
+          await sendMailHubEmail(email);
+          sent = true;
+        } else if (nodemailer && smtpConfig?.host && smtpConfig?.auth?.user && smtpConfig?.auth?.pass) {
           try {
             const transporter = nodemailer.createTransport(smtpConfig);
             await transporter.sendMail({

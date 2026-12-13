@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase-admin';
 import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
@@ -24,6 +26,10 @@ export async function POST(request: NextRequest) {
         { error: 'Email is required' },
         { status: 400 }
       );
+    }
+
+    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('reset-password', email))) {
+      return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
     }
 
     // Note: Firebase Admin SDK not configured, skipping OAuth provider checks
@@ -62,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Use Gmail SMTP only (no SendGrid)
-    if (!nodemailer) {
+    if (!isMailHubConfigured() && !nodemailer) {
       return NextResponse.json(
         { error: 'Email service not configured. Please contact support.' },
         { status: 500 }
@@ -74,14 +80,14 @@ export async function POST(request: NextRequest) {
     const smtpUser = process.env.SMTP_USER || 'pcsome6@gmail.com';
     const smtpPass = process.env.SMTP_PASS || '';
 
-    if (!smtpPass) {
+    if (!isMailHubConfigured() && !smtpPass) {
       return NextResponse.json(
         { error: 'SMTP not configured. Please contact support.' },
         { status: 500 }
       );
     }
 
-    const transporter = nodemailer.createTransport({
+    const transporter = isMailHubConfigured() ? null : nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
@@ -95,16 +101,82 @@ export async function POST(request: NextRequest) {
       from: `"BlizFlow" <${smtpUser}>`,
       to: email,
       subject: '🔐 Secure Password Reset - BlizFlow',
-      html: `
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-          <meta charset="UTF-8">
-          <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <meta name="color-scheme" content="light dark">
-          <meta name="supported-color-schemes" content="light dark">
-          <title>Reset Your Password - BlizFlow</title>
-          <style>
+      html: renderPremiumEmail(`
+          <div class="email-wrapper" style="${emailStyles.container}">
+            <!-- Content -->
+            <div class="content" style="${emailStyles.content}">
+              <h1 class="greeting" style="${emailStyles.heading}">Reset Your Password</h1>
+
+              <p class="message">
+                We received a request to reset your password for your BlizFlow account.
+                Don't worry, we've got you covered! Click the button below to create a new secure password.
+              </p>
+
+              <div style="background: #f8fafc; border-radius: 8px; padding: 16px; margin: 20px 0; border-left: 4px solid #047857;">
+                <p style="margin: 0; color: #4b5563; font-size: 14px;">
+                  <strong>Requested:</strong> ${new Date().toLocaleString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZoneName: 'short'
+      })}
+                </p>
+              </div>
+
+              <!-- Security Notice -->
+              <div class="security-notice" style="${emailStyles.panel}">
+                <div class="icon">🛡️</div>
+                <div class="title">Security First</div>
+                <div class="text">
+                  This link will expire in 1 hour for your security. If you didn't request this reset, please ignore this email.
+                </div>
+              </div>
+
+              <!-- CTA Button -->
+              <div style="text-align: center;">
+                <a href="${resetLink}" class="cta-button" style="${emailStyles.button}">
+                  🔑 Reset My Password
+                </a>
+              </div>
+
+              <!-- Alternative Link -->
+              <div class="link-display" style="${emailStyles.panel}">
+                <strong>If the button doesn't work, copy and paste this link:</strong><br>
+                ${resetLink}
+              </div>
+
+              <!-- Warning -->
+              <div class="warning" style="${emailStyles.warning}">
+                <div class="title">⚠️ Didn't request this reset?</div>
+                <div class="text">
+                  If you didn't ask to reset your password, please ignore this email.
+                  Your account is still secure and no changes have been made.
+                </div>
+              </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="footer" style="${emailStyles.footer}">
+              <p class="footer-text">
+                Need help? Contact our support team anytime.
+              </p>
+
+              <div class="footer-links">
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/contact">Contact Support</a>
+
+                <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/privacy">Privacy Policy</a>
+              </div>
+
+              <p class="copyright">
+                © ${new Date().getFullYear()} BlizFlow Intelligence Systems. All rights reserved.<br>
+                This is an automated message. Please do not reply to this email.
+              </p>
+            </div>
+          </div>
+        `, `<style>
             /* Reset and base styles */
             * {
               margin: 0;
@@ -133,7 +205,7 @@ export async function POST(request: NextRequest) {
             }
 
             .header {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: linear-gradient(135deg, #047857 0%, #115e59 100%);
               padding: 40px 30px;
               text-align: center;
               position: relative;
@@ -225,7 +297,7 @@ export async function POST(request: NextRequest) {
 
             .cta-button {
               display: inline-block;
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: linear-gradient(135deg, #047857 0%, #115e59 100%);
               color: #ffffff;
               text-decoration: none;
               padding: 16px 32px;
@@ -234,14 +306,14 @@ export async function POST(request: NextRequest) {
               font-size: 16px;
               text-align: center;
               margin: 24px 0;
-              box-shadow: 0 4px 16px rgba(102, 126, 234, 0.3);
+              box-shadow: 0 4px 16px rgba(4, 120, 87, 0.3);
               transition: all 0.3s ease;
               border: 2px solid transparent;
             }
 
             .cta-button:hover {
               transform: translateY(-2px);
-              box-shadow: 0 8px 24px rgba(102, 126, 234, 0.4);
+              box-shadow: 0 8px 24px rgba(4, 120, 87, 0.4);
               border-color: rgba(255, 255, 255, 0.2);
             }
 
@@ -295,7 +367,7 @@ export async function POST(request: NextRequest) {
             }
 
             .footer-links a {
-              color: #667eea;
+              color: #047857;
               text-decoration: none;
               margin: 0 12px;
               font-size: 14px;
@@ -379,96 +451,7 @@ export async function POST(request: NextRequest) {
                 color: #6b7280;
               }
             }
-          </style>
-        </head>
-        <body>
-          <div class="email-wrapper">
-            <!-- Header -->
-            <div class="header">
-              <div class="header-icon">
-                🔐
-              </div>
-              <div class="logo">
-                Bliz<span class="highlight">Flow</span>
-              </div>
-            </div>
-
-            <!-- Content -->
-            <div class="content">
-              <h1 class="greeting">Reset Your Password</h1>
-
-              <p class="message">
-                We received a request to reset your password for your BlizFlow account.
-                Don't worry, we've got you covered! Click the button below to create a new secure password.
-              </p>
-
-              <div style="background: #f8fafc; border-radius: 8px; padding: 16px; margin: 20px 0; border-left: 4px solid #667eea;">
-                <p style="margin: 0; color: #4b5563; font-size: 14px;">
-                  <strong>Requested:</strong> ${new Date().toLocaleString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZoneName: 'short'
-      })}
-                </p>
-              </div>
-
-              <!-- Security Notice -->
-              <div class="security-notice">
-                <div class="icon">🛡️</div>
-                <div class="title">Security First</div>
-                <div class="text">
-                  This link will expire in 1 hour for your security. If you didn't request this reset, please ignore this email.
-                </div>
-              </div>
-
-              <!-- CTA Button -->
-              <div style="text-align: center;">
-                <a href="${resetLink}" class="cta-button">
-                  🔑 Reset My Password
-                </a>
-              </div>
-
-              <!-- Alternative Link -->
-              <div class="link-display">
-                <strong>If the button doesn't work, copy and paste this link:</strong><br>
-                ${resetLink}
-              </div>
-
-              <!-- Warning -->
-              <div class="warning">
-                <div class="title">⚠️ Didn't request this reset?</div>
-                <div class="text">
-                  If you didn't ask to reset your password, please ignore this email.
-                  Your account is still secure and no changes have been made.
-                </div>
-              </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="footer">
-              <p class="footer-text">
-                Need help? Contact our support team anytime.
-              </p>
-
-              <div class="footer-links">
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/contact">Contact Support</a>
-                
-                <a href="${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/privacy">Privacy Policy</a>
-              </div>
-
-              <p class="copyright">
-                © ${new Date().getFullYear()} BlizFlow Intelligence Systems. All rights reserved.<br>
-                This is an automated message. Please do not reply to this email.
-              </p>
-            </div>
-          </div>
-        </body>
-        </html>
-      `,
+          </style>`),
       text: `
 BlizFlow - Reset Your Password
 
@@ -494,10 +477,11 @@ Need help ? Contact our support team.
     };
 
     try {
-      await transporter.sendMail(mailOptions);
+      if (transporter) await transporter.sendMail(mailOptions);
+      else await sendMailHubEmail(mailOptions);
       return NextResponse.json({
         success: true,
-        message: 'Password reset email sent via Gmail SMTP',
+        message: 'Password reset email sent',
       });
     } catch (error: any) {
       console.error('Error sending password reset email:', error);

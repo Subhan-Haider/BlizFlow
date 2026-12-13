@@ -13,7 +13,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function SecurityActivityPage() {
   return (
-    <FeatureLock feature="login_history" featureName="Login History" requiredPlan="basic">
+    <FeatureLock feature="login_history" featureName="Login History">
       <SecurityActivityContent />
     </FeatureLock>
   );

@@ -15,7 +15,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function DeviceManagementPage() {
   return (
-    <FeatureLock feature="device_management" featureName="Device Management" requiredPlan="basic">
+    <FeatureLock feature="device_management" featureName="Device Management">
       <DeviceManagementContent />
     </FeatureLock>
   );

@@ -18,7 +18,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function CalendarTab() {
   return (
-    <FeatureLock feature="calendar" featureName="Calendar & Events" requiredPlan="basic">
+    <FeatureLock feature="calendar" featureName="Calendar & Events">
       <CalendarTabContent />
     </FeatureLock>
   );

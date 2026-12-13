@@ -1,4 +1,4 @@
-import { doc, getDoc, updateDoc, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, updateDoc, collection, query, where, getDocs, Timestamp, type DocumentSnapshot } from 'firebase/firestore';
 import { db } from '@/firebase';
 
 export type Permission =
@@ -93,9 +93,9 @@ class PermissionService {
   /**
    * Get user permissions
    */
-  async getUserPermissions(userId: string): Promise<UserPermissions | null> {
+  async getUserPermissions(userId: string, profile?: DocumentSnapshot): Promise<UserPermissions | null> {
     try {
-      const userDoc = await getDoc(doc(db, 'users', userId));
+      const userDoc = profile ?? await getDoc(doc(db, 'users', userId));
       if (!userDoc.exists()) {
         return null;
       }

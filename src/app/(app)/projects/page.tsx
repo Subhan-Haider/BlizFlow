@@ -19,7 +19,7 @@ const projectStatuses = ['Planning', 'In Progress', 'On Hold', 'Completed', 'Can
 
 export default function ProjectsPage() {
   return (
-    <FeatureLock feature="projects" featureName="Projects" requiredPlan="basic">
+    <FeatureLock feature="projects" featureName="Projects">
       <ProjectsContent />
     </FeatureLock>
   );

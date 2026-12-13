@@ -724,7 +724,7 @@ export default function NotificationsPage() {
                                   </Badge>
                                 )}
                                 {notification.archived && (
-                                  <Badge variant="outline" className="text-xs px-2 py-0.5 text-purple-600 border-purple-300">
+                                  <Badge variant="outline" className="text-xs px-2 py-0.5 text-emerald-600 border-emerald-300">
                                     Archived
                                   </Badge>
                                 )}
@@ -764,7 +764,7 @@ export default function NotificationsPage() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => handleArchiveNotifications([notification.id!])}
-                                  className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
                                   title="Archive"
                                 >
                                   <Archive className="h-4 w-4" />
@@ -774,7 +774,7 @@ export default function NotificationsPage() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => handleUnarchiveNotifications([notification.id!])}
-                                  className="text-purple-600 hover:text-purple-700 hover:bg-purple-50"
+                                  className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
                                   title="Unarchive"
                                 >
                                   <ArchiveRestore className="h-4 w-4" />

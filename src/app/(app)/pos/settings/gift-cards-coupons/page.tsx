@@ -259,7 +259,7 @@ export default function GiftCardCouponSettingsPage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className="text-4xl font-bold flex items-center gap-3 mb-2">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-emerald-500 to-pink-500">
                   <Settings className="h-8 w-8 text-white" />
                 </div>
                 Gift Card & Coupon Customization
@@ -272,7 +272,7 @@ export default function GiftCardCouponSettingsPage() {
               onClick={handleSave} 
               disabled={loading} 
               size="lg" 
-              className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg"
+              className="bg-gradient-to-r from-blue-600 to-emerald-600 hover:from-blue-700 hover:to-emerald-700 text-white shadow-lg"
             >
               <Save className="h-5 w-5 mr-2" />
               {loading ? 'Saving...' : 'Save All Settings'}
@@ -549,7 +549,7 @@ export default function GiftCardCouponSettingsPage() {
                             ...prev,
                             giftCard: { ...prev.giftCard, accentColor: e.target.value },
                           } : null)}
-                          placeholder="#8b5cf6"
+                          placeholder="#14b8a6"
                         />
                       </div>
                     </div>
@@ -958,7 +958,7 @@ export default function GiftCardCouponSettingsPage() {
                             <div
                               className="w-12 h-12 rounded-lg border-2"
                               style={{
-                                background: `linear-gradient(135deg, ${emailThemeService.getThemeById(settings.giftCard.emailTheme)?.preview.primaryColor || '#8b5cf6'} 0%, ${emailThemeService.getThemeById(settings.giftCard.emailTheme)?.preview.secondaryColor || '#a78bfa'} 100%)`,
+                                background: `linear-gradient(135deg, ${emailThemeService.getThemeById(settings.giftCard.emailTheme)?.preview.primaryColor || '#14b8a6'} 0%, ${emailThemeService.getThemeById(settings.giftCard.emailTheme)?.preview.secondaryColor || '#2dd4bf'} 100%)`,
                               }}
                             />
                             <div>

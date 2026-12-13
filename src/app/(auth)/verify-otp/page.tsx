@@ -1,8 +1,10 @@
 'use client';
 
+import { emailRequest } from '@/lib/email-request';
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signInWithEmailAndPassword } from 'firebase/auth';
+import { applyRememberMePreference, readRememberMePreference } from '@/firebase/auth/remember-me';
 import { auth } from '@/firebase';
 import { verifyOtp, initiateOtpFlow } from '@/services/otpService';
 import superAdminService from '@/services/superAdminService';
@@ -121,6 +123,7 @@ function VerifyOtpContent() {
 
       // OTP verified - complete sign in
       try {
+        await applyRememberMePreference(auth, readRememberMePreference());
         await signInWithEmailAndPassword(auth, email, password);
         const currentUser = auth.currentUser;
 
@@ -158,7 +161,7 @@ function VerifyOtpContent() {
       const otpCode = await initiateOtpFlow(email);
 
       // Send code via generic email trigger
-      await fetch('/api/email/send-automated', {
+      await emailRequest('/api/email/send-automated', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -187,8 +190,8 @@ function VerifyOtpContent() {
   return (
     <div className="relative flex items-center justify-center min-h-screen overflow-hidden bg-[#0a0a0b]">
       {/* Background Ambience */}
-      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-indigo-500/10 blur-[120px] rounded-full" />
-      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-purple-500/10 blur-[120px] rounded-full" />
+      <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-blue-500/10 blur-[120px] rounded-full" />
+      <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-emerald-500/10 blur-[120px] rounded-full" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
@@ -200,25 +203,25 @@ function VerifyOtpContent() {
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20"
+            className="inline-flex items-center gap-2 mb-4 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20"
           >
-            <ShieldCheck className="h-4 w-4 text-indigo-400" />
-            <span className="text-[10px] font-bold tracking-[0.2em] text-indigo-300 uppercase">Multi-Factor Auth</span>
+            <ShieldCheck className="h-4 w-4 text-blue-400" />
+            <span className="text-[10px] font-bold tracking-[0.2em] text-blue-300 uppercase">Multi-Factor Auth</span>
           </motion.div>
           <h1 className="text-3xl font-black text-white tracking-tight">
-            Security <span className="text-indigo-500">Check</span>
+            Security <span className="text-blue-500">Check</span>
           </h1>
           <p className="mt-2 text-slate-400 text-sm font-medium">Verify your identity to continue</p>
         </div>
 
         <Card className="border-0 bg-white/100 shadow-[0_40px_80px_-16px_rgba(0,0,0,0.5)] overflow-hidden rounded-[32px]">
           <CardHeader className="pt-10 pb-4 text-center">
-            <div className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-indigo-50 border-[3px] border-indigo-100 shadow-sm">
-              <Lock className="h-9 w-9 text-indigo-500" />
+            <div className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-blue-50 border-[3px] border-blue-100 shadow-sm">
+              <Lock className="h-9 w-9 text-blue-500" />
             </div>
             <CardTitle className="text-2xl font-extrabold text-slate-900 tracking-tight">Two-Step Verification</CardTitle>
             <CardDescription className="px-6 text-slate-500 font-medium leading-relaxed mt-2">
-              We&apos;ve sent a 6-digit security code to <span className="text-indigo-600 font-bold">{email}</span>. Please enter it below.
+              We&apos;ve sent a 6-digit security code to <span className="text-blue-600 font-bold">{email}</span>. Please enter it below.
             </CardDescription>
           </CardHeader>
 
@@ -246,7 +249,7 @@ function VerifyOtpContent() {
                     value={digit}
                     onChange={(e) => handleOtpChange(index, e.target.value)}
                     onKeyDown={(e) => handleKeyDown(index, e)}
-                    className="w-full aspect-square text-center text-2xl font-black rounded-2xl border-2 border-slate-100 bg-slate-50 focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 transition-all outline-none"
+                    className="w-full aspect-square text-center text-2xl font-black rounded-2xl border-2 border-slate-100 bg-slate-50 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 transition-all outline-none"
                   />
                 ))}
               </div>
@@ -282,7 +285,7 @@ function VerifyOtpContent() {
                 type="button"
                 onClick={handleResendOtp}
                 disabled={!canResend || resendLoading}
-                className="inline-flex items-center justify-center gap-2 text-[13px] font-bold text-indigo-600 hover:text-indigo-700 transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 text-[13px] font-bold text-blue-600 hover:text-blue-700 transition-colors disabled:opacity-50"
               >
                 <RefreshCw className={`h-4 w-4 ${resendLoading ? 'animate-spin' : ''}`} />
                 {resendLoading ? 'Resending Code...' : canResend ? 'Resend Security Code' : `Resend in ${timer}s`}
@@ -314,7 +317,7 @@ export default function VerifyOtpPage() {
   return (
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen bg-[#0a0a0b]">
-        <Loader2 className="h-10 w-10 animate-spin text-indigo-500" />
+        <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
       </div>
     }>
       <VerifyOtpContent />

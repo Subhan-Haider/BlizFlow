@@ -2,11 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Save, Zap, Lock, Unlock } from 'lucide-react';
+import { Save, Lock, Unlock } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
 
@@ -22,12 +21,6 @@ export function FeaturesTab({ user }: { user: any }) {
     customers: { enabled: true, locked: false },
     staff: { enabled: true, locked: false },
     analytics: { enabled: true, locked: false },
-
-    // Payments
-    stripe: { enabled: true, locked: false },
-
-    // Marketing
-    promoCodes: { enabled: true, locked: false },
 
     // Security
     twoFactorAuth: { enabled: true, locked: false },
@@ -108,50 +101,31 @@ export function FeaturesTab({ user }: { user: any }) {
     {
       title: 'Core Features',
       features: [
-        { key: 'invoices', label: 'Invoices', icon: '📄' },
-        { key: 'orders', label: 'Orders', icon: '📦' },
-        { key: 'inventory', label: 'Inventory', icon: '📊' },
-        { key: 'customers', label: 'Customers', icon: '👥' },
-        { key: 'staff', label: 'Staff Management', icon: '👔' },
-        { key: 'analytics', label: 'Analytics', icon: '📈' },
-      ],
-    },
-    {
-      title: 'Payments',
-      features: [
-        { key: 'stripe', label: 'Stripe', icon: '💳' },
-      ],
-    },
-    {
-      title: 'Marketing',
-      features: [
-        { key: 'promoCodes', label: 'Promo Codes', icon: '🎟️' },
+        { key: 'invoices', label: 'Invoices' },
+        { key: 'orders', label: 'Orders' },
+        { key: 'inventory', label: 'Inventory' },
+        { key: 'customers', label: 'Customers' },
+        { key: 'staff', label: 'Staff Management' },
+        { key: 'analytics', label: 'Analytics' },
       ],
     },
     {
       title: 'Security',
       features: [
-        { key: 'twoFactorAuth', label: 'Two-Factor Authentication', icon: '🔐' },
+        { key: 'twoFactorAuth', label: 'Two-Factor Authentication' },
       ],
     },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
-          <Zap className="h-6 w-6" />
-          Feature Management
-        </h2>
-        <p className="text-gray-600">Enable, disable, or lock features across the application</p>
-      </div>
+      <h2 className="text-xl font-semibold tracking-tight">Feature controls</h2>
 
       <div className="space-y-6">
         {featureCategories.map((category) => (
           <Card key={category.title}>
             <CardHeader>
               <CardTitle>{category.title}</CardTitle>
-              <CardDescription>Manage {category.title.toLowerCase()} features</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -163,12 +137,11 @@ export function FeaturesTab({ user }: { user: any }) {
                       className="flex items-center justify-between p-4 border rounded-lg"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">{feature.icon}</span>
                         <div>
-                          <Label className="font-medium">{feature.label}</Label>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-sm font-medium">{feature.label}</p>
+                          <p className="text-xs text-muted-foreground">
                             {featureData.enabled ? 'Enabled' : 'Disabled'}
-                            {featureData.locked && ' • Locked'}
+                            {featureData.locked && ' · Locked'}
                           </p>
                         </div>
                       </div>
@@ -177,7 +150,7 @@ export function FeaturesTab({ user }: { user: any }) {
                           variant="ghost"
                           size="icon"
                           onClick={() => handleLockFeature(feature.key)}
-                          title={featureData.locked ? 'Unlock' : 'Lock'}
+                          aria-label={(featureData.locked ? 'Unlock ' : 'Lock ') + feature.label}
                         >
                           {featureData.locked ? (
                             <Lock className="h-4 w-4 text-orange-600" />
@@ -186,6 +159,7 @@ export function FeaturesTab({ user }: { user: any }) {
                           )}
                         </Button>
                         <Switch
+                          aria-label={feature.label}
                           checked={featureData.enabled}
                           onCheckedChange={() => handleToggleFeature(feature.key)}
                           disabled={featureData.locked}
@@ -209,7 +183,7 @@ export function FeaturesTab({ user }: { user: any }) {
             ) : (
               <>
                 <Save className="h-4 w-4 mr-2" />
-                Save All Changes
+                Save changes
               </>
             )}
           </Button>

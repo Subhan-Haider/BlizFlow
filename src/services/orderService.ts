@@ -183,7 +183,7 @@ class OrderService {
         for (const item of orderData.items) {
           try {
             const isPos = (item as any).source?.startsWith('pos_');
-            
+
             // Resolve productId and variantId robustly
             let productId: string;
             let variantId: string | null;
@@ -206,7 +206,7 @@ class OrderService {
             }
 
             if (!ownerIdForLookup && !isPos) {
-              console.error(`Order ${orderId} missing ownerId — cannot restore stock for ${productId}`);
+              console.error(`Order ${orderId} missing ownerId - cannot restore stock for ${productId}`);
               failedCount++;
               continue;
             }
@@ -217,7 +217,7 @@ class OrderService {
               restoredCount++;
             } else {
               const productRef = doc(db, 'users', ownerIdForLookup, 'inventory', productId);
-              
+
               if (variantId) {
                 const productSnap = await getDoc(productRef);
                 if (productSnap.exists()) {
@@ -323,7 +323,7 @@ class OrderService {
       if (status === 'delivered' || status === 'cancelled') {
         try {
           const pushNotificationService = (await import('./pushNotificationService')).default;
-          const ownerMessage = status === 'delivered' 
+          const ownerMessage = status === 'delivered'
             ? `Order ${orderData.orderNumber} has been delivered to ${orderData.customerName}`
             : `Order ${orderData.orderNumber} has been cancelled`;
 

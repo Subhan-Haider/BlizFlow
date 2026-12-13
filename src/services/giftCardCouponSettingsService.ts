@@ -306,7 +306,7 @@ const DEFAULT_SETTINGS: Omit<GiftCardCouponSettings, 'userId' | 'updatedAt'> = {
     // Design
     backgroundColor: '#ffffff',
     textColor: '#1f2937',
-    accentColor: '#8b5cf6',
+    accentColor: '#14b8a6',
     cardNumberColor: '#3b82f6',
     amountColor: '#10b981',
     balanceColor: '#6b7280',

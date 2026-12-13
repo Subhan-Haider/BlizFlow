@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { emailRequest } from '@/lib/email-request';
 /**
  * Centralized Email Notification Utility
  * Provides easy-to-use functions for sending email notifications throughout the app
@@ -72,7 +74,7 @@ async function sendEmailNotification(
     const defaultSubject = getDefaultSubject(type);
     const subject = data.subject || replaceVariables(defaultSubject, variables);
 
-    const response = await fetch('/api/email/send', {
+    const response = await emailRequest('/api/email/send', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -146,43 +148,34 @@ function getDefaultSubject(type: EmailNotificationType): string {
  * Get default HTML template for notification type
  */
 function getDefaultHtml(type: EmailNotificationType, variables: Record<string, any>): string {
-  const appUrl = 'https://blizflow.online';
+  const appUrl = 'blizflow.subhanh.com';
 
   const companyName = variables.companyName || 'BlizFlow';
-  const baseTemplate = `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <style>
+  const baseTemplate = renderPremiumEmail(`
+      <div class="container" style="${emailStyles.container}">
+        <div class="header" style="${emailStyles.header}">
+          <h1 style="${emailStyles.heading}">{{title}}</h1>
+        </div>
+        <div class="content" style="${emailStyles.content}">
+          {{body}}
+        </div>
+        <div class="footer" style="${emailStyles.footer}">
+          <p>This is an automated email from ${companyName}.</p>
+          <p>If you have any questions, please contact support.</p>
+        </div>
+      </div>
+    `, `<style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+        .header { background: linear-gradient(135deg, #047857 0%, #115e59 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
         .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
-        .button { display: inline-block; padding: 12px 30px; background: #667eea; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
+        .button { display: inline-block; padding: 12px 30px; background: #047857; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
         .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
         .info-box { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 15px; margin: 20px 0; border-radius: 4px; }
         .success-box { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 15px; margin: 20px 0; border-radius: 4px; }
         .warning-box { background: #fff3e0; border-left: 4px solid #ff9800; padding: 15px; margin: 20px 0; border-radius: 4px; }
         .error-box { background: #ffebee; border-left: 4px solid #f44336; padding: 15px; margin: 20px 0; border-radius: 4px; }
-      </style>
-    </head>
-    <body>
-      <div class="container">
-        <div class="header">
-          <h1>{{title}}</h1>
-        </div>
-        <div class="content">
-          {{body}}
-        </div>
-        <div class="footer">
-          <p>This is an automated email from ${companyName}.</p>
-          <p>If you have any questions, please contact support.</p>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
+      </style>`, String(companyName));
 
   // Replace variables in template
   let html = baseTemplate;

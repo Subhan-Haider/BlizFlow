@@ -4,7 +4,7 @@ const path = require('path');
 const nextConfig = {
   reactStrictMode: true,
 
-  // Skip ESLint during builds — warnings in service files don't affect runtime
+  // Skip ESLint during builds - warnings in service files don't affect runtime
   eslint: {
     ignoreDuringBuilds: true,
   },
@@ -250,6 +250,16 @@ const nextConfig = {
 
   // Output configuration for Electron
   output: 'standalone',
+
+  ...(process.env.ELECTRON !== 'true' && {
+    async redirects() {
+      return [
+        { source: '/about', destination: 'https://about.subhanh.com/', permanent: false },
+        { source: '/support', destination: 'https://support.subhanh.com/', permanent: false },
+        { source: '/contact', destination: 'https://support.subhanh.com/', permanent: false },
+      ];
+    },
+  }),
 
   // Disable server-side features in Electron
   ...(process.env.ELECTRON === 'true' && {

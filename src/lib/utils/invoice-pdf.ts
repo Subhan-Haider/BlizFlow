@@ -150,6 +150,13 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
   // ── Convert logo URL → base64 so it renders inside sandbox/CORS-restricted iframe ──
   const fetchImageAsBase64 = async (url: string): Promise<string | null> => {
     try {
+      if (typeof window === 'undefined' && /^\/api\/storage\/invoice-logos\/[0-9a-f-]{36}$/.test(url)) {
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL;
+        if (!baseUrl) return null;
+        const res = await fetch(new URL(url, baseUrl), { redirect: 'error' });
+        if (!res.ok || res.headers.get('content-type') !== 'image/webp') return null;
+        return 'data:image/webp;base64,' + Buffer.from(await res.arrayBuffer()).toString('base64');
+      }
       const res = await fetch(url);
       if (!res.ok) return null;
       const blob = await res.blob();
@@ -167,12 +174,12 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
   // Pre-fetch logo as data URL (returns null if unavailable)
   const logoDataUrl = invoice.logoUrl ? await fetchImageAsBase64(invoice.logoUrl) : null;
 
-  const lineItemsHTML = (invoice.lineItems || []).map((item, index) => `
-    <tr style="background: ${index % 2 === 0 ? '#ffffff' : '#f9f9f9'};">
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; color: #374151;">${escapeHtml(item.description)}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: center; color: #374151;">${item.quantity || 0}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; color: #374151;">$${Number(item.unitPrice || 0).toFixed(2)}</td>
-      <td style="padding: 10px 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #374151;">$${Number(item.total || 0).toFixed(2)}</td>
+  const lineItemsHTML = (invoice.lineItems || []).map((item) => `
+    <tr>
+      <td>${escapeHtml(item.description)}</td>
+      <td>${escapeHtml(String(item.quantity || 0))}</td>
+      <td>$${Number(item.unitPrice || 0).toFixed(2)}</td>
+      <td>$${Number(item.total || 0).toFixed(2)}</td>
     </tr>
   `).join('');
 
@@ -200,181 +207,78 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
 
   return `
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Invoice ${invoice.invoiceNumber}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice ${escapeHtml(invoice.invoiceNumber)}</title>
   <style>
-    @media print {
-      @page { margin: 0; }
-      body { margin: 0; padding: 20mm 15mm; }
-    }
+    :root { color-scheme: light; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 13px;
-      color: #1f2937;
-      background: #ffffff;
+      background: #fff;
+      color: #17231e;
+      font: 13px/1.55 Arial, Helvetica, sans-serif;
       max-width: 820px;
       margin: 0 auto;
-      padding: 40px 40px 30px;
+      padding: 40px 44px;
+      overflow-wrap: anywhere;
     }
-    /* ── Header ── */
     .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+      gap: 24px;
+      align-items: start;
+      padding: 20px 0 24px;
+      border-top: 4px solid #047857;
+      border-bottom: 1px solid #dce6df;
     }
-    .brand {
-      font-size: 22px;
-      font-weight: 700;
-      color: #6b7280;
-      letter-spacing: -0.5px;
+    .brand { font-size: 21px; font-weight: 700; line-height: 1.2; }
+    .brand img { display: block; max-width: 100%; width: auto; height: auto; max-height: 56px; object-fit: contain; }
+    .brand-sub { margin-top: 3px; color: #45554c; font-size: 12px; white-space: pre-line; }
+    .invoice-title-block { text-align: right; }
+    h1 { font-size: clamp(23px, 5vw, 35px); line-height: 1.1; letter-spacing: -0.04em; }
+    .invoice-number { margin-top: 5px; color: #45554c; font-variant-numeric: tabular-nums; }
+    .status { display: inline-block; margin-top: 8px; padding: 2px 10px; border: 1px solid #dce6df; border-radius: 20px; color: #45554c; font-size: 11px; font-weight: 700; text-transform: capitalize; }
+    .status.paid { background: #dcfce7; color: #065f46; border-color: #a7eac5; }
+    .status.overdue { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+    .status.sent { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .invoice-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, auto); gap: 20px; margin: 22px 0; }
+    .bill-section h3, .date-item strong { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #45554c; }
+    .bill-section p { white-space: pre-line; }
+    .bill-section h3, .date-item strong { margin-bottom: 4px; }
+    .date-item { text-align: right; }
+    .date-item strong { display: block; }
+    .date-item + .date-item { margin-top: 9px; }
+    table { width: 100%; border-collapse: collapse; }
+    .items { table-layout: fixed; }
+    .items th { background: #eef5f0; color: #354a3d; font-size: 11px; text-align: left; }
+    .items th:first-child { width: 46%; }
+    .items th, .items td { padding: 9px 10px; border-bottom: 1px solid #e1e9e4; }
+    .items th:nth-child(2), .items td:nth-child(2) { text-align: center; }
+    .items th:nth-child(n+3), .items td:nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+    .items td:last-child { font-weight: 700; }
+    .totals { display: flex; justify-content: flex-end; margin-top: 18px; break-inside: avoid; }
+    .totals-table { width: 280px; max-width: 100%; }
+    .totals-table td { padding: 6px 10px; border-bottom: 1px solid #e1e9e4; }
+    .totals-table td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .grand-total td { background: #eef5f0; color: #064e3b; font-size: 16px; font-weight: 700; }
+    .notes { margin-top: 20px; padding: 10px 13px; border-left: 3px solid #047857; background: #f4f8f5; white-space: pre-line; }
+    .notes strong { display: block; margin-bottom: 3px; }
+    .footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid #dce6df; color: #45554c; font-size: 11px; }
+    .footer p + p { margin-top: 2px; }
+    @media screen and (max-width: 520px) {
+      body { padding: 16px; }
+      .header { gap: 12px; padding-top: 14px; }
+      .invoice-details { gap: 12px; }
+      .items th, .items td { padding: 7px 4px; font-size: 11px; }
     }
-    .brand-sub {
-      font-size: 11px;
-      color: #9ca3af;
-      margin-top: 3px;
+    @page { margin: 15mm; }
+    @media print {
+      body { max-width: none; padding: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+      thead { display: table-header-group; }
+      tr, .header, .invoice-details { break-inside: avoid; }
     }
-    .invoice-title-block {
-      text-align: right;
-    }
-    .invoice-title-block h1 {
-      font-size: 30px;
-      font-weight: 700;
-      color: #374151;
-      letter-spacing: 2px;
-    }
-    .invoice-number {
-      font-size: 13px;
-      color: #6b7280;
-      margin-top: 4px;
-    }
-    /* ── Bill To ── */
-    .bill-section {
-      margin-bottom: 28px;
-    }
-    .bill-section h3 {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      color: #6b7280;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
-    }
-    .bill-section p {
-      font-size: 13px;
-      color: #374151;
-      line-height: 1.6;
-    }
-    /* ── Dates ── */
-    .dates {
-      display: flex;
-      gap: 40px;
-      margin-bottom: 28px;
-      padding: 14px 0;
-      border-top: 1px solid #e5e7eb;
-      border-bottom: 1px solid #e5e7eb;
-    }
-    .date-item strong {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: #374151;
-      margin-bottom: 3px;
-    }
-    .date-item span {
-      color: #2563eb;
-      font-size: 13px;
-    }
-    /* ── Table ── */
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 20px;
-    }
-    thead tr {
-      border-bottom: 2px solid #e5e7eb;
-    }
-    th {
-      padding: 10px 12px;
-      text-align: left;
-      font-size: 12px;
-      font-weight: 600;
-      color: #6b7280;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      background: #ffffff;
-    }
-    th:nth-child(2) { text-align: center; }
-    th:nth-child(3), th:nth-child(4) { text-align: right; }
-    /* ── Totals ── */
-    .totals {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
-    }
-    .totals-table {
-      width: 260px;
-    }
-    .totals-table tr td {
-      padding: 7px 0;
-      border-bottom: 1px solid #e5e7eb;
-      font-size: 13px;
-      color: #374151;
-    }
-    .totals-table tr td:first-child {
-      font-weight: 600;
-      color: #6b7280;
-    }
-    .totals-table tr td:last-child {
-      text-align: right;
-      font-weight: 600;
-    }
-    .totals-table tr.grand-total td {
-      font-size: 15px;
-      font-weight: 700;
-      color: #111827;
-      border-bottom: none;
-      padding-top: 10px;
-    }
-    /* ── Status ── */
-    .status-wrap { margin-top: 24px; }
-    .status {
-      display: inline-block;
-      padding: 4px 14px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .status.paid   { background: #d1fae5; color: #065f46; }
-    .status.sent   { background: #dbeafe; color: #1e40af; }
-    .status.overdue { background: #fee2e2; color: #991b1b; }
-    .status.draft  { background: #f3f4f6; color: #374151; }
-    /* ── Notes ── */
-    .notes {
-      margin-top: 24px;
-      padding: 12px 14px;
-      background: #f9fafb;
-      border-left: 3px solid #2563eb;
-      border-radius: 4px;
-      font-size: 12px;
-      color: #374151;
-    }
-    .notes strong { display: block; margin-bottom: 4px; color: #1f2937; }
-    /* ── Footer ── */
-    .footer {
-      margin-top: 48px;
-      padding-top: 16px;
-      border-top: 1px solid #e5e7eb;
-      text-align: center;
-      font-size: 11px;
-      color: #9ca3af;
-    }
-    .footer p + p { margin-top: 4px; }
   </style>
 </head>
 <body>
@@ -384,9 +288,9 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
     <div>
       <div class="brand">
         ${logoDataUrl
-          ? `<img src="${logoDataUrl}" alt="Logo" style="max-height:55px; max-width:160px; display:block;">`
+          ? `<img src="${logoDataUrl}" alt="Logo" >`
           : invoice.logoUrl
-          ? `<img src="${invoice.logoUrl}" alt="Logo" style="max-height:55px; max-width:160px; display:block;">`
+          ? `<img src="${escapeHtml(invoice.logoUrl)}" alt="Logo">`
           : escapeHtml(invoice.companyName || 'BlizFlow')}
       </div>
       ${invoice.companyAddress ? `<div class="brand-sub">${escapeHtml(invoice.companyAddress)}</div>` : ''}
@@ -396,11 +300,12 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
     </div>
     <div class="invoice-title-block">
       <h1>${invoice.isTaxFree ? 'TAX-FREE INVOICE' : 'INVOICE'}</h1>
-      <div class="invoice-number">#${escapeHtml(invoice.invoiceNumber || 'N/A')}</div>
+      <div class="invoice-number">${escapeHtml(invoice.invoiceNumber || 'N/A')}</div>
+      <span class="status ${escapeHtml(invoice.status || 'sent')}">${escapeHtml(invoice.status || 'sent')}</span>
     </div>
   </div>
 
-  <!-- Bill To -->
+  <section class="invoice-details" aria-label="Billing details">
   <div class="bill-section">
     <h3>Bill To:</h3>
     ${invoice.customerName || invoice.clientName
@@ -427,12 +332,13 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
     </div>` : ''}
   </div>` : ''}
 
-  <!-- Line Items -->
-  <table>
+  </section>
+
+  <table class="items" aria-label="Invoice items">
     <thead>
       <tr>
         <th>Description</th>
-        <th>Quantity</th>
+        <th>Qty</th>
         <th>Unit Price</th>
         <th>Total</th>
       </tr>
@@ -460,7 +366,7 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
       </tr>
       ` : ''}
       ${invoice.isTaxFree ? `
-      <tr><td>Tax:</td><td style="color:#2563eb;">Tax-Free</td></tr>
+      <tr><td>Tax:</td><td>Tax-Free</td></tr>
       ` : `
       <tr>
         <td>Tax${invoice.taxRate ? ` (${invoice.taxRate}%)` : ''}:</td>
@@ -472,11 +378,6 @@ export async function generateInvoiceHTML(invoice: InvoiceData, themeId?: string
         <td>$${Number(invoice.total || 0).toFixed(2)}</td>
       </tr>
     </table>
-  </div>
-
-  <!-- Status -->
-  <div class="status-wrap">
-    <span class="status ${invoice.status || 'sent'}">${(invoice.status || 'sent').toUpperCase()}</span>
   </div>
 
   ${invoice.notes ? `

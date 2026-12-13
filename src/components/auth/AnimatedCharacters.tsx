@@ -22,13 +22,13 @@ export default function AnimatedCharacters() {
   return (
     <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
       {/* Background gradient - very light pinkish-purple to subtle peach */}
-      <div className="absolute inset-0 bg-gradient-to-b from-purple-50/50 via-pink-50/30 to-orange-50/20" />
+      <div className="absolute inset-0 bg-gradient-to-b from-emerald-50/50 via-pink-50/30 to-orange-50/20" />
       
       {/* Subtle purple dots (particle effect) - more and fainter */}
       {mounted && particlePositions.map((pos, i) => (
         <motion.div
           key={`dot-${i}`}
-          className="absolute w-0.5 h-0.5 bg-purple-200 rounded-full"
+          className="absolute w-0.5 h-0.5 bg-emerald-200 rounded-full"
           initial={{ opacity: 0 }}
           animate={{
             opacity: [0.1, 0.3, 0.1],

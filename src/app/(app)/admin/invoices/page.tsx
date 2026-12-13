@@ -1,5 +1,6 @@
 'use client';
 
+import { emailRequest } from '@/lib/email-request';
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { collection, getDocs, doc, setDoc, deleteDoc, query, where, orderBy, Timestamp } from 'firebase/firestore';
@@ -232,7 +233,7 @@ export default function AdminInvoicesPage() {
   const sendInvoiceEmail = async (invoice: Invoice) => {
     try {
       toast.info('Sending invoice email...');
-      const response = await fetch('/api/invoices/send-email', {
+      const response = await emailRequest('/api/invoices/send-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ invoiceId: invoice.id }),

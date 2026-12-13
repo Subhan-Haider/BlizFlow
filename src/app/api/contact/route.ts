@@ -1,3 +1,5 @@
+import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
+import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { collection, addDoc, Timestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -16,7 +18,7 @@ try {
 async function getAdminEmails(): Promise<string[]> {
   try {
     const adminEmails: string[] = [];
-    
+
     // Attempt to get super admins from users collection
     // Note: This may fail with 'Missing or insufficient permissions' if unauthenticated
     try {
@@ -25,7 +27,7 @@ async function getAdminEmails(): Promise<string[]> {
         where('isSuperAdmin', '==', true)
       );
       const superAdminsSnapshot = await getDocs(superAdminsQuery);
-      
+
       superAdminsSnapshot.forEach((doc) => {
         const userData = doc.data();
         if (userData.email) {
@@ -39,7 +41,7 @@ async function getAdminEmails(): Promise<string[]> {
         where('role', '==', 'super_admin')
       );
       const superAdminRoleSnapshot = await getDocs(superAdminRoleQuery);
-      
+
       superAdminRoleSnapshot.forEach((doc) => {
         const userData = doc.data();
         if (userData.email) {
@@ -58,12 +60,12 @@ async function getAdminEmails(): Promise<string[]> {
 
     // Add default super admin emails (keep existing admin emails as fallback)
     const defaultSuperAdminEmails = [
-      'support@blizflow.online',
+      'hello@subhanh.com',
       'info@blizflow.online',
       'info@santabox.shop', // Keep as fallback
       'setupg98@gmail.com', // Keep as fallback
     ];
-    
+
     defaultSuperAdminEmails.forEach(email => {
       const normalizedEmail = email.toLowerCase().trim();
       if (!adminEmails.includes(normalizedEmail)) {
@@ -73,7 +75,7 @@ async function getAdminEmails(): Promise<string[]> {
 
     // If still no emails found, use environment variable or default
     if (adminEmails.length === 0) {
-      const defaultEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'support@blizflow.online';
+      const defaultEmail = process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'hello@subhanh.com';
       adminEmails.push(defaultEmail.toLowerCase().trim());
     }
 
@@ -83,11 +85,11 @@ async function getAdminEmails(): Promise<string[]> {
     console.error('Error getting admin emails:', error);
     // Fallback to default emails
     return [
-      'support@blizflow.online',
+      'hello@subhanh.com',
       'info@blizflow.online',
       'info@santabox.shop', // Keep as fallback
       'setupg98@gmail.com', // Keep as fallback
-      process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'support@blizflow.online',
+      process.env.ADMIN_EMAIL || process.env.SMTP_USER || 'hello@subhanh.com',
     ].filter(Boolean).map(e => e.toLowerCase().trim());
   }
 }
@@ -102,10 +104,69 @@ async function sendAdminNotification(
   message: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const adminEmails = await getAdminEmails();
-    
+    const adminEmails = isMailHubConfigured()
+      ? [process.env.ADMIN_EMAIL?.trim() || 'hello@subhanh.com']
+      : await getAdminEmails();
+
     if (adminEmails.length === 0) {
       return { success: false, error: 'No admin emails configured' };
+    }
+
+    // Create email content
+    const emailSubject = `New Contact Form Message: ${subject}`;
+    const emailHTML = renderPremiumEmail(`
+          <div class="container" style="${emailStyles.container}">
+            <div class="header" style="${emailStyles.header}">
+              <h2 style="${emailStyles.heading}">New Contact Form Message</h2>
+            </div>
+            <div class="content" style="${emailStyles.content}">
+              <div class="field">
+                <div class="label">From:</div>
+                <div class="value">${name} (${email})</div>
+              </div>
+              <div class="field">
+                <div class="label">Subject:</div>
+                <div class="value">${subject}</div>
+              </div>
+              <div class="field">
+                <div class="label">Message:</div>
+                <div class="message-box" style="${emailStyles.panel}">${message.replace(/\n/g, '<br>')}</div>
+              </div>
+              <div class="footer" style="${emailStyles.footer}">
+                <p>This message was sent from the BlizFlow contact form.</p>
+                <p>You can reply directly to: <a href="mailto:${email}">${email}</a></p>
+              </div>
+            </div>
+          </div>
+        `, `<style>
+            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+            .header { background: linear-gradient(135deg, #047857 0%, #115e59 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
+            .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; }
+            .field { margin-bottom: 15px; }
+            .label { font-weight: bold; color: #047857; margin-bottom: 5px; }
+            .value { color: #333; }
+            .message-box { background: white; padding: 15px; border-left: 4px solid #047857; margin-top: 10px; }
+            .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
+          </style>`);
+
+    const emailText = `
+New Contact Form Message
+
+From: ${name} (${email})
+Subject: ${subject}
+
+Message:
+${message}
+
+---
+This message was sent from the BlizFlow contact form.
+Reply to: ${email}
+    `;
+
+    if (isMailHubConfigured()) {
+      await sendMailHubEmail({ to: adminEmails, subject: emailSubject, html: emailHTML });
+      return { success: true };
     }
 
     // Get SMTP configuration
@@ -132,7 +193,7 @@ async function sendAdminNotification(
       try {
         const apiSettingsQuery = query(collection(db, 'systemSettings'), where('__name__', '==', 'api'));
         const apiSettingsSnapshot = await getDocs(apiSettingsQuery);
-        
+
         if (!apiSettingsSnapshot.empty) {
           const apiSettings = apiSettingsSnapshot.docs[0].data();
           if (apiSettings.smtpHost && apiSettings.smtpUser && apiSettings.smtpPass && apiSettings.smtpPass !== '••••••••') {
@@ -161,67 +222,6 @@ async function sendAdminNotification(
       console.warn('Nodemailer not installed. Contact message saved but email not sent.');
       return { success: false, error: 'Email service not available' };
     }
-
-    // Create email content
-    const emailSubject = `New Contact Form Message: ${subject}`;
-    const emailHTML = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
-            .content { background: #f9fafb; padding: 20px; border-radius: 0 0 8px 8px; }
-            .field { margin-bottom: 15px; }
-            .label { font-weight: bold; color: #667eea; margin-bottom: 5px; }
-            .value { color: #333; }
-            .message-box { background: white; padding: 15px; border-left: 4px solid #667eea; margin-top: 10px; }
-            .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h2>New Contact Form Message</h2>
-            </div>
-            <div class="content">
-              <div class="field">
-                <div class="label">From:</div>
-                <div class="value">${name} (${email})</div>
-              </div>
-              <div class="field">
-                <div class="label">Subject:</div>
-                <div class="value">${subject}</div>
-              </div>
-              <div class="field">
-                <div class="label">Message:</div>
-                <div class="message-box">${message.replace(/\n/g, '<br>')}</div>
-              </div>
-              <div class="footer">
-                <p>This message was sent from the BlizFlow contact form.</p>
-                <p>You can reply directly to: <a href="mailto:${email}">${email}</a></p>
-              </div>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    const emailText = `
-New Contact Form Message
-
-From: ${name} (${email})
-Subject: ${subject}
-
-Message:
-${message}
-
----
-This message was sent from the BlizFlow contact form.
-Reply to: ${email}
-    `;
 
     // Create transporter and send email
     const transporter = nodemailer.createTransport(smtpConfig);
@@ -267,6 +267,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('contact', email))) {
+      return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
+    }
+
     // Save message to Firestore
     let messageSaved = false;
     try {
@@ -303,11 +307,11 @@ export async function POST(request: NextRequest) {
       console.warn('Contact message email notification failed:', emailResult.error);
       return NextResponse.json({
         success: true,
-        message: messageSaved 
-          ? 'Message received! We\'ll get back to you soon.' 
+        message: messageSaved
+          ? 'Message received! We\'ll get back to you soon.'
           : 'Message received! (Note: Could not save to database, but email was attempted)',
-        warning: messageSaved 
-          ? 'Email notification could not be sent, but your message was saved.' 
+        warning: messageSaved
+          ? 'Email notification could not be sent, but your message was saved.'
           : 'Could not save message or send email. Please try again or contact us directly.',
         saved: messageSaved,
       });

@@ -26,7 +26,6 @@ import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { SimpleChart } from '@/components/dashboard/simple-chart';
 import { StatCard } from '@/components/professional/StatCard';
-import { AnimatedCard } from '@/components/professional/AnimatedCard';
 import { DashboardSkeleton } from '@/components/professional/LoadingSkeleton';
 import { EmptyState } from '@/components/professional/EmptyState';
 
@@ -316,55 +315,47 @@ export default function DashboardPage() {
 
   if (invoicesLoading || clientsLoading || statsLoading || activitiesLoading) {
     return (
-      <div className="container mx-auto py-4 lg:py-8 px-2 sm:px-4 max-w-7xl">
+      <div className="mx-auto w-full max-w-[100rem] py-4 sm:py-6">
         <DashboardSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-transparent">
-      <div className="container mx-auto py-6 lg:py-8 px-4 sm:px-6 lg:px-8 max-w-7xl">
-        {/* Welcome Header */}
-        <div className="mb-8 lg:mb-10">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 bg-clip-text text-transparent">
-                Welcome back{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}! 👋
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg">
-                Here's what's happening with your business today
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="hidden sm:flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
-                <DollarSign className="h-5 w-5 text-green-600 dark:text-green-400" />
-                <div className="text-right">
-                  <p className="text-xs text-gray-500 dark:text-gray-400">Quick Stats</p>
-                  <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-                    {invoices?.length || 0} Invoices
-                  </p>
-                </div>
-              </div>
-            </div>
+    <div className="min-w-0">
+      <div className="mx-auto w-full max-w-[100rem] space-y-6 py-3 sm:py-5">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Dashboard</h1>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              Welcome back{user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}.
+            </p>
           </div>
-        </div>
+          <Link
+            href="/invoices"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-border bg-card px-3.5 text-sm font-medium text-card-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+          >
+            <FileText aria-hidden="true" className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+            <span>Invoices</span>
+            <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">{invoices?.length || 0}</span>
+          </Link>
+        </header>
 
         {/* Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8 lg:mb-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
           <StatCard
             title="Total Revenue"
             value={`$${metrics.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             icon={DollarSign}
             iconColor="text-green-600 dark:text-green-400"
-            gradient="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30"
+
             trend={metrics.revenueChange >= 0 ? 'up' : 'down'}
             change={{
               value: Math.abs(metrics.revenueChange),
               label: 'from last month',
             }}
             description="All-time revenue"
-            delay={0.1}
+
           />
 
           <StatCard
@@ -372,14 +363,14 @@ export default function DashboardPage() {
             value={activeClients}
             icon={Users}
             iconColor="text-blue-600 dark:text-blue-400"
-            gradient="bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30"
+
             trend={metrics.clientsChange >= 0 ? 'up' : 'down'}
             change={{
               value: Math.abs(metrics.clientsChange),
               label: 'from last month',
             }}
             description="Total clients"
-            delay={0.2}
+
           />
 
           <StatCard
@@ -387,14 +378,14 @@ export default function DashboardPage() {
             value={`$${metrics.outstandingInvoices.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             icon={FileText}
             iconColor="text-orange-600 dark:text-orange-400"
-            gradient="bg-gradient-to-br from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/30"
+
             trend={metrics.outstandingChange >= 0 ? 'down' : 'up'}
             change={{
               value: Math.abs(metrics.outstandingChange),
               label: 'from last month',
             }}
             description="Awaiting payment"
-            delay={0.3}
+
           />
 
           <StatCard
@@ -402,44 +393,43 @@ export default function DashboardPage() {
             value={metrics.overdueCount}
             icon={AlertCircle}
             iconColor="text-red-600 dark:text-red-400"
-            gradient="bg-gradient-to-br from-red-50 to-rose-50 dark:from-red-950/30 dark:to-rose-950/30"
+
             trend={metrics.overdueCount > 0 ? 'down' : 'neutral'}
             description={`$${metrics.overdueAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} overdue`}
-            delay={0.4}
+
           />
         </div>
 
         {/* Automated Store Stats (New Section) */}
         {globalStats && (
-          <div className="mb-8 lg:mb-10 p-6 bg-blue-600 rounded-[2rem] text-white shadow-2xl relative overflow-hidden group">
-            <div className="absolute -top-24 -right-24 w-64 h-64 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-all duration-700" />
+          <div className="rounded-2xl border border-border/80 bg-card p-5 text-card-foreground shadow-sm">
             <div className="relative flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="flex items-center gap-6">
-                <div className="p-5 bg-white/20 rounded-3xl backdrop-blur-xl shadow-inner">
-                  <Zap className="h-10 w-10 text-yellow-300" />
+                <div className="rounded-lg bg-emerald-100 p-3 dark:bg-emerald-950">
+                  <Zap className="size-5 text-emerald-800 dark:text-emerald-300" />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-black mb-1">Live Store Analytics</h2>
-                  <p className="text-blue-100 text-sm font-medium">Automated tracking for your online storefront</p>
+                  <h2 className="mb-1 text-base font-semibold">Live Store Analytics</h2>
+                  <p className="text-muted-foreground text-sm font-medium">Automated tracking for your online storefront</p>
                 </div>
               </div>
               
               <div className="grid grid-cols-2 gap-8 md:gap-16 w-full md:w-auto">
                 <div className="flex flex-col items-center md:items-start">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-200 mb-2">Total Store Sales</p>
-                  <p className="text-4xl font-black">${(globalStats.totalRevenue || 0).toLocaleString()}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">Total Store Sales</p>
+                  <p className="text-2xl font-semibold tabular-nums">${(globalStats.totalRevenue || 0).toLocaleString()}</p>
                 </div>
                 <div className="flex flex-col items-center md:items-start">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-blue-200 mb-2">Processed Orders</p>
-                  <p className="text-4xl font-black">{globalStats.totalOrders || 0}</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">Processed Orders</p>
+                  <p className="text-2xl font-semibold tabular-nums">{globalStats.totalOrders || 0}</p>
                 </div>
               </div>
 
               <div className="flex flex-col items-center md:items-end gap-2">
-                 <Badge className="bg-green-400 text-green-950 font-black px-4 py-1.5 rounded-full border-none shadow-lg animate-pulse">
-                   LIVE UPDATING
+                 <Badge className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                   Live
                  </Badge>
-                 <p className="text-[10px] font-bold text-blue-100">Last activity: {globalStats.lastOrderAt ? new Date(globalStats.lastOrderAt.toDate()).toLocaleTimeString() : 'No orders yet'}</p>
+                 <p className="text-[10px] font-bold text-muted-foreground">Last activity: {globalStats.lastOrderAt ? new Date(globalStats.lastOrderAt.toDate()).toLocaleTimeString() : 'No orders yet'}</p>
               </div>
             </div>
           </div>
@@ -447,81 +437,18 @@ export default function DashboardPage() {
 
 
 
-        {/* Live Activity Feed */}
-        <AnimatedCard delay={0.6}>
-          <Card className="border-0 shadow-xl overflow-hidden mb-8">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-white/20 rounded-xl backdrop-blur-md">
-                    <Activity className="h-5 w-5 text-white" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-lg font-black tracking-tight">Live Business Activity</CardTitle>
-                    <p className="text-[10px] font-bold text-blue-100 uppercase tracking-widest opacity-80">Real-time system updates</p>
-                  </div>
-                </div>
-                <Badge className="bg-white/20 text-white border-none backdrop-blur-md animate-pulse">
-                   ACTIVE
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-               <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                 {activities && activities.length > 0 ? (
-                   activities.map((activity: any, idx: number) => (
-                     <div key={activity.id || idx} className="p-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-all group">
-                       <div className="flex items-center gap-4">
-                         <div className={`p-2.5 rounded-2xl ${
-                           activity.type === 'order' ? 'bg-green-100 text-green-600' :
-                           activity.type === 'inventory' ? 'bg-orange-100 text-orange-600' :
-                           activity.type === 'purchase' ? 'bg-blue-100 text-blue-600' :
-                           'bg-purple-100 text-purple-600'
-                         }`}>
-                           {activity.type === 'order' ? <ShoppingCart className="h-4 w-4" /> :
-                            activity.type === 'inventory' ? <Box className="h-4 w-4" /> :
-                            activity.type === 'purchase' ? <Package className="h-4 w-4" /> :
-                            <Zap className="h-4 w-4" />}
-                         </div>
-                         <div>
-                           <p className="text-sm font-bold text-gray-900 dark:text-gray-100">{activity.action}</p>
-                           <p className="text-xs text-muted-foreground font-medium">{activity.details}</p>
-                         </div>
-                       </div>
-                       <div className="text-right flex flex-col items-end gap-1">
-                          {activity.amount && (
-                            <span className="text-sm font-black text-indigo-600 dark:text-indigo-400">
-                              +${activity.amount.toLocaleString()}
-                            </span>
-                          )}
-                          <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">
-                            {activity.createdAt ? formatDistanceToNow(activity.createdAt.toDate(), { addSuffix: true }) : 'Just now'}
-                          </span>
-                       </div>
-                     </div>
-                   ))
-                 ) : (
-                   <div className="py-12 text-center">
-                     <p className="text-sm text-muted-foreground italic">Waiting for activity...</p>
-                   </div>
-                 )}
-               </div>
-            </CardContent>
-          </Card>
-        </AnimatedCard>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* Recent Invoices */}
-          <AnimatedCard delay={0.7}>
-            <Card className="border-0 shadow-xl h-full">
-              <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b">
+
+            <Card className="h-full min-w-0 overflow-hidden rounded-2xl border-border/80 shadow-sm">
+              <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-xl font-bold flex items-center gap-2">
+                    <CardTitle className="flex items-center gap-2 text-base font-semibold">
                       <FileText className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                       Recent Invoices
                     </CardTitle>
-                    <CardDescription className="mt-1">A list of your most recent invoices</CardDescription>
+                    <CardDescription className="mt-1">Latest billing activity</CardDescription>
                   </div>
                   <Link href="/invoices">
                     <Button
@@ -555,7 +482,7 @@ export default function DashboardPage() {
                   </div>
                 ) : (
                   <div
-                    className="overflow-x-auto w-full overflow-y-scroll max-h-80"
+                    className="overflow-x-auto w-full overflow-y-auto max-h-80"
                     style={{
                       scrollbarWidth: 'thin',
                       scrollbarColor: '#d1d5db #f3f4f6'
@@ -621,19 +548,19 @@ export default function DashboardPage() {
                 )}
               </CardContent>
             </Card>
-          </AnimatedCard>
+
 
           {/* Revenue Overview */}
-          <AnimatedCard delay={0.7}>
-            <Card className="border-0 shadow-xl h-full">
-              <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-700 border-b">
+
+            <Card className="h-full min-w-0 overflow-hidden rounded-2xl border-border/80 shadow-sm">
+              <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
                 <div className="flex items-center justify-between">
                   <div>
-                    <CardTitle className="text-xl font-bold flex items-center gap-2">
+                    <CardTitle className="flex items-center gap-2 text-base font-semibold">
                       <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-400" />
                       Revenue Overview
                     </CardTitle>
-                    <CardDescription className="mt-1">Your revenue over the last 6 months</CardDescription>
+                    <CardDescription className="mt-1">Last six months</CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -643,25 +570,19 @@ export default function DashboardPage() {
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     <span className="ml-2 text-muted-foreground">Loading revenue data...</span>
                   </div>
-                ) : metrics.monthlyRevenue.length === 0 ? (
+                ) : metrics.monthlyRevenue.every(({ revenue }) => revenue === 0) ? (
                   <div className="text-center py-12">
                     <TrendingUp className="h-12 w-12 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
-                    <p className="text-gray-500 dark:text-gray-400 font-medium">No revenue data available</p>
-                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Start creating invoices to see your revenue trends</p>
+                    <p className="text-gray-500 dark:text-gray-400 font-medium">No revenue in this period</p>
+                    <p className="text-sm text-gray-400 dark:text-gray-500 mt-2">Revenue from paid invoices will appear here.</p>
                   </div>
                 ) : rechartsLoaded && RechartsComponents ? (
                   <div className="w-full">
-                    <RechartsComponents.ResponsiveContainer width="100%" height={320}>
+                    <RechartsComponents.ResponsiveContainer width="100%" height={280}>
                       <RechartsComponents.BarChart
                         data={metrics.monthlyRevenue}
-                        margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+                        margin={{ top: 8, right: 8, left: 0, bottom: 4 }}
                       >
-                        <defs>
-                          <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="#7c3aed" stopOpacity={0.1} />
-                          </linearGradient>
-                        </defs>
                         <RechartsComponents.CartesianGrid
                           strokeDasharray="3 3"
                           stroke="#e5e7eb"
@@ -677,7 +598,7 @@ export default function DashboardPage() {
                           stroke="#6b7280"
                           fontSize={12}
                           tick={{ fill: '#6b7280' }}
-                          tickFormatter={(value: number) => `$${value}K`}
+                          tickFormatter={(value: number) => '$' + (value * 1000).toLocaleString()}
                         />
                         <RechartsComponents.Tooltip
                           formatter={(value: number) => [`$${(value * 1000).toLocaleString()}`, 'Revenue']}
@@ -691,7 +612,7 @@ export default function DashboardPage() {
                         />
                         <RechartsComponents.Bar
                           dataKey="revenue"
-                          fill="url(#revenueGradient)"
+                          fill="#047857"
                           radius={[8, 8, 0, 0]}
                         />
                       </RechartsComponents.BarChart>
@@ -702,8 +623,72 @@ export default function DashboardPage() {
                 )}
               </CardContent>
             </Card>
-          </AnimatedCard>
+
         </div>
+
+        {/* Live Activity Feed */}
+
+          <Card className="overflow-hidden rounded-2xl border-border/80 shadow-sm">
+            <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-lg bg-emerald-100 p-2 dark:bg-emerald-950">
+                    <Activity className="size-4 text-emerald-800 dark:text-emerald-300" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base font-semibold">Live Business Activity</CardTitle>
+                    <p className="mt-1 text-xs text-muted-foreground">Real-time system updates</p>
+                  </div>
+                </div>
+                <Badge className="border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">
+                   Live
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+               <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                 {activities && activities.length > 0 ? (
+                   activities.map((activity: any, idx: number) => (
+                     <div key={activity.id || idx} className="p-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-all group">
+                       <div className="flex items-center gap-4">
+                         <div className={`p-2.5 rounded-2xl ${
+                           activity.type === 'order' ? 'bg-green-100 text-green-600' :
+                           activity.type === 'inventory' ? 'bg-orange-100 text-orange-600' :
+                           activity.type === 'purchase' ? 'bg-blue-100 text-blue-600' :
+                           'bg-emerald-100 text-emerald-600'
+                         }`}>
+                           {activity.type === 'order' ? <ShoppingCart className="h-4 w-4" /> :
+                            activity.type === 'inventory' ? <Box className="h-4 w-4" /> :
+                            activity.type === 'purchase' ? <Package className="h-4 w-4" /> :
+                            <Zap className="h-4 w-4" />}
+                         </div>
+                         <div>
+                           <p className="text-sm font-bold text-gray-900 dark:text-gray-100">{activity.action}</p>
+                           <p className="text-xs text-muted-foreground font-medium">{activity.details}</p>
+                         </div>
+                       </div>
+                       <div className="text-right flex flex-col items-end gap-1">
+                          {activity.amount && (
+                            <span className="text-sm font-black text-blue-600 dark:text-blue-400">
+                              +${activity.amount.toLocaleString()}
+                            </span>
+                          )}
+                          <span className="text-[10px] font-bold text-muted-foreground uppercase opacity-60">
+                            {activity.createdAt ? formatDistanceToNow(activity.createdAt.toDate(), { addSuffix: true }) : 'Just now'}
+                          </span>
+                       </div>
+                     </div>
+                   ))
+                 ) : (
+                   <div className="px-4 py-8 text-center">
+                     <p className="text-sm text-muted-foreground">No activity to show yet.</p>
+                   </div>
+                 )}
+               </div>
+            </CardContent>
+          </Card>
+
+
       </div>
     </div>
   );

@@ -197,8 +197,8 @@ function VerifyEmailContent() {
   return (
     <div className="relative flex items-center justify-center min-h-screen overflow-hidden bg-[#0a0a0b]">
       {/* Dynamic Background Elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full animate-pulse" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-500/10 blur-[120px] rounded-full animate-pulse delay-700" />
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-500/10 blur-[120px] rounded-full animate-pulse" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-500/10 blur-[120px] rounded-full animate-pulse delay-700" />
 
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 10 }}
@@ -211,10 +211,10 @@ function VerifyEmailContent() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="inline-flex items-center gap-2 mb-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20"
+            className="inline-flex items-center gap-2 mb-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20"
           >
-            <ShieldCheck className="h-4 w-4 text-indigo-400" />
-            <span className="text-[11px] font-bold tracking-wider text-indigo-300 uppercase">Secure Verification</span>
+            <ShieldCheck className="h-4 w-4 text-blue-400" />
+            <span className="text-[11px] font-bold tracking-wider text-blue-300 uppercase">Secure Verification</span>
           </motion.div>
           <motion.h1
             initial={{ opacity: 0, y: -10 }}
@@ -222,12 +222,12 @@ function VerifyEmailContent() {
             transition={{ delay: 0.2 }}
             className="text-3xl font-black text-white tracking-tight"
           >
-            Bliz<span className="text-indigo-500">Flow</span>
+            Bliz<span className="text-blue-500">Flow</span>
           </motion.h1>
         </div>
 
         <Card className="border-0 bg-white shadow-[0_32px_64px_-16px_rgba(0,0,0,0.5)] overflow-hidden rounded-[24px]">
-          <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 via-transparent to-purple-500/5 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-emerald-500/5 pointer-events-none" />
 
           <CardHeader className="pt-10 pb-4 text-center">
             <AnimatePresence mode="wait">
@@ -237,9 +237,9 @@ function VerifyEmailContent() {
                   initial={{ opacity: 0, rotate: -180, scale: 0.5 }}
                   animate={{ opacity: 1, rotate: 0, scale: 1 }}
                   exit={{ opacity: 0, scale: 1.5 }}
-                  className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-indigo-50 border-[3px] border-indigo-100"
+                  className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-blue-50 border-[3px] border-blue-100"
                 >
-                  <Loader2 className="h-10 w-10 animate-spin text-indigo-500" />
+                  <Loader2 className="h-10 w-10 animate-spin text-blue-500" />
                 </motion.div>
               )}
               {status === 'success' && (
@@ -267,9 +267,9 @@ function VerifyEmailContent() {
                   key="code-icon"
                   initial={{ opacity: 0, rotate: -180, scale: 0.5 }}
                   animate={{ opacity: 1, rotate: 0, scale: 1 }}
-                  className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-indigo-50 border-[3px] border-indigo-100"
+                  className="mx-auto mb-6 flex items-center justify-center h-20 w-20 rounded-full bg-blue-50 border-[3px] border-blue-100"
                 >
-                  <ShieldCheck className="h-10 w-10 text-indigo-500" />
+                  <ShieldCheck className="h-10 w-10 text-blue-500" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -324,7 +324,7 @@ function VerifyEmailContent() {
                         value={verificationCode}
                         onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="000000"
-                        className="w-full h-14 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-2xl font-black tracking-[0.5em] text-center focus:outline-none focus:border-indigo-500/30 focus:bg-white transition-all placeholder:text-slate-200"
+                        className="w-full h-14 bg-slate-50 border-2 border-slate-100 rounded-2xl px-6 text-2xl font-black tracking-[0.5em] text-center focus:outline-none focus:border-blue-500/30 focus:bg-white transition-all placeholder:text-slate-200"
                         required
                       />
                     </div>
@@ -332,7 +332,7 @@ function VerifyEmailContent() {
                     <Button
                       type="submit"
                       disabled={isSubmitting || verificationCode.length !== 6}
-                      className="w-full h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all shadow-[0_12px_24px_-8px_rgba(79,70,229,0.4)] active:scale-[0.98] disabled:opacity-50"
+                      className="w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all shadow-[0_12px_24px_-8px_rgba(79,70,229,0.4)] active:scale-[0.98] disabled:opacity-50"
                     >
                       {isSubmitting ? (
                         <Loader2 className="h-5 w-5 animate-spin" />
@@ -346,7 +346,7 @@ function VerifyEmailContent() {
                     <button
                       type="button"
                       onClick={handleResendCode}
-                      className="w-full text-[13px] font-bold text-indigo-600 hover:text-indigo-700 transition-colors"
+                      className="w-full text-[13px] font-bold text-blue-600 hover:text-blue-700 transition-colors"
                     >
                       Didn&apos;t receive a code? Resend
                     </button>
@@ -361,7 +361,7 @@ function VerifyEmailContent() {
                 >
                   <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4 flex gap-3 text-left">
                     <div className="h-10 w-10 flex-shrink-0 rounded-xl bg-white border border-slate-200 flex items-center justify-center">
-                      <ShieldCheck className="h-5 w-5 text-indigo-500" />
+                      <ShieldCheck className="h-5 w-5 text-blue-500" />
                     </div>
                     <div>
                       <p className="text-[13px] font-bold text-slate-800">New Verification Code</p>
@@ -372,7 +372,7 @@ function VerifyEmailContent() {
                   <div className="flex flex-col gap-3">
                     <Button
                       onClick={handleResendVerification}
-                      className="w-full h-12 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition-all active:scale-[0.98]"
+                      className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold transition-all active:scale-[0.98]"
                     >
                       Resend Code
                     </Button>
@@ -389,7 +389,7 @@ function VerifyEmailContent() {
                 <div className="flex flex-col gap-2">
                   <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
                     <motion.div
-                      className="h-full bg-indigo-500"
+                      className="h-full bg-blue-500"
                       initial={{ width: "0%" }}
                       animate={{ width: "100%" }}
                       transition={{ duration: 10, ease: "linear" }}
@@ -420,7 +420,7 @@ export default function VerifyEmailPage() {
     <Suspense fallback={
       <div className="flex items-center justify-center min-h-screen bg-[#0a0a0b]">
         <div className="text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-indigo-500 mx-auto mb-4" />
+          <Loader2 className="h-10 w-10 animate-spin text-blue-500 mx-auto mb-4" />
           <p className="text-white font-black tracking-widest text-xs uppercase">Loading BlizFlow Environment</p>
         </div>
       </div>

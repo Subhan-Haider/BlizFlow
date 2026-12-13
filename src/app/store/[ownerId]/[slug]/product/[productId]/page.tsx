@@ -1,5 +1,6 @@
 'use client';
 
+import { storeProductImages } from '@/app/store/components/store-product-images';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { db } from '@/firebase';
@@ -203,9 +204,8 @@ export default function ProductDetailPage() {
   const effectiveMaxOrder = (selectedVariant?.maxOrderQuantity) || product?.maxOrderQuantity ? parseInt((selectedVariant?.maxOrderQuantity) || product?.maxOrderQuantity) : null;
   const effectiveMaxStock = currentQuantity || 999;
   const effectiveMax = effectiveMaxOrder && effectiveMaxOrder < effectiveMaxStock ? effectiveMaxOrder : effectiveMaxStock;
-  const images = product?.imageUrls && product?.imageUrls.length > 0 
-    ? product.imageUrls 
-    : [product?.imageUrl || 'https://placehold.co/800x800?text=Premium+Product'];
+  const images = storeProductImages(product?.imageUrl, product?.imageUrls);
+  const currentImage = images[selectedImage] ?? images[0];
 
   // Initialize quantity to effectiveMin once product loads
   useEffect(() => {
@@ -352,7 +352,7 @@ export default function ProductDetailPage() {
   const primaryColor = pageConfig?.theme?.primaryColor || '#3B82F6';
   
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-gray-950 font-sans pb-20">
+    <div className="min-h-screen bg-background pb-20">
       <StoreHeader 
         ownerId={ownerId} 
         storeName={pageConfig?.name || "Store"} 
@@ -397,10 +397,10 @@ export default function ProductDetailPage() {
         )}
       </AnimatePresence>
 
-      <div className="container mx-auto px-4 pt-24 sm:pt-32 lg:pt-40">
+      <div className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28">
         {/* Breadcrumbs & Back */}
         <button 
-          onClick={() => router.back()}
+          onClick={() => router.push(`/store/${ownerId}/${slug}`)}
           className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-primary transition-colors mb-8 group"
         >
           <div className="p-2 rounded-full bg-white dark:bg-gray-900 shadow-sm border border-border group-hover:bg-primary/5 group-hover:border-primary/20">
@@ -409,31 +409,33 @@ export default function ProductDetailPage() {
           Back to Store
         </button>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-20">
+        <div className="grid items-start gap-7 lg:grid-cols-2 lg:gap-12">
           {/* Product Images */}
           <div className="space-y-6">
             <motion.div 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="relative aspect-square rounded-3xl sm:rounded-[3rem] overflow-hidden bg-white dark:bg-gray-900 shadow-2xl border border-white/20"
+              className="relative aspect-square overflow-hidden rounded-xl border bg-muted/30"
             >
-              <AnimatePresence mode="wait">
+              <div className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">No product photo</div>
+              {currentImage && <AnimatePresence mode="wait">
                 <motion.img 
-                  key={selectedImage}
-                  src={images[selectedImage]} 
+                  key={currentImage}
+                  src={currentImage}
                   alt={product.name} 
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.5 }}
-                  className="w-full h-full object-cover"
+                  className="relative h-full w-full bg-muted object-contain"
+                  onError={event => { event.currentTarget.hidden = true; }}
                 />
-              </AnimatePresence>
+              </AnimatePresence>}
               
               {product.featured && (
                 <div className="absolute top-8 left-8">
-                  <Badge className="bg-yellow-400 text-yellow-950 px-5 py-2 rounded-full font-black border-none shadow-2xl scale-110">
-                    FEATURED ITEM
+                  <Badge className="rounded-md border bg-background text-foreground">
+                    Featured
                   </Badge>
                 </div>
               )}
@@ -464,9 +466,9 @@ export default function ProductDetailPage() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: 0.2 }}
             >
-              <div className="flex items-center gap-3 mb-6">
+              <div className="mb-4 flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="px-5 py-2 rounded-full uppercase tracking-[0.2em] text-[10px] font-black border-primary/20 bg-primary/5 text-primary shadow-sm">
-                  {product.category || 'Limited Edition'}
+                  {product.category || 'Product'}
                 </Badge>
                 {currentQuantity <= 0 ? (
                   <Badge className="bg-red-500 text-white border-none px-5 py-2 rounded-full font-black shadow-xl uppercase tracking-[0.2em] text-[10px]">
@@ -494,32 +496,22 @@ export default function ProductDetailPage() {
                 )}
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-7xl font-black mb-4 sm:mb-6 tracking-tight leading-[1.1] bg-clip-text text-transparent bg-gradient-to-br from-foreground to-foreground/70">
+              <h1 className="mb-4 break-words font-serif text-3xl font-medium leading-tight tracking-tight sm:text-5xl">
                 {product.name}
               </h1>
 
               <div className="flex items-center gap-8 mb-8">
                 <div className="flex flex-col">
-                   <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Price</p>
-                   <span className="text-4xl sm:text-5xl font-black" style={{ color: primaryColor }}>
+                   <span className="text-3xl font-semibold tracking-tight" style={{ color: primaryColor }}>
                      ${currentPrice.toFixed(2)}
                    </span>
                 </div>
-                <div className="h-10 sm:h-12 w-px bg-border" />
-                <div className="flex flex-col">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Reviews</p>
-                  <div className="flex items-center gap-1.5">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star key={s} className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                    ))}
-                    <span className="text-sm font-black text-foreground ml-2">4.9/5</span>
-                  </div>
-                </div>
+
               </div>
 
-              <div className="prose prose-lg sm:prose-xl prose-slate dark:prose-invert max-w-none mb-10 text-muted-foreground leading-relaxed">
+              <div className="prose prose-sm dark:prose-invert mb-6 max-w-none leading-relaxed text-muted-foreground">
                 <ReactMarkdown>
-                  {product.description || "Experience the absolute pinnacle of artisanal craftsmanship. Every detail of this piece has been meticulously refined to offer an unparalleled sensory experience, blending timeless aesthetics with modern durability."}
+                  {product.description || ''}
                 </ReactMarkdown>
               </div>
 
@@ -576,30 +568,29 @@ export default function ProductDetailPage() {
               )}
 
               {/* Purchase Section */}
-              <div ref={addToCartRef} className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-2xl rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-white/50 dark:border-white/10 mb-8 relative overflow-hidden group">
-                <div className="absolute -top-32 -right-32 w-64 h-64 opacity-20 group-hover:opacity-30 transition-opacity duration-700 blur-[60px] rounded-full pointer-events-none" style={{ backgroundColor: primaryColor }} />
+              <div ref={addToCartRef} className="mb-5 rounded-xl border bg-card p-3 sm:p-4">
 
-                <div className="flex flex-col xl:flex-row items-stretch xl:items-center gap-4 mb-8">
-                  <div className="flex items-center bg-gray-100/80 dark:bg-gray-800/80 rounded-2xl p-1.5 border border-border/50 xl:w-40 w-full justify-between shadow-inner">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex h-11 items-center justify-between rounded-lg border bg-muted/40">
                     {effectiveMin !== effectiveMax && (
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="size-10 rounded-md disabled:opacity-40"
                         onClick={() => setQuantity(Math.max(Math.min(effectiveMin, effectiveMax), displayQty - 1))}
                         disabled={displayQty <= Math.min(effectiveMin, effectiveMax)}
                       >
                         <Minus className="h-5 w-5" />
                       </Button>
                     )}
-                    <span className="w-12 text-center text-xl font-black">
+                    <span className="w-9 text-center text-sm font-semibold tabular-nums">
                       {displayQty}
                     </span>
                     {effectiveMin !== effectiveMax && (
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-12 w-12 rounded-xl hover:bg-white dark:hover:bg-gray-700 shadow-sm transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="size-10 rounded-md disabled:opacity-40"
                         onClick={() => setQuantity(Math.min(effectiveMax, displayQty + 1))}
                         disabled={displayQty >= effectiveMax}
                       >
@@ -608,19 +599,20 @@ export default function ProductDetailPage() {
                     )}
                   </div>
 
-                  <div className="flex gap-3 flex-1">
+                  <div className="flex min-w-36 flex-1 gap-2">
                     <Button 
-                      className="flex-1 h-16 rounded-2xl text-lg font-black shadow-xl hover:shadow-primary/40 transition-all duration-300 hover:scale-[1.02] active:scale-95 text-white"
+                      className="h-11 flex-1 rounded-lg px-2 text-sm font-semibold text-white"
                       style={{ backgroundColor: primaryColor }}
                       onClick={addToCart}
                       disabled={currentQuantity <= 0}
                     >
                       <ShoppingCart className="mr-3 h-6 w-6 transition-transform group-hover:-rotate-12" />
-                      {currentQuantity <= 0 ? 'SOLD OUT' : 'ADD TO CART'}
+                      {currentQuantity <= 0 ? 'Sold out' : 'Add to bag'}
                     </Button>
                     <Button
                       variant="outline"
-                      className={cn("h-16 w-16 rounded-2xl border-2 shrink-0 transition-all", isWishlisted && "border-red-400 bg-red-50 dark:bg-red-900/20")}
+                      className={cn("size-11 shrink-0 rounded-lg", isWishlisted && "border-red-400 bg-red-50 dark:bg-red-900/20")}
+                      aria-label="Wishlist" aria-pressed={isWishlisted}
                       onClick={() => { setIsWishlisted(!isWishlisted); toast.success(isWishlisted ? 'Removed from wishlist' : 'Saved to wishlist ❤️'); }}
                     >
                       <Heart className={cn("h-6 w-6 transition-all", isWishlisted ? "fill-red-500 text-red-500" : "text-muted-foreground")} />
@@ -628,31 +620,12 @@ export default function ProductDetailPage() {
                   </div>
                 </div>
 
-                {/* Benefits */}
-                <div className="grid grid-cols-2 gap-4 pt-6 border-t border-border/50">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-green-500/10"><ShieldCheck className="h-5 w-5 text-green-600 dark:text-green-400" /></div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Buyer Protection</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                     <div className="p-2.5 rounded-xl bg-blue-500/10"><Truck className="h-5 w-5 text-blue-600 dark:text-blue-400" /></div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Fast Dispatch</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-orange-500/10"><RotateCcw className="h-5 w-5 text-orange-600 dark:text-orange-400" /></div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Easy Returns</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 rounded-xl bg-purple-500/10"><CheckCircle2 className="h-5 w-5 text-purple-600 dark:text-purple-400" /></div>
-                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Verified Authentic</span>
-                  </div>
-                </div>
               </div>
 
               {/* Social Share */}
-              <div className="flex items-center gap-3 mb-8">
+              <div className="mb-5 flex flex-wrap items-center gap-2">
                 <span className="text-xs font-black uppercase tracking-widest text-muted-foreground">Share</span>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" className="rounded-xl h-10 px-4 gap-2 font-bold text-sm hover:bg-green-50 hover:border-green-400 hover:text-green-700 transition-all" onClick={() => handleShare('whatsapp')}>
                     <MessageCircle className="h-4 w-4" /> WhatsApp
                   </Button>
@@ -684,30 +657,13 @@ export default function ProductDetailPage() {
                       </div>
                     )
                   },
-                  {
-                    id: 'shipping',
-                    icon: <Truck className="h-5 w-5" />,
-                    title: 'Shipping Information',
-                    content: (
-                      <div className="space-y-3 text-sm">
-                        <div className="flex items-start gap-3"><Zap className="h-4 w-4 text-yellow-500 mt-0.5 shrink-0" /><div><p className="font-bold">Express Shipping</p><p className="text-muted-foreground">2–3 business days. Order before 2PM for same-day dispatch.</p></div></div>
-                        <div className="flex items-start gap-3"><Globe className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" /><div><p className="font-bold">International Delivery</p><p className="text-muted-foreground">We ship worldwide. Delivery times vary by destination (7–14 business days).</p></div></div>
-                        <div className="flex items-start gap-3"><Clock className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" /><div><p className="font-bold">Processing Time</p><p className="text-muted-foreground">Orders are processed within 1–2 business days after payment confirmation.</p></div></div>
-                      </div>
-                    )
-                  },
-                  {
-                    id: 'returns',
-                    icon: <RotateCcw className="h-5 w-5" />,
-                    title: 'Returns & Exchanges',
-                    content: (
-                      <div className="space-y-3 text-sm">
-                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">30-Day Return Window</p><p className="text-muted-foreground">Items can be returned within 30 days of delivery, unused and in original packaging.</p></div></div>
-                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">Free Returns</p><p className="text-muted-foreground">Return shipping is on us for defective or incorrect items.</p></div></div>
-                        <div className="flex items-start gap-3"><CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5 shrink-0" /><div><p className="font-bold">Easy Exchange</p><p className="text-muted-foreground">Need a different size or model? We'll arrange an exchange quickly.</p></div></div>
-                      </div>
-                    )
-                  }
+                  ...([
+                    { id: 'shipping', icon: <Truck className="size-4" />, title: 'Shipping information', text: pageConfig?.policies?.shipping },
+                    { id: 'returns', icon: <RotateCcw className="size-4" />, title: 'Returns and exchanges', text: pageConfig?.policies?.returns },
+                  ].filter(policy => policy.text?.trim()).map(policy => ({
+                    ...policy,
+                    content: <div className="whitespace-pre-wrap text-sm text-muted-foreground">{policy.text}</div>,
+                  }))),
                 ].map(({ id, icon, title, content }) => (
                   <div key={id} className="border border-border/60 rounded-2xl overflow-hidden">
                     <button
@@ -959,15 +915,11 @@ export default function ProductDetailPage() {
                   className="group cursor-pointer"
                   onClick={() => router.push(`/store/${ownerId}/${slug}/product/${p.id}?pageId=${pageId}`)}
                 >
-                  <div className="relative aspect-[3/4] rounded-[2.5rem] overflow-hidden mb-8 shadow-2xl transition-all duration-500 group-hover:shadow-primary/20">
-                    <img 
-                      src={p.imageUrl || p.imageUrls?.[0] || 'https://placehold.co/400x533?text=Product'} 
-                      alt={p.name} 
-                      className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" 
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 flex items-end justify-center pb-8 p-4 text-center">
-                       <span className="text-white text-[10px] font-black tracking-[0.3em] uppercase bg-white/20 backdrop-blur-md px-6 py-3 rounded-full border border-white/20">View Collection</span>
-                    </div>
+                  <div className="relative mb-3 grid aspect-square place-items-center overflow-hidden rounded-xl border bg-muted/40">
+                    <Package aria-hidden="true" className="size-6 text-muted-foreground" />
+                    {storeProductImages(p.imageUrl, p.imageUrls)[0] && (
+                      <img src={storeProductImages(p.imageUrl, p.imageUrls)[0]} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />
+                    )}
                   </div>
                   <div className="px-4">
                     <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-2" style={{ color: primaryColor }}>{p.category || 'Luxury'}</p>

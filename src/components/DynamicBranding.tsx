@@ -18,7 +18,7 @@ export default function DynamicBranding() {
             }
 
             // Update Favicon
-            if (faviconUrl) {
+            if (faviconUrl && faviconUrl !== '/favicon.ico') {
                 const links = document.querySelectorAll("link[rel*='icon']");
                 links.forEach((link: any) => {
                     link.href = faviconUrl;

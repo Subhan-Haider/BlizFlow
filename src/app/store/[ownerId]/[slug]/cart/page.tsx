@@ -1,26 +1,18 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { db } from '@/firebase';
 import { doc, getDoc } from 'firebase/firestore';
-import { 
-  ShoppingBag, Trash2, Minus, Plus, 
-  ArrowLeft, ShoppingCart, ShieldCheck, 
-  Truck, Headphones, ChevronRight, Lock, Loader2,
-  ArrowRight
-} from 'lucide-react';
+import { ArrowLeft, Loader2, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import StoreHeader from '@/app/store/components/StoreHeader';
-import { motion, AnimatePresence } from 'framer-motion';
+import Link from 'next/link';
+import { storeProductImages } from '@/app/store/components/store-product-images';
 
 export default function CartPage() {
   const params = useParams();
-  const router = useRouter();
   const ownerId = params.ownerId as string;
   const slug = params.slug as string;
 
@@ -196,17 +188,12 @@ export default function CartPage() {
     toast.success('Item removed from cart');
   };
 
+  const itemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
   const estimatedTaxes = cart.reduce((sum, item) => sum + (item.price * item.quantity * (item.taxPercentage || 0) / 100), 0);
   const total = subtotal + estimatedTaxes;
   const primaryColor = pageConfig?.theme?.primaryColor || '#3B82F6';
 
-  const [isCheckingOut, setIsCheckingOut] = useState(false);
-
-  const handleCheckout = () => {
-    setIsCheckingOut(true);
-    router.push(`/store/${ownerId}/checkout?slug=${slug}`);
-  };
 
   if (loading) {
     return (
@@ -220,258 +207,93 @@ export default function CartPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 pb-20">
+    <div className="min-h-screen bg-background pb-20">
       <StoreHeader 
         ownerId={ownerId} 
         storeName={pageConfig?.name || 'Store'} 
-        cartCount={cart.reduce((sum, item) => sum + item.quantity, 0)}
+        cartCount={itemCount}
         primaryColor={primaryColor}
         logoUrl={pageConfig?.logoUrl}
         showName={pageConfig?.showNameInHeader}
         showSearch={false}
+        slug={slug}
       />
 
-      <main className="container mx-auto px-4 pt-28 max-w-6xl">
-        <div className="flex flex-col gap-8">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <h1 className="text-3xl font-black tracking-tight text-slate-900">Your Shopping Bag</h1>
-              <p className="text-slate-500 text-sm font-medium">
-                {cart.length === 0 ? 'Your bag is empty' : `You have ${cart.length} item${cart.length > 1 ? 's' : ''} in your bag`}
-              </p>
-            </div>
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="text-slate-500 hover:text-slate-900 font-bold gap-2"
-              onClick={() => router.push(`/store/${ownerId}/${slug}`)}
-            >
-              <ArrowLeft className="h-4 w-4" /> Continue Shopping
-            </Button>
+      <main className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28">
+        <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <Link href={`/store/${ownerId}/${slug}`} className="mb-2 inline-flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:underline">
+              <ArrowLeft aria-hidden="true" className="size-4" /> Continue shopping
+            </Link>
+            <h1 className="font-serif text-4xl font-medium tracking-tight">Shopping bag</h1>
           </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Cart Items */}
-            <div className="lg:col-span-8 space-y-4">
-              <AnimatePresence mode="popLayout">
-                {cart.length > 0 ? (
-                  cart.map((item) => (
-                    <motion.div
-                      key={item.productId}
-                      layout
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                    >
-                      <Card className="border-none shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-                        <CardContent className="p-4 sm:p-6">
-                          <div className="flex gap-4 sm:gap-6">
-                            {/* Product Image */}
-                            <div 
-                              className="w-24 h-24 sm:w-32 sm:h-32 rounded-2xl bg-slate-100 flex-shrink-0 overflow-hidden cursor-pointer"
-                              onClick={() => router.push(`/store/${ownerId}/${slug}/product/${item.originalProductId || item.productId || item.id}`)}
-                            >
-                              <img 
-                                src={item.imageUrl || 'https://placehold.co/400x400?text=Product'} 
-                                alt={item.productName || item.name}
-                                className="w-full h-full object-cover hover:scale-110 transition-transform duration-500"
-                              />
-                            </div>
-
-                            {/* Details */}
-                            <div className="flex-grow flex flex-col justify-between">
-                              <div className="flex justify-between items-start gap-4">
-                                <div className="space-y-1">
-                                  <h3 
-                                    className="font-black text-slate-900 leading-tight hover:text-primary transition-colors cursor-pointer"
-                                    style={{ '--primary-hover': primaryColor } as any}
-                                    onClick={() => router.push(`/store/${ownerId}/${slug}/product/${item.originalProductId || item.productId || item.id}`)}
-                                  >
-                                    {item.productName || item.name}
-                                    {item.variantName && (
-                                      <span className="text-slate-400 font-medium ml-1.5 text-sm">({item.variantName})</span>
-                                    )}
-                                  </h3>
-                                  {item.category && (
-                                    <p className="text-[10px] uppercase font-black tracking-widest text-slate-400">{item.category}</p>
-                                  )}
-                                  <div className="flex flex-wrap gap-2 mt-1.5">
-                                    {item.minOrderQuantity > 1 && (
-                                      <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-100 text-[9px] font-black uppercase tracking-tighter">
-                                        Min Order: {item.minOrderQuantity}
-                                      </Badge>
-                                    )}
-                                    {item.maxOrderQuantity && (
-                                      <Badge variant="outline" className="bg-slate-50 text-slate-500 border-slate-200 text-[9px] font-black uppercase tracking-tighter">
-                                        Limit: {item.maxOrderQuantity}
-                                      </Badge>
-                                    )}
-                                  </div>
-                                </div>
-                                <p className="font-black text-lg text-slate-900">${item.price.toFixed(2)}</p>
-                              </div>
-
-                              <div className="flex items-center justify-between mt-4">
-                                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-full border border-slate-200/50">
-                                  {Number(item.minOrderQuantity) !== Number(item.maxOrderQuantity) && (
-                                    <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-8 w-8 rounded-full hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed"
-                                      onClick={() => updateQuantity(item.productId, -1)}
-                                      disabled={item.quantity <= (item.minOrderQuantity || 1)}
-                                    >
-                                      <Minus className="h-3 w-3" />
-                                    </Button>
-                                  )}
-                                  <span className="w-8 text-center font-black text-sm">{item.quantity}</span>
-                                  {Number(item.minOrderQuantity) !== Number(item.maxOrderQuantity) && (
-                                    <Button 
-                                      variant="ghost" 
-                                      size="icon" 
-                                      className="h-8 w-8 rounded-full hover:bg-white disabled:opacity-30 disabled:cursor-not-allowed"
-                                      onClick={() => updateQuantity(item.productId, 1)}
-                                      disabled={item.quantity >= (item.maxOrderQuantity || item.stockQuantity || 999)}
-                                    >
-                                      <Plus className="h-3 w-3" />
-                                    </Button>
-                                  )}
-                                </div>
-
-                                <Button 
-                                  variant="ghost" 
-                                  size="icon" 
-                                  className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-full transition-all"
-                                  onClick={() => removeItem(item.productId)}
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </motion.div>
-                  ))
-                ) : (
-                  <motion.div 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="py-20 flex flex-col items-center justify-center text-center space-y-6 bg-white rounded-[2rem] border-2 border-dashed border-slate-200"
-                  >
-                    <div className="w-20 h-20 rounded-full bg-slate-50 flex items-center justify-center">
-                      <ShoppingBag className="h-10 w-10 text-slate-300" />
-                    </div>
-                    <div className="space-y-2">
-                      <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">Your bag is empty</h2>
-                      <p className="text-slate-500 max-w-xs mx-auto">Looks like you haven't added anything to your bag yet. Explore our products and find something you love!</p>
-                    </div>
-                    <Button 
-                      className="rounded-full px-8 font-black uppercase tracking-widest text-xs h-12 shadow-lg shadow-primary/20"
-                      style={{ backgroundColor: primaryColor }}
-                      onClick={() => router.push(`/store/${ownerId}/${slug}`)}
-                    >
-                      Start Shopping
-                    </Button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              {/* Trust Badges */}
-              {cart.length > 0 && (
-                <div className="grid grid-cols-3 gap-4 py-8">
-                  {[
-                    { icon: ShieldCheck, text: 'Secure Payments', color: 'text-emerald-500', bg: 'bg-emerald-50' },
-                    { icon: Truck, text: 'Fast Delivery', color: 'text-blue-500', bg: 'bg-blue-50' },
-                    { icon: Headphones, text: '24/7 Support', color: 'text-violet-500', bg: 'bg-violet-50' },
-                  ].map((badge, i) => (
-                    <div key={i} className="flex flex-col items-center text-center gap-2">
-                      <div className={`w-12 h-12 ${badge.bg} rounded-2xl flex items-center justify-center`}>
-                        <badge.icon className={`h-6 w-6 ${badge.color}`} />
-                      </div>
-                      <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{badge.text}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Summary Sidebar */}
-            <div className="lg:col-span-4 lg:sticky lg:top-28">
-              <Card className="border-none shadow-xl rounded-[2rem] overflow-hidden">
-                <CardContent className="p-8 space-y-6">
-                  <h2 className="text-xl font-black text-slate-900 uppercase tracking-tight">Order Summary</h2>
-                  
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-slate-500 font-medium">Subtotal</span>
-                      <span className="font-black text-slate-900">${subtotal.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-slate-500 font-medium">Shipping</span>
-                      <span className="text-emerald-500 font-black uppercase tracking-widest text-[10px]">Calculated at next step</span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-slate-500 font-medium">
-                        Estimated Taxes
-                        {subtotal > 0 && estimatedTaxes > 0 && (
-                          <span className="ml-1 text-[10px] font-medium opacity-60">
-                            ({((estimatedTaxes / subtotal) * 100).toFixed(1)}%)
-                          </span>
-                        )}
-                      </span>
-                      <span className="font-black text-slate-900">${estimatedTaxes.toFixed(2)}</span>
-                    </div>
-                    <Separator />
-                    <div className="flex justify-between items-center pt-2">
-                      <span className="text-lg font-black text-slate-900 uppercase tracking-tight">Total</span>
-                      <span className="text-2xl font-black text-slate-900">${total.toFixed(2)}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 pt-4">
-                    <Button 
-                      className="w-full h-20 rounded-2xl font-black uppercase tracking-[0.2em] text-sm shadow-2xl hover:scale-[1.02] transition-all active:scale-95 group relative overflow-hidden"
-                      style={{ backgroundColor: primaryColor, boxShadow: `0 20px 40px -12px ${primaryColor}40` }}
-                      disabled={cart.length === 0 || isCheckingOut}
-                      onClick={handleCheckout}
-                    >
-                      {isCheckingOut ? (
-                        <div className="flex items-center gap-3">
-                          <Loader2 className="h-5 w-5 animate-spin" />
-                          <span>Preparing Checkout...</span>
-                        </div>
-                      ) : (
-                        <div className="flex flex-col items-center leading-tight">
-                          <span className="text-[10px] opacity-60">Proceed to</span>
-                          <span className="text-base tracking-[0.25em]">Checkout</span>
-                          <ArrowRight className="absolute right-6 h-5 w-5 group-hover:translate-x-2 transition-transform" />
-                        </div>
-                      )}
-                    </Button>
-                    <div className="flex items-center justify-center gap-2 text-slate-400">
-                      <Lock className="h-3 w-3" />
-                      <span className="text-[10px] font-bold uppercase tracking-widest">Encrypted SSL Checkout</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-6">
-                    <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 text-center">We Accept</p>
-                      <div className="flex items-center justify-center gap-4 opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/d/d6/Visa_2021.svg" alt="Visa" className="h-4 w-auto" />
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" alt="Mastercard" className="h-6 w-auto" />
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/b/b0/Apple_Pay_logo.svg" alt="Apple Pay" className="h-6 w-auto" />
-                        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c7/Google_Pay_Logo_%282020%29.svg" alt="Google Pay" className="h-6 w-auto" />
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+          <p className="text-sm text-muted-foreground">
+            {itemCount} {itemCount === 1 ? 'item' : 'items'}
+          </p>
+        </header>
+        {cart.length === 0 ? (
+          <div className="rounded-xl border bg-card px-4 py-10 text-center">
+            <ShoppingBag aria-hidden="true" className="mx-auto mb-3 size-7 text-muted-foreground" />
+            <h2 className="text-lg font-semibold">Your bag is empty</h2>
+            <Link href={`/store/${ownerId}/${slug}`} className="mt-3 inline-flex min-h-11 items-center rounded-lg border px-4 text-sm font-medium hover:bg-muted">Browse products</Link>
           </div>
-        </div>
+        ) : (
+          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
+            <ul className="min-w-0 divide-y rounded-xl border bg-card">
+              {cart.map(item => {
+                const productName = item.productName || item.name || 'Product';
+                const productLink = `/store/${ownerId}/${slug}/product/${item.originalProductId || item.productId || item.id}`;
+                const image = storeProductImages(item.imageUrl)[0];
+                const minimum = item.minOrderQuantity || 1;
+                const maximum = item.maxOrderQuantity || item.stockQuantity || 999;
+                return (
+                  <li key={item.productId} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-3 p-3 sm:gap-4 sm:p-4">
+                    <Link href={productLink} aria-label={productName} className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-lg bg-muted sm:size-24">
+                      <ShoppingBag aria-hidden="true" className="size-5 text-muted-foreground" />
+                      {image && <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
+                    </Link>
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <Link href={productLink} className="min-w-0 break-words text-sm font-semibold hover:underline sm:text-base">{productName}</Link>
+                        <span className="text-sm font-semibold tabular-nums">{'$' + (item.price * item.quantity).toFixed(2)}</span>
+                      </div>
+                      {(item.variantName || item.category) && <p className="break-words text-xs text-muted-foreground">{item.variantName || item.category}</p>}
+                      {item.quantity > 1 && <p className="text-xs tabular-nums text-muted-foreground">{'$' + item.price.toFixed(2)} each</p>}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="inline-flex items-center rounded-lg border">
+                          {minimum !== maximum && (
+                            <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={'Decrease quantity of ' + productName} onClick={() => updateQuantity(item.productId, -1)} disabled={item.quantity <= minimum}>
+                              <Minus className="size-4" />
+                            </Button>
+                          )}
+                          <span className="min-w-8 px-1 text-center text-sm tabular-nums" aria-label="Quantity">{item.quantity}</span>
+                          {minimum !== maximum && (
+                            <Button type="button" variant="ghost" size="icon" className="size-11" aria-label={'Increase quantity of ' + productName} onClick={() => updateQuantity(item.productId, 1)} disabled={item.quantity >= maximum}>
+                              <Plus className="size-4" />
+                            </Button>
+                          )}
+                        </div>
+                        <Button type="button" variant="ghost" size="icon" className="size-11 text-muted-foreground hover:text-destructive" aria-label={'Remove ' + productName} onClick={() => removeItem(item.productId)}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      </div>
+                      {(minimum > 1 || item.maxOrderQuantity) && <p className="text-xs text-muted-foreground">{minimum > 1 ? 'Minimum ' + minimum : ''}{minimum > 1 && item.maxOrderQuantity ? ' · ' : ''}{item.maxOrderQuantity ? 'Limit ' + item.maxOrderQuantity : ''}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <aside aria-labelledby="store-bag-summary" className="min-w-0 rounded-xl border bg-card p-4 sm:p-5 lg:sticky lg:top-24">
+              <h2 id="store-bag-summary" className="text-lg font-semibold">Order summary</h2>
+              <dl className="mt-4 space-y-2 text-sm tabular-nums">
+                <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Subtotal</dt><dd>{'$' + subtotal.toFixed(2)}</dd></div>
+                <div className="flex justify-between gap-2"><dt className="text-muted-foreground">Estimated tax</dt><dd>{'$' + estimatedTaxes.toFixed(2)}</dd></div>
+                <div className="flex items-baseline justify-between gap-2 border-t pt-3 font-semibold"><dt>Estimated total</dt><dd className="text-lg">{'$' + total.toFixed(2)}</dd></div>
+              </dl>
+              <p className="mt-4 rounded-md bg-muted/60 p-3 text-sm text-muted-foreground">Online checkout is unavailable.</p>
+            </aside>
+          </div>
+        )}
       </main>
     </div>
   );

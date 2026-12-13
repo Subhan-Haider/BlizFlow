@@ -29,7 +29,9 @@ SMTP_PASS=nhdgbprephbbfzjx
 
 
 # Application Configuration
-NEXT_PUBLIC_APP_URL=https://blizflow.online
+NEXT_PUBLIC_APP_URL=blizflow.subhanh.com
+# Put invoice logos on a persistent, writable server volume in production.
+# BIZFLOW_STORAGE_DIR=/var/lib/bizflow
 NODE_ENV=development
 
 # Optional: For development
@@ -45,3 +47,9 @@ NEXT_PUBLIC_VERCEL_ENV=development
 # 6. Save the file
 # 7. Restart your development server: npm run dev
 # =================================================================
+
+MailHub outbound email
+MAILHUB_API_KEY=   Set this server-side in .env.local or your hosting environment.
+MAIL_QUEUE_SECRET=   Set only if you run the email queue. Send it as a Bearer token to POST /api/email/process-queue.
+With MAILHUB_API_KEY set, HTML email uses the sender configured in MailHub.
+Messages with file attachments continue to use the existing SMTP configuration.

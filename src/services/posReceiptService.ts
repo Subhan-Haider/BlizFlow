@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc, updateDoc, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
 
 export interface ReceiptSettings {
@@ -13,11 +13,12 @@ export interface ReceiptSettings {
   storeLogo?: string;
   taxId?: string;
   registrationNumber?: string;
+  defaultTaxRate?: number;
   businessNumber?: string;
   gstNumber?: string;
   hstNumber?: string;
   receiptThemeId?: string;
-  receiptSize?: '58mm' | '80mm' | 'a4' | 'custom';
+  receiptSize?: '58mm' | '80mm' | 'letter' | 'a4' | 'custom';
   customReceiptWidth?: number;
   customReceiptHeight?: number;
   
@@ -152,6 +153,21 @@ class POSReceiptService {
     }
   }
 
+  watchReceiptSettings(userId: string, onChange: (settings: ReceiptSettings) => void, onError: (error: Error) => void) {
+    return onSnapshot(doc(db, this.collection, userId), snapshot => {
+      const data = snapshot.data();
+      const defaults = this.getDefaultSettings(userId);
+      onChange(data ? {
+        ...defaults,
+        ...data,
+        id: snapshot.id,
+        userId,
+        createdAt: data.createdAt?.toDate() ?? defaults.createdAt,
+        updatedAt: data.updatedAt?.toDate() ?? defaults.updatedAt,
+      } : defaults);
+    }, onError);
+  }
+
   // Get default settings
   private getDefaultSettings(userId: string): ReceiptSettings {
     return {
@@ -255,7 +271,7 @@ class POSReceiptService {
       if (settings.id) {
         await updateDoc(doc(db, this.collection, settings.id), settingsData);
       } else {
-        await setDoc(doc(db, this.collection, settings.userId), settingsData);
+        await setDoc(doc(db, this.collection, settings.userId), settingsData, { merge: true });
       }
       
       return { success: true };

@@ -1,3 +1,5 @@
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import emailAutomationService, { EmailTrigger } from '@/services/emailAutomationService';
 import sendGridService from '@/services/sendGridService';
@@ -20,6 +22,9 @@ try {
  */
 export async function POST(request: NextRequest) {
   try {
+    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    }
     const { trigger, email, variables, subject: providedSubject, html: providedHtml, text: providedText, attachments } = await request.json();
 
     if (!trigger || !email) {
@@ -61,6 +66,11 @@ export async function POST(request: NextRequest) {
     finalSubject = finalSubject.replace(/{{appUrl}}/g, appUrl);
     finalHtml = finalHtml.replace(/{{appUrl}}/g, appUrl);
     finalText = finalText.replace(/{{appUrl}}/g, appUrl);
+
+    if (isMailHubConfigured() && !attachments?.length) {
+      const result = await sendMailHubEmail({ to: email, subject: finalSubject, html: finalHtml, text: finalText });
+      return NextResponse.json({ success: true, ...result });
+    }
 
     // Get email settings
     let sendGridEnabled = false;

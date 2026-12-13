@@ -16,7 +16,7 @@ import { FeatureLock } from '@/components/FeatureLock';
 
 export default function SecurityAlertsPage() {
   return (
-    <FeatureLock feature="security_alerts" featureName="Security Alerts" requiredPlan="basic">
+    <FeatureLock feature="security_alerts" featureName="Security Alerts">
       <SecurityAlertsContent />
     </FeatureLock>
   );
@@ -86,7 +86,7 @@ function SecurityAlertsContent() {
       case 'suspicious':
         return <Badge className="bg-orange-500">Suspicious</Badge>;
       case 'password':
-        return <Badge className="bg-purple-500">Password</Badge>;
+        return <Badge className="bg-emerald-500">Password</Badge>;
       case 'device':
         return <Badge className="bg-green-500">Device</Badge>;
       case 'api':

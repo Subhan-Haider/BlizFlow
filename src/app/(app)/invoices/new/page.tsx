@@ -12,13 +12,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, X, Upload, Download, ArrowLeft, Bot, Zap, RefreshCw, Loader2, Save, Send, Trash2, Image as ImageIcon, AlertCircle, Lock, ArrowUp } from 'lucide-react';
+import { Plus, X, Upload, Download, ArrowLeft, Bot, Zap, RefreshCw, Loader2, Save, Send, Trash2, Image as ImageIcon, AlertCircle, Lock } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { toast } from 'sonner';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML } from '@/lib/utils/invoice-pdf';
 import { generateInvoiceNumber } from '@/services/invoiceNumberService';
 
-import { uploadImage } from '@/lib/utils/imageUpload';
+import { uploadInvoiceLogo } from '@/lib/utils/uploadInvoiceLogo';
 import { callOpenRouter } from '@/lib/api/openrouter';
 
 interface LineItem {
@@ -40,53 +40,12 @@ interface Client {
 export default function NewInvoicePage() {
   const { user } = useUser();
   const router = useRouter();
-  const [invoiceLimit, setInvoiceLimit] = useState<{ currentCount: number; limit: number; canCreate: boolean } | null>(null);
 
   // Fetch clients using useCollection hook (which internally uses useMemoFirebase)
   const { data: clients, loading: clientsLoading } = useCollection(
     user ? `users/${user.uid}/clients` : null,
     { limitCount: 100 } // Limit clients in dropdown
   );
-
-  // Check invoice limit for all plans
-  const checkInvoiceLimit = async () => {
-    if (!user) return;
-
-    try {
-      const subscriptionService = (await import('@/services/subscriptionService')).default;
-      const freeSubscriptionService = (await import('@/services/freeSubscriptionService')).default;
-      const plan = await subscriptionService.getCurrentPlan(user.uid);
-
-      // Check invoice limit for all plans
-      const limitCheck = await freeSubscriptionService.canCreateInvoice(user.uid);
-
-      // Only show limit warning if there's an actual limit (not unlimited)
-      if (limitCheck.limit > 0) {
-        setInvoiceLimit({
-          currentCount: limitCheck.currentCount,
-          limit: limitCheck.limit,
-          canCreate: limitCheck.canCreate,
-        });
-      } else {
-        // Unlimited invoices - don't show limit warning
-        setInvoiceLimit(null);
-      }
-    } catch (error) {
-      console.error('Error checking invoice limit:', error);
-    }
-  };
-
-  useEffect(() => {
-    checkInvoiceLimit();
-
-    // Refresh count when page regains focus (user might have created invoice in another tab)
-    const handleFocus = () => {
-      checkInvoiceLimit();
-    };
-
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, [user]);
 
   // Get owner ID for fetching products (for staff, use ownerId; for owner, use own uid)
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -119,7 +78,7 @@ export default function NewInvoicePage() {
           if (data.companyWebsite) setCompanyWebsite(data.companyWebsite);
           if (data.companyTaxId) setCompanyTaxId(data.companyTaxId);
         }
-        
+
         const invoiceRef = doc(db, `users/${ownerId}/settings`, 'invoice');
         const invoiceSnap = await getDoc(invoiceRef);
         if (invoiceSnap.exists()) {
@@ -231,7 +190,7 @@ export default function NewInvoicePage() {
     }
   };
 
-  // Due date is optional — no auto-set
+  // Due date is optional - no auto-set
 
   // Calculate invoice totals
   const subtotal = lineItems.reduce((sum, item) => sum + item.total, 0);
@@ -256,23 +215,11 @@ export default function NewInvoicePage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    e.currentTarget.value = '';
     setUploadingLogo(true);
     try {
-      const result = await uploadImage(file, {
-        path: `branding/${user.uid}/`,
-        optimization: {
-          maxWidth: 400,
-          maxHeight: 200,
-          quality: 0.8,
-        }
-      });
-
-      if (result.success && result.url) {
-        setLogoUrl(result.url);
-        toast.success('Logo uploaded successfully');
-      } else {
-        throw new Error(result.error || 'Failed to upload logo');
-      }
+      setLogoUrl(await uploadInvoiceLogo(file));
+      toast.success('Logo saved to server storage');
     } catch (error: any) {
       console.error('Error uploading logo:', error);
       toast.error(error.message || 'Failed to upload logo');
@@ -422,26 +369,6 @@ export default function NewInvoicePage() {
       return;
     }
 
-    // Check invoice limit for all plans
-    try {
-      const subscriptionService = (await import('@/services/subscriptionService')).default;
-      const freeSubscriptionService = (await import('@/services/freeSubscriptionService')).default;
-      const plan = await subscriptionService.getCurrentPlan(user.uid);
-
-      // Check invoice limit for all plans
-      const limitCheck = await freeSubscriptionService.canCreateInvoice(user.uid);
-      if (!limitCheck.canCreate) {
-        toast.error(limitCheck.message || `You've reached your monthly limit of ${limitCheck.limit} invoices.`);
-        // Show upgrade/subscription page
-        if (plan === 'free') {
-          router.push('/subscription');
-        }
-        return;
-      }
-    } catch (error) {
-      console.error('Error checking invoice limit:', error);
-      // Continue with creation if check fails
-    }
 
     if (!customerName && !clientId) {
       toast.error('Please enter customer name or select a client');
@@ -534,7 +461,6 @@ export default function NewInvoicePage() {
       const invoiceId = docRef.id;
 
       // Refresh invoice limit count after creating invoice
-      await checkInvoiceLimit();
 
       toast.success('Invoice created successfully!');
 
@@ -586,50 +512,6 @@ export default function NewInvoicePage() {
         </p>
       </div>
 
-      {/* Invoice Limit Warning for Free Plan */}
-      {invoiceLimit && invoiceLimit.limit > 0 && (
-        <Card className={`mb-6 ${invoiceLimit.canCreate ? 'border-blue-200 bg-blue-50' : 'border-orange-200 bg-orange-50'}`}>
-          <CardContent className="pt-6">
-            <div className="flex items-start gap-3">
-              {invoiceLimit.canCreate ? (
-                <AlertCircle className="h-5 w-5 text-blue-600 mt-0.5" />
-              ) : (
-                <Lock className="h-5 w-5 text-orange-600 mt-0.5" />
-              )}
-              <div className="flex-1">
-                <h3 className={`font-semibold mb-1 ${invoiceLimit.canCreate ? 'text-blue-900' : 'text-orange-900'}`}>
-                  {invoiceLimit.canCreate ? 'Monthly Invoice Usage' : 'Invoice Limit Reached'}
-                </h3>
-                <p className={`text-sm ${invoiceLimit.canCreate ? 'text-blue-800' : 'text-orange-800'}`}>
-                  {invoiceLimit.canCreate ? (
-                    <>
-                      You've created <strong>{invoiceLimit.currentCount}</strong> of <strong>{invoiceLimit.limit}</strong> invoices this month.
-                      {invoiceLimit.currentCount >= invoiceLimit.limit * 0.8 && (
-                        <span className="block mt-2">
-                          You're approaching your limit. <button onClick={() => router.push('/subscription')} className="underline font-semibold hover:text-blue-900">Upgrade</button> to create unlimited invoices.
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      You've reached your monthly limit of <strong>{invoiceLimit.limit}</strong> invoices.
-                      <Button
-                        onClick={() => router.push('/subscription')}
-                        className="mt-3 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
-                        size="sm"
-                      >
-                        <ArrowUp className="h-4 w-4 mr-2" />
-                        Upgrade Plan
-                      </Button>
-                    </>
-                  )}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
       <Card>
         <CardHeader>
           <CardTitle>Invoice Details</CardTitle>
@@ -642,8 +524,9 @@ export default function NewInvoicePage() {
             <div className="mt-2">
               <input
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={handleLogoUpload}
+                disabled={uploadingLogo}
                 className="hidden"
                 id="logo-upload"
               />
@@ -671,7 +554,7 @@ export default function NewInvoicePage() {
           {/* AI Invoice Assistant */}
           {clientId && (
             <div className="mb-6">
-              
+
             </div>
           )}
 
@@ -936,7 +819,7 @@ export default function NewInvoicePage() {
                             const selectedProduct = products?.find((p: any) => p.id === val);
                             if (selectedProduct) {
                               const hasVariants = selectedProduct.variants && selectedProduct.variants.length > 0;
-                              
+
                               if (!hasVariants) {
                                 const isAlreadyAdded = lineItems.some((li, i) => i !== index && li.productId === val && !li.variantId);
                                 if (isAlreadyAdded) {
@@ -948,7 +831,7 @@ export default function NewInvoicePage() {
                                 updateLineItem(index, 'description', selectedProduct.name || '');
                                 updateLineItem(index, 'unitPrice', selectedProduct.price || 0);
                                 updateLineItem(index, 'maxQuantity', selectedProduct.quantity || 0);
-                                
+
                                 const currentQty = Number(item.quantity) || 0;
                                 if (selectedProduct.quantity !== undefined && currentQty > selectedProduct.quantity) {
                                   toast.error(`Only ${selectedProduct.quantity} units available in stock. Quantity updated.`);
@@ -980,7 +863,7 @@ export default function NewInvoicePage() {
                           </option>
                         ))}
                       </select>
-                      
+
                       {(() => {
                         const selectedProduct = products?.find((p: any) => p.id === item.productId);
                         if (selectedProduct?.variants && selectedProduct.variants.length > 0) {
@@ -994,7 +877,7 @@ export default function NewInvoicePage() {
                                   updateLineItem(index, 'maxQuantity', undefined);
                                   return;
                                 }
-                                
+
                                 const isAlreadyAdded = lineItems.some((li, i) => i !== index && li.productId === item.productId && li.variantId === vId);
                                 if (isAlreadyAdded) {
                                   toast.error('This model is already added to the invoice.');
@@ -1007,7 +890,7 @@ export default function NewInvoicePage() {
                                   updateLineItem(index, 'description', `${selectedProduct.name} - ${variant.name}`);
                                   updateLineItem(index, 'unitPrice', variant.price || selectedProduct.price || 0);
                                   updateLineItem(index, 'maxQuantity', variant.quantity || 0);
-                                  
+
                                   const currentQty = Number(item.quantity) || 0;
                                   if (variant.quantity !== undefined && currentQty > variant.quantity) {
                                     toast.error(`Only ${variant.quantity} units available in stock. Quantity updated.`);
@@ -1056,15 +939,15 @@ export default function NewInvoicePage() {
                             }
                             return acc;
                           }, 0);
-                          
+
                           if (val + otherItemsTotal > item.maxQuantity) {
                             const maxAllowedHere = Math.max(0, item.maxQuantity - otherItemsTotal);
                             toast.error(`Only ${item.maxQuantity} total units of this product/model available in stock.`);
                             val = maxAllowedHere;
                           }
                         } else if (item.maxQuantity !== undefined && val > item.maxQuantity) {
-                           toast.error(`Only ${item.maxQuantity} units available.`);
-                           val = item.maxQuantity;
+                          toast.error(`Only ${item.maxQuantity} units available.`);
+                          val = item.maxQuantity;
                         }
                         updateLineItem(index, 'quantity', val);
                       }}

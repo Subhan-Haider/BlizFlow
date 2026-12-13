@@ -1,3 +1,4 @@
+import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
 /**
  * Email Routing Service
  * Routes emails to the appropriate provider based on purpose and configuration
@@ -212,6 +213,14 @@ class EmailRoutingService {
    * Send email using the appropriate provider based on purpose
    */
   async sendEmail(purpose: EmailPurpose, options: EmailOptions, retryCount: number = 0): Promise<{ success: boolean; messageId?: string; error?: string }> {
+    if (isMailHubConfigured() && !options.attachments?.length) {
+      try {
+        return { success: true, ...(await sendMailHubEmail(options)) };
+      } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : 'MailHub delivery failed' };
+      }
+    }
+
     await this.loadRoutingConfig();
 
     const config = this.routingConfig?.[purpose];
@@ -353,13 +362,13 @@ class EmailRoutingService {
 
         if (!smtpUser || !smtpPass) {
           console.warn(
-            '[Email] SMTP not configured — email skipped. ' +
+            '[Email] SMTP not configured - email skipped. ' +
             'To send emails, add SMTP_USER and SMTP_PASS to .env.local or add an SMTP account in Admin Panel > SMTP Accounts.'
           );
-          return { 
-            success: true, 
+          return {
+            success: true,
             messageId: 'skipped-no-smtp',
-            error: 'SMTP not configured' 
+            error: 'SMTP not configured'
           };
         }
 
