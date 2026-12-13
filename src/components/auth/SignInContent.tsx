@@ -10,7 +10,7 @@ import { auth, db } from '@/firebase';
 import { applyRememberMePreference, readRememberMePreference, saveRememberMePreference } from '@/firebase/auth/remember-me';
 import { signInWithGoogle } from '@/firebase/auth/googleAuth';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { initiateOtpFlow } from '@/services/otpService';
+import { needsTwoFactor, signInDestination, twoFactorDestination } from '@/firebase/auth/two-factor';
 
 
 import { Button } from '@/components/ui/button';
@@ -22,7 +22,7 @@ import { Eye, EyeOff } from 'lucide-react';
 export default function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/dashboard';
+  const redirect = signInDestination(searchParams.get('redirect'));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -204,38 +204,14 @@ export default function SignInContent() {
       // Check if user document exists
       const userDoc = await getDoc(doc(db, 'users', user.uid));
 
-      // Check for 2FA
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        if (userData.twoFactorEnabled) {
-          try {
-            // Generate and send OTP
-            const otp = await initiateOtpFlow(user.email!);
-
-            // Sign out temporarily to enforce 2FA verification
-            await auth.signOut();
-
-            toast.info('Two-step verification enabled. Please enter the code sent to your email.');
-
-            // Redirect to OTP verification
-            // Note: We pass creds in URL to allow re-login. In a production app, use useIdToken or similar.
-            const params = new URLSearchParams();
-            params.set('email', email);
-            params.set('password', password);
-            if (process.env.NODE_ENV === 'development') params.set('otp', otp);
-            params.set('redirect', redirect);
-
-            router.push(`/verify-otp?${params.toString()}`);
-            setLoading(false);
-            return;
-          } catch (otpError) {
-            console.error('Error initiating 2FA:', otpError);
-            toast.error('Failed to initiate two-step verification');
-            // Allow login to proceed if 2FA fails? No, that defeats the purpose.
-            setLoading(false);
-            return;
-          }
+      try {
+        if (await needsTwoFactor(user.uid, userDoc.data()?.twoFactorEnabled === true)) {
+          router.replace(twoFactorDestination(redirect));
+          return;
         }
+      } catch (verificationError) {
+        await auth.signOut();
+        throw verificationError;
       }
 
       if (!userDoc.exists()) {
@@ -360,6 +336,15 @@ export default function SignInContent() {
 
       const user = await signInWithGoogle();
       if (user) {
+        try {
+          if (await needsTwoFactor(user.uid)) {
+            router.replace(twoFactorDestination(redirect));
+            return;
+          }
+        } catch (verificationError) {
+          await auth.signOut();
+          throw verificationError;
+        }
         toast.success('Successfully signed in with Google!');
         router.push(redirect);
       }
