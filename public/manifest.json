@@ -2,6 +2,7 @@
   "name": "BlizFlow - Business Management System",
   "short_name": "BlizFlow",
   "description": "Professional invoice management and business operations platform",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -48,16 +49,6 @@
       "url": "/clients"
     }
   ],
-  "share_target": {
-    "action": "/share",
-    "method": "POST",
-    "enctype": "multipart/form-data",
-    "params": {
-      "title": "title",
-      "text": "text",
-      "url": "url"
-    }
-  },
   "related_applications": [],
   "prefer_related_applications": false
 }

@@ -345,9 +345,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!userLoading && !user) {
-      router.push('/sign-in');
+      const destination = signInDestination(pathname + window.location.search);
+      router.replace(`/sign-in?redirect=${encodeURIComponent(destination)}`);
     }
-  }, [user, userLoading, router]);
+  }, [user, userLoading, pathname, router]);
 
   useEffect(() => {
     setHasOwnerAccount(false);
