@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application' version '8.8.0'
+}
+
+def webFirebase = file('../src/firebase/index.ts').getText('UTF-8')
+def firebaseDefault = { name ->
+    def value = webFirebase =~ /process\.env\.${name} \|\| "([^"]+)"/
+    if (!value.find()) throw new GradleException("Missing Firebase web configuration for ${name}")
+    value.group(1)
+}
+def quote = { String value -> groovy.json.JsonOutput.toJson(value) }
+
+android {
+    namespace 'com.blizflow.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.blizflow.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'FIREBASE_API_KEY', quote(providers.gradleProperty('blizflowFirebaseApiKey').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_API_KEY')).get())
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', quote(providers.gradleProperty('blizflowFirebaseProjectId').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_PROJECT_ID')).get())
+        buildConfigField 'String', 'APP_SERVER', quote(providers.gradleProperty('blizflowServer').orElse('https://blizflow.subhanh.com').get())
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -13,13 +13,13 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { 
-  ShoppingCart, 
-  Plus, 
-  Search, 
-  Trash2, 
-  Calendar, 
-  Box, 
+import {
+  ShoppingCart,
+  Plus,
+  Search,
+  Trash2,
+  Calendar,
+  Box,
   ArrowRight,
   ClipboardList,
   CheckCircle2,
@@ -89,7 +89,7 @@ export default function PurchasesTab() {
   const [editingPurchase, setEditingPurchase] = useState<PurchaseOrder | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  
+
   const [smartPlan, setSmartPlan] = useState<string | null>(null);
 
   // Form State
@@ -109,7 +109,7 @@ export default function PurchasesTab() {
       toast.error('Please fill in all required fields');
       return;
     }
-    
+
     const product = products?.find(p => p.id === selectedProductId);
     const supplier = suppliers?.find(s => s.id === selectedSupplierId);
 
@@ -124,7 +124,7 @@ export default function PurchasesTab() {
       const cost = parseFloat(unitCost);
       const taxRate = parseFloat(taxPercentage || '0');
       const fee = parseFloat(processingFee || '0');
-      
+
       const subtotal = q * cost;
       const taxAmount = subtotal * (taxRate / 100);
       const totalCost = subtotal + taxAmount + fee;
@@ -225,7 +225,7 @@ export default function PurchasesTab() {
         await runTransaction(db, async (transaction) => {
           const productRef = doc(db, `users/${ownerId}/inventory`, purchase.productId);
           const productDoc = await transaction.get(productRef);
-          
+
           if (!productDoc.exists()) {
             throw new Error("Product no longer exists in inventory");
           }
@@ -234,17 +234,17 @@ export default function PurchasesTab() {
           const newQty = currentQty + purchase.quantity;
 
           // Update product qty AND costs for auto-sync
-          transaction.update(productRef, { 
+          transaction.update(productRef, {
             quantity: newQty,
             buyPrice: purchase.unitCost,
             taxPercentage: purchase.taxPercentage,
             processingFee: purchase.processingFee,
             updatedAt: new Date().toISOString()
           });
-          
+
           // Update purchase status
           const purchaseRef = doc(db, `users/${ownerId}/purchases`, purchase.id);
-          transaction.update(purchaseRef, { 
+          transaction.update(purchaseRef, {
             status: 'received',
             receivedAt: new Date().toISOString()
           });
@@ -262,8 +262,8 @@ export default function PurchasesTab() {
         });
         toast.success(`Inventory & Supplier updated! +${purchase.quantity} added to ${purchase.productName}`);
       } else {
-        await updateDoc(doc(db, `users/${ownerId}/purchases`, purchase.id), { 
-          status: newStatus 
+        await updateDoc(doc(db, `users/${ownerId}/purchases`, purchase.id), {
+          status: newStatus
         });
         toast.success('Purchase order cancelled');
       }
@@ -302,13 +302,13 @@ export default function PurchasesTab() {
     const cost = parseFloat(unitCost) || 0;
     const taxRate = parseFloat(taxPercentage || '0') || 0;
     const fee = parseFloat(processingFee || '0') || 0;
-    
+
     const subtotal = q * cost;
     const taxAmount = subtotal * (taxRate / 100);
     return subtotal + taxAmount + fee;
   };
 
-  const filteredPurchases = purchases?.filter(p => 
+  const filteredPurchases = purchases?.filter(p =>
     p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.supplierName.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
@@ -321,7 +321,7 @@ export default function PurchasesTab() {
     }
   };
 
-  
+
 
   return (
     <div className="space-y-6">
@@ -334,7 +334,7 @@ export default function PurchasesTab() {
         </div>
 
         <div className="flex gap-2">
-          
+
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button>
@@ -342,138 +342,138 @@ export default function PurchasesTab() {
                 New purchase
               </Button>
             </DialogTrigger>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>{editingPurchase ? 'Edit Purchase Order' : 'Create Purchase Order'}</DialogTitle>
-              <DialogDescription>
-                {editingPurchase ? 'Update the details of this purchase order.' : 'Select product and supplier to record a new purchase.'}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Select Product *</Label>
-                <Select value={selectedProductId} onValueChange={setSelectedProductId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select product to buy" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="new" className="text-blue-600 font-bold">+ Add New Product</SelectItem>
-                    {products?.map(p => (
-                      <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.quantity})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>{editingPurchase ? 'Edit Purchase Order' : 'Create Purchase Order'}</DialogTitle>
+                <DialogDescription>
+                  {editingPurchase ? 'Update the details of this purchase order.' : 'Select product and supplier to record a new purchase.'}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                <div className="space-y-2">
+                  <Label>Select Product *</Label>
+                  <Select value={selectedProductId} onValueChange={setSelectedProductId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select product to buy" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="new" className="text-blue-600 font-bold">+ Add New Product</SelectItem>
+                      {products?.map(p => (
+                        <SelectItem key={p.id} value={p.id}>{p.name} (Current: {p.quantity})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              {selectedProductId === 'new' && (
-                <div className="space-y-2 p-3 bg-blue-50 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
-                  <Label className="text-blue-700">New Product Name *</Label>
-                  <Input 
-                    value={newProductName} 
-                    onChange={(e) => setNewProductName(e.target.value)} 
-                    placeholder="Enter item name to create"
-                    className="bg-white"
+                {selectedProductId === 'new' && (
+                  <div className="space-y-2 p-3 bg-blue-50 rounded-xl border border-blue-100 animate-in fade-in slide-in-from-top-2">
+                    <Label className="text-blue-700">New Product Name *</Label>
+                    <Input
+                      value={newProductName}
+                      onChange={(e) => setNewProductName(e.target.value)}
+                      placeholder="Enter item name to create"
+                      className="bg-white"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-2">
+                  <Label>Select Supplier *</Label>
+                  <Select value={selectedSupplierId} onValueChange={setSelectedSupplierId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select supplier" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {suppliers?.map(s => (
+                        <SelectItem key={s.id} value={s.id}>{s.name} ({s.category})</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Quantity *</Label>
+                    <Input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Cost per Unit ($) *</Label>
+                    <Input type="number" step="0.01" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} placeholder="0.00" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Tax (%)</Label>
+                    <Input type="number" step="0.1" value={taxPercentage} onChange={(e) => setTaxPercentage(e.target.value)} placeholder="0" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Processing Fee ($)</Label>
+                    <Input type="number" step="0.01" value={processingFee} onChange={(e) => setProcessingFee(e.target.value)} placeholder="0.00" />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Notes</Label>
+                  <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tracking number, reference, etc." />
+                </div>
+
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <span className="w-full border-t border-dashed" />
+                  </div>
+                  <div className="relative flex justify-center text-[10px] uppercase">
+                    <span className="bg-white px-2 text-muted-foreground font-bold tracking-widest">OR USE REVERSE CALCULATOR</span>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-blue-600 font-bold flex items-center gap-2">
+                    <DollarSign className="h-3 w-3" />
+                    Total Paid (Auto-calculate Unit Cost)
+                  </Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    value={totalPaidInput}
+                    onChange={(e) => handleTotalPaidChange(e.target.value)}
+                    placeholder="Enter final bill amount"
+                    className="border-blue-200 focus:ring-blue-500 bg-blue-50/30"
                   />
+                  <p className="text-[10px] text-muted-foreground italic">Enter the final amount from your invoice to automatically set the per-unit cost.</p>
                 </div>
-              )}
 
-              <div className="space-y-2">
-                <Label>Select Supplier *</Label>
-                <Select value={selectedSupplierId} onValueChange={setSelectedSupplierId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select supplier" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {suppliers?.map(s => (
-                      <SelectItem key={s.id} value={s.id}>{s.name} ({s.category})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Quantity *</Label>
-                  <Input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-                </div>
-                <div className="space-y-2">
-                  <Label>Cost per Unit ($) *</Label>
-                  <Input type="number" step="0.01" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} placeholder="0.00" />
+                <div className="mt-4 p-4 rounded-xl bg-blue-50 border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30">
+                  <div className="flex justify-between items-center text-sm mb-1">
+                    <span className="text-muted-foreground">Subtotal:</span>
+                    <span className="font-medium">${((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm mb-1">
+                    <span className="text-muted-foreground">Tax ({taxPercentage || '0'}%):</span>
+                    <span className="font-medium">${(((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)) * (parseFloat(taxPercentage || '0') / 100)).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm mb-2 border-b border-blue-100 dark:border-blue-900/30 pb-2">
+                    <span className="text-muted-foreground">Fees:</span>
+                    <span className="font-medium">${(parseFloat(processingFee || '0') || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-lg font-bold text-blue-900 dark:text-blue-100">
+                    <span>Total Amount:</span>
+                    <span>${calculateTotalPreview().toFixed(2)}</span>
+                  </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Tax (%)</Label>
-                  <Input type="number" step="0.1" value={taxPercentage} onChange={(e) => setTaxPercentage(e.target.value)} placeholder="0" />
-                </div>
-                <div className="space-y-2">
-                  <Label>Processing Fee ($)</Label>
-                  <Input type="number" step="0.01" value={processingFee} onChange={(e) => setProcessingFee(e.target.value)} placeholder="0.00" />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Notes</Label>
-                <Input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Tracking number, reference, etc." />
-              </div>
-
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-dashed" />
-                </div>
-                <div className="relative flex justify-center text-[10px] uppercase">
-                  <span className="bg-white px-2 text-muted-foreground font-bold tracking-widest">OR USE REVERSE CALCULATOR</span>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-blue-600 font-bold flex items-center gap-2">
-                  <DollarSign className="h-3 w-3" />
-                  Total Paid (Auto-calculate Unit Cost)
-                </Label>
-                <Input 
-                  type="number" 
-                  step="0.01" 
-                  value={totalPaidInput} 
-                  onChange={(e) => handleTotalPaidChange(e.target.value)} 
-                  placeholder="Enter final bill amount"
-                  className="border-blue-200 focus:ring-blue-500 bg-blue-50/30"
-                />
-                <p className="text-[10px] text-muted-foreground italic">Enter the final amount from your invoice to automatically set the per-unit cost.</p>
-              </div>
-
-              <div className="mt-4 p-4 rounded-xl bg-blue-50 border border-blue-100 dark:bg-blue-900/20 dark:border-blue-900/30">
-                <div className="flex justify-between items-center text-sm mb-1">
-                  <span className="text-muted-foreground">Subtotal:</span>
-                  <span className="font-medium">${((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm mb-1">
-                  <span className="text-muted-foreground">Tax ({taxPercentage || '0'}%):</span>
-                  <span className="font-medium">${(((parseInt(quantity) || 0) * (parseFloat(unitCost) || 0)) * (parseFloat(taxPercentage || '0') / 100)).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between items-center text-sm mb-2 border-b border-blue-100 dark:border-blue-900/30 pb-2">
-                  <span className="text-muted-foreground">Fees:</span>
-                  <span className="font-medium">${(parseFloat(processingFee || '0') || 0).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between items-center text-lg font-bold text-blue-900 dark:text-blue-100">
-                  <span>Total Amount:</span>
-                  <span>${calculateTotalPreview().toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => { setIsDialogOpen(false); resetForm(); }}>Cancel</Button>
-              <Button onClick={handleSubmitPurchase} disabled={isSaving}>
-                {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPurchase ? 'Update Purchase' : 'Create Purchase')}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => { setIsDialogOpen(false); resetForm(); }}>Cancel</Button>
+                <Button onClick={handleSubmitPurchase} disabled={isSaving}>
+                  {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : (editingPurchase ? 'Update Purchase' : 'Create Purchase')}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
-    </div>
 
-      
+
 
       <dl className="grid gap-2 sm:grid-cols-3">
         {[
@@ -483,7 +483,7 @@ export default function PurchasesTab() {
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border bg-card px-4 py-3">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{purchasesLoading ? '—' : value}</dd>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{purchasesLoading ? '-' : value}</dd>
           </div>
         ))}
       </dl>

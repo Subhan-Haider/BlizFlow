@@ -233,7 +233,7 @@ function OrdersTabContent() {
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border bg-card px-4 py-3">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{loading ? '—' : value}</dd>
+            <dd className="mt-1 text-xl font-semibold tabular-nums">{loading ? '-' : value}</dd>
           </div>
         ))}
       </dl>

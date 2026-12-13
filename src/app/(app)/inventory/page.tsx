@@ -8,7 +8,7 @@ type ExpenseMetrics = any;
 const generateExpenseSummary = async (m: any) => "";
 type InventoryMetrics = any;
 const generateInventorySummary = async (m: any) => "";
-const handleGenerateAISummary = async () => {};
+const handleGenerateAISummary = async () => { };
 
 
 
@@ -74,7 +74,7 @@ function ProductForm({
   variants, setVariants
 }: any) {
   const [urlInput, setUrlInput] = useState('');
-  
+
   const calculateTotalBuyCost = () => {
     const cost = parseFloat(buyPrice || '0') || 0;
     const tax = parseFloat(taxPercentage || '0') || 0;
@@ -106,10 +106,10 @@ function ProductForm({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="name">Product Name *</Label>
-          <Button 
-            type="button" 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             className="h-6 px-2 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
             onClick={() => onRewriteField('name', name)}
             disabled={isRewriting === 'name' || !name}
@@ -315,8 +315,8 @@ function ProductForm({
       <div className="space-y-2">
         <Label htmlFor="category" className="font-semibold">Category</Label>
         <div className="flex flex-col gap-2">
-          <Select 
-            value={typeof category === 'string' && ['Trending', 'New Arrivals', 'Featured', 'Promotions', 'Uncategorized'].includes(category) ? category : (category ? 'Custom' : 'Uncategorized')} 
+          <Select
+            value={typeof category === 'string' && ['Trending', 'New Arrivals', 'Featured', 'Promotions', 'Uncategorized'].includes(category) ? category : (category ? 'Custom' : 'Uncategorized')}
             onValueChange={(val) => {
               if (val === 'Custom') {
                 setCategory('');
@@ -435,7 +435,7 @@ function ProductForm({
             disabled={uploadingImage}
             className="flex-1"
           />
-          <Button 
+          <Button
             type="button"
             variant="outline"
             size="icon"
@@ -456,10 +456,10 @@ function ProductForm({
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="description">Description</Label>
-          <Button 
-            type="button" 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             className="h-6 px-2 text-xs text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50"
             onClick={() => onRewriteField('description', description, name)}
             disabled={isRewriting === 'description'}
@@ -509,17 +509,17 @@ function ProductForm({
             <Label className="text-base font-bold">Product Models / Variations</Label>
             <p className="text-xs text-muted-foreground">Add multiple models like different sizes or phone versions</p>
           </div>
-          <Button 
-            type="button" 
-            variant="outline" 
+          <Button
+            type="button"
+            variant="outline"
             size="sm"
-            onClick={() => setVariants([...variants, { 
-              id: Date.now().toString(), 
-              name: '', 
-              quantity: 0, 
-              sku: '', 
-              barcode: '', 
-              price: price || '0', 
+            onClick={() => setVariants([...variants, {
+              id: Date.now().toString(),
+              name: '',
+              quantity: 0,
+              sku: '',
+              barcode: '',
+              price: price || '0',
               buyPrice: buyPrice || '0',
               minOrderQuantity: 1,
               maxOrderQuantity: ''
@@ -530,7 +530,7 @@ function ProductForm({
             Add Model
           </Button>
         </div>
-        
+
         {variants.length > 0 ? (
           <div className="space-y-3">
             {variants.map((variant: any, index: number) => (
@@ -539,8 +539,8 @@ function ProductForm({
                   <div className="col-span-11 grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div className="space-y-1">
                       <Label className="text-[10px] uppercase font-bold text-gray-500">Model Name</Label>
-                      <Input 
-                        placeholder="e.g. iPhone 15 Pro Max" 
+                      <Input
+                        placeholder="e.g. iPhone 15 Pro Max"
                         value={variant.name}
                         onChange={(e) => {
                           const newVariants = [...variants];
@@ -552,8 +552,8 @@ function ProductForm({
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px] uppercase font-bold text-gray-500">SKU</Label>
-                      <Input 
-                        placeholder="Model SKU" 
+                      <Input
+                        placeholder="Model SKU"
                         value={variant.sku}
                         onChange={(e) => {
                           const newVariants = [...variants];
@@ -565,8 +565,8 @@ function ProductForm({
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[10px] uppercase font-bold text-gray-500">Barcode</Label>
-                      <Input 
-                        placeholder="Model Barcode" 
+                      <Input
+                        placeholder="Model Barcode"
                         value={variant.barcode}
                         onChange={(e) => {
                           const newVariants = [...variants];
@@ -578,10 +578,10 @@ function ProductForm({
                     </div>
                   </div>
                   <div className="col-span-1 flex justify-end">
-                    <Button 
-                      type="button" 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
                       className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-100 rounded-full"
                       onClick={() => {
                         const newVariants = variants.filter((_: any, i: number) => i !== index);
@@ -598,9 +598,9 @@ function ProductForm({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 pt-3 border-t border-gray-200 dark:border-gray-800">
                   <div className="space-y-1">
                     <Label className="text-[10px] uppercase font-bold text-gray-500">Stock Level</Label>
-                    <Input 
-                      type="number" 
-                      placeholder="0" 
+                    <Input
+                      type="number"
+                      placeholder="0"
                       value={variant.quantity}
                       onChange={(e) => {
                         const newVariants = [...variants];
@@ -614,10 +614,10 @@ function ProductForm({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-[10px] uppercase font-bold text-gray-500">Buy Cost ($)</Label>
-                    <Input 
-                      type="number" 
+                    <Input
+                      type="number"
                       step="0.01"
-                      placeholder="0.00" 
+                      placeholder="0.00"
                       value={variant.buyPrice}
                       onChange={(e) => {
                         const newVariants = [...variants];
@@ -629,10 +629,10 @@ function ProductForm({
                   </div>
                   <div className="space-y-1">
                     <Label className="text-[10px] uppercase font-bold text-gray-500">Sell Price ($)</Label>
-                    <Input 
-                      type="number" 
+                    <Input
+                      type="number"
                       step="0.01"
-                      placeholder="0.00" 
+                      placeholder="0.00"
                       value={variant.price}
                       onChange={(e) => {
                         const newVariants = [...variants];
@@ -690,15 +690,15 @@ function ProductForm({
             </div>
           </div>
         ) : (
-          <div 
+          <div
             className="flex flex-col items-center justify-center py-8 bg-gray-50 dark:bg-gray-900/50 rounded-lg border border-dashed border-gray-300 dark:border-gray-700 cursor-pointer hover:bg-gray-100 transition-colors"
-            onClick={() => setVariants([...variants, { 
-              id: Date.now().toString(), 
-              name: '', 
-              quantity: 0, 
-              sku: '', 
-              barcode: '', 
-              price: price || '0', 
+            onClick={() => setVariants([...variants, {
+              id: Date.now().toString(),
+              name: '',
+              quantity: 0,
+              sku: '',
+              barcode: '',
+              price: price || '0',
               buyPrice: buyPrice || '0',
               minOrderQuantity: 1,
               maxOrderQuantity: ''
@@ -756,7 +756,7 @@ function InventoryContent() {
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
   const [minOrderQuantity, setMinOrderQuantity] = useState('1');
   const [maxOrderQuantity, setMaxOrderQuantity] = useState('');
-  
+
   const [lowStockThreshold, setLowStockThreshold] = useState('10');
   const [supplierPhone, setSupplierPhone] = useState('');
   const [shelfLocation, setShelfLocation] = useState('');
@@ -765,10 +765,10 @@ function InventoryContent() {
   const [taxPercentage, setTaxPercentage] = useState('0');
   const [processingFee, setProcessingFee] = useState('0');
   const [variants, setVariants] = useState<any[]>([]);
-  
+
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  
+
   // Edit State
   const [editingProduct, setEditingProduct] = useState<any>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -1090,7 +1090,7 @@ function InventoryContent() {
               </h1>
               <p className="mt-1 text-sm text-muted-foreground">Track stock, costs, and selling prices.</p>
             </div>
-            
+
             <div className="flex w-full flex-wrap items-center gap-2 lg:w-auto">
               <div className="relative min-w-40 flex-1 lg:w-60">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -1102,7 +1102,7 @@ function InventoryContent() {
                   className="h-10 pl-9"
                 />
               </div>
-              
+
               <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                 <SelectTrigger aria-label="Filter by category" className="h-10 w-36">
                   <Filter className="h-3 w-3 mr-2" />
@@ -1117,121 +1117,121 @@ function InventoryContent() {
               </Select>
 
               <Dialog open={isDialogOpen} onOpenChange={(open) => {
-              setIsDialogOpen(open);
-              if (!open) {
-                // Reset form when dialog closes
-                setName('');
-                setBarcode('');
-                setSku('');
-                setPrice('');
-                setQuantity('');
-                setCategory('');
-                setImageUrls([]);
-                setDescription('');
-                setMinOrderQuantity('1');
-                setMaxOrderQuantity('');
-                setTaxPercentage('0');
-                setProcessingFee('0');
-                setVariants([]);
-              }
-            }}>
-              <DialogTrigger asChild>
-                <Button>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add product
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add New Product</DialogTitle>
-                  <DialogDescription>Add a new product to your inventory</DialogDescription>
-                </DialogHeader>
-                <div className="max-h-[70vh] overflow-y-auto px-1">
-                  <ProductForm
-                    name={name} setName={setName}
-                    barcode={barcode} setBarcode={setBarcode}
-                    sku={sku} setSku={setSku}
-                    price={price} setPrice={setPrice}
-                    quantity={quantity} setQuantity={setQuantity}
-                    category={category} setCategory={setCategory}
-                    imageUrls={imageUrls} setImageUrls={setImageUrls}
-                    description={description} setDescription={setDescription}
-                    sellInPOS={sellInPOS} setSellInPOS={setSellInPOS}
-                    featured={featured} setFeatured={setFeatured}
-                    uploadingImage={uploadingImage}
-                    handleImageUpload={handleImageUpload}
-                    handleRemoveImage={handleRemoveImage}
-                    minOrderQuantity={minOrderQuantity} setMinOrderQuantity={setMinOrderQuantity}
-                    maxOrderQuantity={maxOrderQuantity} setMaxOrderQuantity={setMaxOrderQuantity}
-                    buyPrice={buyPrice} setBuyPrice={setBuyPrice}
-                    purchaseSource={purchaseSource} setPurchaseSource={setPurchaseSource}
-                    purchaseLink={purchaseLink} setPurchaseLink={setPurchaseLink}
-                    purchaseEmail={purchaseEmail} setPurchaseEmail={setPurchaseEmail}
-                    lowStockThreshold={lowStockThreshold} setLowStockThreshold={setLowStockThreshold}
-                    supplierPhone={supplierPhone} setSupplierPhone={setSupplierPhone}
-                    shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
-                    weight={weight} setWeight={setWeight}
-                    unit={unit} setUnit={setUnit}
-                    taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
-                    processingFee={processingFee} setProcessingFee={setProcessingFee}
-                    isRewriting={isRewriting} onRewriteField={handleRewriteField}
-                    variants={variants} setVariants={setVariants}
-                  />
-                  <Button onClick={handleAddProduct} disabled={isSaving || uploadingImage} className="w-full mt-6">
-                    {isSaving ? 'Adding...' : 'Add Product'}
+                setIsDialogOpen(open);
+                if (!open) {
+                  // Reset form when dialog closes
+                  setName('');
+                  setBarcode('');
+                  setSku('');
+                  setPrice('');
+                  setQuantity('');
+                  setCategory('');
+                  setImageUrls([]);
+                  setDescription('');
+                  setMinOrderQuantity('1');
+                  setMaxOrderQuantity('');
+                  setTaxPercentage('0');
+                  setProcessingFee('0');
+                  setVariants([]);
+                }
+              }}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add product
                   </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Add New Product</DialogTitle>
+                    <DialogDescription>Add a new product to your inventory</DialogDescription>
+                  </DialogHeader>
+                  <div className="max-h-[70vh] overflow-y-auto px-1">
+                    <ProductForm
+                      name={name} setName={setName}
+                      barcode={barcode} setBarcode={setBarcode}
+                      sku={sku} setSku={setSku}
+                      price={price} setPrice={setPrice}
+                      quantity={quantity} setQuantity={setQuantity}
+                      category={category} setCategory={setCategory}
+                      imageUrls={imageUrls} setImageUrls={setImageUrls}
+                      description={description} setDescription={setDescription}
+                      sellInPOS={sellInPOS} setSellInPOS={setSellInPOS}
+                      featured={featured} setFeatured={setFeatured}
+                      uploadingImage={uploadingImage}
+                      handleImageUpload={handleImageUpload}
+                      handleRemoveImage={handleRemoveImage}
+                      minOrderQuantity={minOrderQuantity} setMinOrderQuantity={setMinOrderQuantity}
+                      maxOrderQuantity={maxOrderQuantity} setMaxOrderQuantity={setMaxOrderQuantity}
+                      buyPrice={buyPrice} setBuyPrice={setBuyPrice}
+                      purchaseSource={purchaseSource} setPurchaseSource={setPurchaseSource}
+                      purchaseLink={purchaseLink} setPurchaseLink={setPurchaseLink}
+                      purchaseEmail={purchaseEmail} setPurchaseEmail={setPurchaseEmail}
+                      lowStockThreshold={lowStockThreshold} setLowStockThreshold={setLowStockThreshold}
+                      supplierPhone={supplierPhone} setSupplierPhone={setSupplierPhone}
+                      shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
+                      weight={weight} setWeight={setWeight}
+                      unit={unit} setUnit={setUnit}
+                      taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
+                      processingFee={processingFee} setProcessingFee={setProcessingFee}
+                      isRewriting={isRewriting} onRewriteField={handleRewriteField}
+                      variants={variants} setVariants={setVariants}
+                    />
+                    <Button onClick={handleAddProduct} disabled={isSaving || uploadingImage} className="w-full mt-6">
+                      {isSaving ? 'Adding...' : 'Add Product'}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
 
-            {/* Edit Dialog */}
-            <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
-              setIsEditDialogOpen(open);
-              if (!open) resetForm();
-            }}>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Edit Product: {editingProduct?.name}</DialogTitle>
-                  <DialogDescription>Update your product details</DialogDescription>
-                </DialogHeader>
-                <div className="max-h-[70vh] overflow-y-auto px-1">
-                  <ProductForm
-                    name={name} setName={setName}
-                    sku={sku} setSku={setSku}
-                    price={price} setPrice={setPrice}
-                    quantity={quantity} setQuantity={setQuantity}
-                    category={category} setCategory={setCategory}
-                    imageUrls={imageUrls} setImageUrls={setImageUrls}
-                    description={description} setDescription={setDescription}
-                    sellInPOS={sellInPOS} setSellInPOS={setSellInPOS}
-                    featured={featured} setFeatured={setFeatured}
-                    uploadingImage={uploadingImage}
-                    handleImageUpload={handleImageUpload}
-                    handleRemoveImage={handleRemoveImage}
-                    minOrderQuantity={minOrderQuantity} setMinOrderQuantity={setMinOrderQuantity}
-                    maxOrderQuantity={maxOrderQuantity} setMaxOrderQuantity={setMaxOrderQuantity}
-                    buyPrice={buyPrice} setBuyPrice={setBuyPrice}
-                    purchaseSource={purchaseSource} setPurchaseSource={setPurchaseSource}
-                    purchaseLink={purchaseLink} setPurchaseLink={setPurchaseLink}
-                    purchaseEmail={purchaseEmail} setPurchaseEmail={setPurchaseEmail}
-                    lowStockThreshold={lowStockThreshold} setLowStockThreshold={setLowStockThreshold}
-                    supplierPhone={supplierPhone} setSupplierPhone={setSupplierPhone}
-                    shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
-                    weight={weight} setWeight={setWeight}
-                    unit={unit} setUnit={setUnit}
-                    taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
-                    processingFee={processingFee} setProcessingFee={setProcessingFee}
-                    isRewriting={isRewriting} onRewriteField={handleRewriteField}
-                    variants={variants} setVariants={setVariants}
-                  />
-                  <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-blue-600 hover:bg-blue-700">
-                    {isSaving ? 'Saving Changes...' : 'Update Product'}
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
+              {/* Edit Dialog */}
+              <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+                setIsEditDialogOpen(open);
+                if (!open) resetForm();
+              }}>
+                <DialogContent className="max-w-2xl">
+                  <DialogHeader>
+                    <DialogTitle>Edit Product: {editingProduct?.name}</DialogTitle>
+                    <DialogDescription>Update your product details</DialogDescription>
+                  </DialogHeader>
+                  <div className="max-h-[70vh] overflow-y-auto px-1">
+                    <ProductForm
+                      name={name} setName={setName}
+                      sku={sku} setSku={setSku}
+                      price={price} setPrice={setPrice}
+                      quantity={quantity} setQuantity={setQuantity}
+                      category={category} setCategory={setCategory}
+                      imageUrls={imageUrls} setImageUrls={setImageUrls}
+                      description={description} setDescription={setDescription}
+                      sellInPOS={sellInPOS} setSellInPOS={setSellInPOS}
+                      featured={featured} setFeatured={setFeatured}
+                      uploadingImage={uploadingImage}
+                      handleImageUpload={handleImageUpload}
+                      handleRemoveImage={handleRemoveImage}
+                      minOrderQuantity={minOrderQuantity} setMinOrderQuantity={setMinOrderQuantity}
+                      maxOrderQuantity={maxOrderQuantity} setMaxOrderQuantity={setMaxOrderQuantity}
+                      buyPrice={buyPrice} setBuyPrice={setBuyPrice}
+                      purchaseSource={purchaseSource} setPurchaseSource={setPurchaseSource}
+                      purchaseLink={purchaseLink} setPurchaseLink={setPurchaseLink}
+                      purchaseEmail={purchaseEmail} setPurchaseEmail={setPurchaseEmail}
+                      lowStockThreshold={lowStockThreshold} setLowStockThreshold={setLowStockThreshold}
+                      supplierPhone={supplierPhone} setSupplierPhone={setSupplierPhone}
+                      shelfLocation={shelfLocation} setShelfLocation={setShelfLocation}
+                      weight={weight} setWeight={setWeight}
+                      unit={unit} setUnit={setUnit}
+                      taxPercentage={taxPercentage} setTaxPercentage={setTaxPercentage}
+                      processingFee={processingFee} setProcessingFee={setProcessingFee}
+                      isRewriting={isRewriting} onRewriteField={handleRewriteField}
+                      variants={variants} setVariants={setVariants}
+                    />
+                    <Button onClick={handleUpdateProduct} disabled={isSaving || uploadingImage} className="w-full mt-6 bg-blue-600 hover:bg-blue-700">
+                      {isSaving ? 'Saving Changes...' : 'Update Product'}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
           </div>
-        </div>
         </div>
 
         {/* Summary Cards */}
@@ -1244,7 +1244,7 @@ function InventoryContent() {
           ].map(([label, value]) => (
             <div key={label} className="min-w-0 rounded-xl border bg-card px-3 py-3 sm:px-4">
               <dt className="text-xs font-medium text-muted-foreground sm:text-sm">{label}</dt>
-              <dd className="mt-1 break-words text-lg font-semibold tabular-nums sm:text-xl">{loading ? '—' : value}</dd>
+              <dd className="mt-1 break-words text-lg font-semibold tabular-nums sm:text-xl">{loading ? '-' : value}</dd>
             </div>
           ))}
         </dl>
@@ -1290,17 +1290,17 @@ function InventoryContent() {
                 <p className="text-sm text-muted-foreground">
                   Found <span className="font-semibold text-foreground">{
                     products.filter((p: any) => {
-                      const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                          p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                                          p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
+                      const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
                       const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
                       return matchesSearch && matchesCategory;
                     }).length
                   }</span> products
                 </p>
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => { setSearchQuery(''); setSelectedCategory('All'); }}
                   className="h-8 text-xs"
                 >
@@ -1312,219 +1312,219 @@ function InventoryContent() {
             <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
               {products
                 .filter((p: any) => {
-                  const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                      p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                                      p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
+                  const matchesSearch = p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.sku?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.variants?.some((v: any) => v.name?.toLowerCase().includes(searchQuery.toLowerCase()) || v.sku?.toLowerCase().includes(searchQuery.toLowerCase()));
                   const matchesCategory = selectedCategory === 'All' || p.category === selectedCategory;
                   return matchesSearch && matchesCategory;
                 })
                 .map((product: any) => {
                   return (
-              <Card key={product.id} className="min-w-0 shadow-none">
-                <CardHeader className="p-4 pb-3">
-                  <div className="flex items-start gap-3">
-                    <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
-                      <Package aria-hidden="true" className="size-4 text-muted-foreground" />
-                      {(product.imageUrls?.[0] || product.imageUrl) && (
-                        <img
-                          src={product.imageUrls?.[0] || product.imageUrl}
-                          alt=""
-                          loading="lazy"
-                          className="absolute inset-0 h-full w-full bg-muted object-cover"
-                          onError={event => { event.currentTarget.hidden = true; }}
-                        />
-                      )}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="break-words text-sm font-semibold leading-snug">
-                            {product.name}
-                          </CardTitle>
-                          <CardDescription className="truncate text-sm">{product.sku || 'No SKU'}</CardDescription>
-                        </div>
-                        <div className="flex shrink-0 gap-0.5">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleToggleVisibility(product.id, product.visibleToCustomers !== false)}
-                            className="flex-shrink-0 h-8 w-8 p-0"
-                            title={product.visibleToCustomers !== false ? 'Visible to customers - Click to hide' : 'Hidden from customers - Click to show'}
-                          >
-                            {product.visibleToCustomers !== false ? (
-                              <Eye className="h-4 w-4 text-green-600 dark:text-green-400" />
-                            ) : (
-                              <EyeOff className="h-4 w-4 text-gray-400" />
+                    <Card key={product.id} className="min-w-0 shadow-none">
+                      <CardHeader className="p-4 pb-3">
+                        <div className="flex items-start gap-3">
+                          <div className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-md border bg-muted">
+                            <Package aria-hidden="true" className="size-4 text-muted-foreground" />
+                            {(product.imageUrls?.[0] || product.imageUrl) && (
+                              <img
+                                src={product.imageUrls?.[0] || product.imageUrl}
+                                alt=""
+                                loading="lazy"
+                                className="absolute inset-0 h-full w-full bg-muted object-cover"
+                                onError={event => { event.currentTarget.hidden = true; }}
+                              />
                             )}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-8 w-8 p-0 text-muted-foreground"
-                            onClick={() => {
-                               setEditingProduct(product);
-                              setName(product.name);
-                              setBarcode(product.barcode || '');
-                              setSku(product.sku || '');
-                              setPrice(product.price?.toString() || '');
-                              setBuyPrice(product.buyPrice?.toString() || '');
-                              setQuantity(product.quantity?.toString() || '');
-                              setCategory(product.category || '');
-                              setImageUrls(product.imageUrls || (product.imageUrl ? [product.imageUrl] : []));
-                              setDescription(product.description || '');
-                              setPurchaseSource(product.purchaseSource || '');
-                              setPurchaseLink(product.purchaseLink || '');
-                              setPurchaseEmail(product.purchaseEmail || '');
-                              setLowStockThreshold(product.lowStockThreshold?.toString() || '10');
-                              setSupplierPhone(product.supplierPhone || '');
-                              setShelfLocation(product.shelfLocation || '');
-                              setWeight(product.weight || '');
-                              setUnit(product.unit || 'pcs');
-                              setTaxPercentage((product.taxPercentage || 0).toString());
-                              setProcessingFee((product.processingFee || 0).toString());
-                              setSellInPOS(product.sellInPOS !== false);
-                              setFeatured(product.featured === true);
-                              setMinOrderQuantity(product.minOrderQuantity?.toString() || '1');
-                              setMaxOrderQuantity(product.maxOrderQuantity?.toString() || '');
-                              setVariants(product.variants || []);
-                              setIsEditDialogOpen(true);
-                            }}
-                            title="Edit product" aria-label={`Edit ${product.name}`}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="flex items-center mt-2 flex-wrap gap-1">
-                        <Badge variant="outline" className="max-w-full break-words text-xs font-normal">
-                          {product.category || 'Standard'}
-                        </Badge>
-                        {product.sellInPOS && (
-                          <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-800 dark:text-emerald-300">
-                            POS
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3 px-4 pb-4 pt-0">
-                  <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/55 px-3 py-2">
-                    <div>
-                      <dt className="text-xs text-muted-foreground">Sell price</dt>
-                      <dd className="font-semibold tabular-nums">{'$' + (product.price || 0).toFixed(2)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-muted-foreground">In stock</dt>
-                      <dd className={product.quantity < (product.lowStockThreshold ?? 10) ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold'}>
-                        {product.quantity || 0} <span className="text-xs font-normal text-muted-foreground">{product.unit || 'pcs'}</span>
-                      </dd>
-                    </div>
-                  </dl>
-                  <details className="rounded-lg border px-3 py-2">
-                    <summary className="cursor-pointer text-xs font-medium">Cost and product details</summary>
-                    <dl className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
-                      {[
-                        ['Buy cost', product.buyPrice || 0],
-                        ['Stock cost', (product.buyPrice || 0) * (product.quantity || 0)],
-                        ['Profit per unit', (product.price || 0) - (product.buyPrice || 0)],
-                      ].map(([label, value]) => (
-                        <div key={label}>
-                          <dt className="text-muted-foreground">{label}</dt>
-                          <dd className="mt-1 font-medium">{'$' + Number(value).toFixed(2)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-
-                    {product.variants && product.variants.length > 0 && (
-                      <div className="space-y-1 mt-2 p-2 bg-gray-50 dark:bg-gray-900/30 rounded border border-gray-100 dark:border-gray-800">
-                        <p className="text-[10px] uppercase font-bold text-gray-500 mb-1">Model Breakdown:</p>
-                        {product.variants.map((v: any) => (
-                          <div key={v.id} className="flex justify-between text-[11px] items-center">
-                            <div className="flex flex-col">
-                              <span className="text-muted-foreground truncate max-w-[120px]">{v.name}</span>
-                              {v.price && parseFloat(v.price) !== product.price && (
-                                <span className="text-[9px] text-green-600 font-bold">${parseFloat(v.price).toFixed(2)}</span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <CardTitle className="break-words text-sm font-semibold leading-snug">
+                                  {product.name}
+                                </CardTitle>
+                                <CardDescription className="truncate text-sm">{product.sku || 'No SKU'}</CardDescription>
+                              </div>
+                              <div className="flex shrink-0 gap-0.5">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleToggleVisibility(product.id, product.visibleToCustomers !== false)}
+                                  className="flex-shrink-0 h-8 w-8 p-0"
+                                  title={product.visibleToCustomers !== false ? 'Visible to customers - Click to hide' : 'Hidden from customers - Click to show'}
+                                >
+                                  {product.visibleToCustomers !== false ? (
+                                    <Eye className="h-4 w-4 text-green-600 dark:text-green-400" />
+                                  ) : (
+                                    <EyeOff className="h-4 w-4 text-gray-400" />
+                                  )}
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 text-muted-foreground"
+                                  onClick={() => {
+                                    setEditingProduct(product);
+                                    setName(product.name);
+                                    setBarcode(product.barcode || '');
+                                    setSku(product.sku || '');
+                                    setPrice(product.price?.toString() || '');
+                                    setBuyPrice(product.buyPrice?.toString() || '');
+                                    setQuantity(product.quantity?.toString() || '');
+                                    setCategory(product.category || '');
+                                    setImageUrls(product.imageUrls || (product.imageUrl ? [product.imageUrl] : []));
+                                    setDescription(product.description || '');
+                                    setPurchaseSource(product.purchaseSource || '');
+                                    setPurchaseLink(product.purchaseLink || '');
+                                    setPurchaseEmail(product.purchaseEmail || '');
+                                    setLowStockThreshold(product.lowStockThreshold?.toString() || '10');
+                                    setSupplierPhone(product.supplierPhone || '');
+                                    setShelfLocation(product.shelfLocation || '');
+                                    setWeight(product.weight || '');
+                                    setUnit(product.unit || 'pcs');
+                                    setTaxPercentage((product.taxPercentage || 0).toString());
+                                    setProcessingFee((product.processingFee || 0).toString());
+                                    setSellInPOS(product.sellInPOS !== false);
+                                    setFeatured(product.featured === true);
+                                    setMinOrderQuantity(product.minOrderQuantity?.toString() || '1');
+                                    setMaxOrderQuantity(product.maxOrderQuantity?.toString() || '');
+                                    setVariants(product.variants || []);
+                                    setIsEditDialogOpen(true);
+                                  }}
+                                  title="Edit product" aria-label={`Edit ${product.name}`}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                            <div className="flex items-center mt-2 flex-wrap gap-1">
+                              <Badge variant="outline" className="max-w-full break-words text-xs font-normal">
+                                {product.category || 'Standard'}
+                              </Badge>
+                              {product.sellInPOS && (
+                                <Badge variant="outline" className="border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-800 dark:text-emerald-300">
+                                  POS
+                                </Badge>
                               )}
                             </div>
-                            <span className={`font-medium whitespace-nowrap ${v.quantity < 5 ? 'text-red-500 font-bold' : ''}`}>
-                              {v.quantity} {product.unit || 'pcs'}
-                            </span>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                        </div>
+                      </CardHeader>
+                      <CardContent className="space-y-3 px-4 pb-4 pt-0">
+                        <dl className="grid grid-cols-2 gap-2 rounded-lg bg-muted/55 px-3 py-2">
+                          <div>
+                            <dt className="text-xs text-muted-foreground">Sell price</dt>
+                            <dd className="font-semibold tabular-nums">{'$' + (product.price || 0).toFixed(2)}</dd>
+                          </div>
+                          <div>
+                            <dt className="text-xs text-muted-foreground">In stock</dt>
+                            <dd className={product.quantity < (product.lowStockThreshold ?? 10) ? 'font-semibold text-amber-700 dark:text-amber-300' : 'font-semibold'}>
+                              {product.quantity || 0} <span className="text-xs font-normal text-muted-foreground">{product.unit || 'pcs'}</span>
+                            </dd>
+                          </div>
+                        </dl>
+                        <details className="rounded-lg border px-3 py-2">
+                          <summary className="cursor-pointer text-xs font-medium">Cost and product details</summary>
+                          <dl className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
+                            {[
+                              ['Buy cost', product.buyPrice || 0],
+                              ['Stock cost', (product.buyPrice || 0) * (product.quantity || 0)],
+                              ['Profit per unit', (product.price || 0) - (product.buyPrice || 0)],
+                            ].map(([label, value]) => (
+                              <div key={label}>
+                                <dt className="text-muted-foreground">{label}</dt>
+                                <dd className="mt-1 font-medium">{'$' + Number(value).toFixed(2)}</dd>
+                              </div>
+                            ))}
+                          </dl>
 
-                    {product.purchaseSource && (
-                      <div className="flex flex-col gap-1.5 pt-1 border-t border-dashed border-gray-100 dark:border-gray-800">
-                        <div className="flex justify-between items-center">
-                          <span className="text-xs text-muted-foreground">Supplier:</span>
-                          <span className="text-xs font-semibold">{product.purchaseSource}</span>
-                        </div>
-                        <div className="flex gap-2 justify-end">
-                          {product.purchaseLink && (
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              className="h-6 px-2 text-[10px] text-blue-600 hover:text-blue-700"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                window.open(product.purchaseLink, '_blank');
-                              }}
-                            >
-                              <ExternalLink className="h-3 w-3 mr-1" />
-                              Buy Link
-                            </Button>
+                          {product.variants && product.variants.length > 0 && (
+                            <div className="space-y-1 mt-2 p-2 bg-gray-50 dark:bg-gray-900/30 rounded border border-gray-100 dark:border-gray-800">
+                              <p className="text-[10px] uppercase font-bold text-gray-500 mb-1">Model Breakdown:</p>
+                              {product.variants.map((v: any) => (
+                                <div key={v.id} className="flex justify-between text-[11px] items-center">
+                                  <div className="flex flex-col">
+                                    <span className="text-muted-foreground truncate max-w-[120px]">{v.name}</span>
+                                    {v.price && parseFloat(v.price) !== product.price && (
+                                      <span className="text-[9px] text-green-600 font-bold">${parseFloat(v.price).toFixed(2)}</span>
+                                    )}
+                                  </div>
+                                  <span className={`font-medium whitespace-nowrap ${v.quantity < 5 ? 'text-red-500 font-bold' : ''}`}>
+                                    {v.quantity} {product.unit || 'pcs'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
                           )}
-                          {product.purchaseEmail && (
-                            <Button 
-                              variant="ghost" 
-                              size="sm" 
-                              className="h-6 px-2 text-[10px] text-emerald-600 hover:text-emerald-700"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                window.location.href = `mailto:${product.purchaseEmail}?subject=Reorder: ${product.name}`;
-                              }}
-                            >
-                              <Mail className="h-3 w-3 mr-1" />
-                              Order Email
-                            </Button>
+
+                          {product.purchaseSource && (
+                            <div className="flex flex-col gap-1.5 pt-1 border-t border-dashed border-gray-100 dark:border-gray-800">
+                              <div className="flex justify-between items-center">
+                                <span className="text-xs text-muted-foreground">Supplier:</span>
+                                <span className="text-xs font-semibold">{product.purchaseSource}</span>
+                              </div>
+                              <div className="flex gap-2 justify-end">
+                                {product.purchaseLink && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-[10px] text-blue-600 hover:text-blue-700"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      window.open(product.purchaseLink, '_blank');
+                                    }}
+                                  >
+                                    <ExternalLink className="h-3 w-3 mr-1" />
+                                    Buy Link
+                                  </Button>
+                                )}
+                                {product.purchaseEmail && (
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-[10px] text-emerald-600 hover:text-emerald-700"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      window.location.href = `mailto:${product.purchaseEmail}?subject=Reorder: ${product.name}`;
+                                    }}
+                                  >
+                                    <Mail className="h-3 w-3 mr-1" />
+                                    Order Email
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
                           )}
+                        </details>
+                        <div className="flex items-center justify-between gap-2 border-t pt-3">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="text-muted-foreground"
+                            onClick={() => {
+                              // Find the first published page to preview
+                              const previewUrl = `/store/${ownerId}`;
+                              window.open(previewUrl, '_blank');
+                            }}
+                          >
+                            <ExternalLink className="h-4 w-4 mr-1" />
+                            Preview store
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label={`Delete ${product.name}`}
+                            onClick={() => handleDeleteProduct(product.id)}
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 border-red-200 dark:border-red-800"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
-                      </div>
-                    )}
-                  </details>
-                  <div className="flex items-center justify-between gap-2 border-t pt-3">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="text-muted-foreground"
-                      onClick={() => {
-                        // Find the first published page to preview
-                        const previewUrl = `/store/${ownerId}`;
-                        window.open(previewUrl, '_blank');
-                      }}
-                    >
-                      <ExternalLink className="h-4 w-4 mr-1" />
-                      Preview store
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      aria-label={`Delete ${product.name}`}
-                      onClick={() => handleDeleteProduct(product.id)}
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 border-red-200 dark:border-red-800"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
