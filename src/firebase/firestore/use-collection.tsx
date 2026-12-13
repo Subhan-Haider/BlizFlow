@@ -74,26 +74,14 @@ export function useCollection(path: string | null, options: UseCollectionOptions
     setLoading(true);
     setError(null);
 
-    // Use requestIdleCallback for non-critical updates to improve performance
-    const updateData = (snapshot: any) => {
-      const docs = snapshot.docs.map((doc: any) => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setData(docs);
-      setLoading(false);
-    };
-
     const unsubscribe = onSnapshot(
       firestoreQuery,
       (snapshot) => {
-        // Batch updates using requestIdleCallback for better performance
-        if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-          (window as any).requestIdleCallback(() => updateData(snapshot), { timeout: 100 });
-        } else {
-          // Fallback: use setTimeout with 0 delay
-          setTimeout(() => updateData(snapshot), 0);
-        }
+        setData(snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data(),
+        })));
+        setLoading(false);
       },
       (err: any) => {
         // Suppress expected errors (connection issues, permission denied, missing indexes)

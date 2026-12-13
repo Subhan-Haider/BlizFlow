@@ -26,7 +26,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { SimpleChart } from '@/components/dashboard/simple-chart';
 import { StatCard } from '@/components/professional/StatCard';
-import { DashboardSkeleton } from '@/components/professional/LoadingSkeleton';
+import { CardSkeleton } from '@/components/professional/LoadingSkeleton';
 import { EmptyState } from '@/components/professional/EmptyState';
 
 import { Bot, Loader2, Zap } from 'lucide-react';
@@ -132,7 +132,7 @@ export default function DashboardPage() {
     user && !checkingAccess ? `users/${user.uid}/clients` : null,
     { limitCount: 50 } // Reduced to 50 for better performance
   );
-  const { data: globalStatsArr, loading: statsLoading } = useCollection(
+  const { data: globalStatsArr } = useCollection(
     user && !checkingAccess ? `users/${user.uid}/stats` : null,
     { limitCount: 1 }
   );
@@ -313,14 +313,6 @@ export default function DashboardPage() {
     }
   };
 
-  if (invoicesLoading || clientsLoading || statsLoading || activitiesLoading) {
-    return (
-      <div className="mx-auto w-full max-w-[100rem] py-4 sm:py-6">
-        <DashboardSkeleton />
-      </div>
-    );
-  }
-
   return (
     <div className="min-w-0">
       <div className="mx-auto w-full max-w-[100rem] space-y-6 py-3 sm:py-5">
@@ -337,67 +329,77 @@ export default function DashboardPage() {
           >
             <FileText aria-hidden="true" className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
             <span>Invoices</span>
-            <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">{invoices?.length || 0}</span>
+            {!invoicesLoading && (
+              <span className="rounded-md bg-muted px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground">
+                {invoices.length}
+              </span>
+            )}
           </Link>
         </header>
 
         {/* Metric Cards */}
         <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
-          <StatCard
-            title="Total Revenue"
-            value={`$${metrics.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-            icon={DollarSign}
-            iconColor="text-green-600 dark:text-green-400"
+          {invoicesLoading || clientsLoading ? (
+            Array.from({ length: 4 }, (_, index) => <CardSkeleton key={index} />)
+          ) : (
+            <>
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-            trend={metrics.revenueChange >= 0 ? 'up' : 'down'}
-            change={{
-              value: Math.abs(metrics.revenueChange),
-              label: 'from last month',
-            }}
-            description="All-time revenue"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-          />
+      ${l}
 
-          <StatCard
-            title="Active Clients"
-            value={activeClients}
-            icon={Users}
-            iconColor="text-blue-600 dark:text-blue-400"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-            trend={metrics.clientsChange >= 0 ? 'up' : 'down'}
-            change={{
-              value: Math.abs(metrics.clientsChange),
-              label: 'from last month',
-            }}
-            description="Total clients"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-          />
+      ${l}
 
-          <StatCard
-            title="Outstanding Invoices"
-            value={`$${metrics.outstandingInvoices.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-            icon={FileText}
-            iconColor="text-orange-600 dark:text-orange-400"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-            trend={metrics.outstandingChange >= 0 ? 'down' : 'up'}
-            change={{
-              value: Math.abs(metrics.outstandingChange),
-              label: 'from last month',
-            }}
-            description="Awaiting payment"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-          />
+      ${l}
 
-          <StatCard
-            title="Overdue Invoices"
-            value={metrics.overdueCount}
-            icon={AlertCircle}
-            iconColor="text-red-600 dark:text-red-400"
+      ${l}
+      ${l}
+      ${l}
+      ${l}
+      ${l}
 
-            trend={metrics.overdueCount > 0 ? 'down' : 'neutral'}
-            description={`$${metrics.overdueAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} overdue`}
+      ${l}
+      ${l}
 
-          />
+      ${l}
+            </>
+          )}
         </div>
 
         {/* Automated Store Stats (New Section) */}
@@ -647,7 +649,9 @@ export default function DashboardPage() {
             </CardHeader>
             <CardContent className="p-0">
                <div className="divide-y divide-gray-100 dark:divide-gray-800">
-                 {activities && activities.length > 0 ? (
+                 {activitiesLoading ? (
+                   <p role="status" className="px-4 py-8 text-center text-sm text-muted-foreground">Loading activity…</p>
+                 ) : activities && activities.length > 0 ? (
                    activities.map((activity: any, idx: number) => (
                      <div key={activity.id || idx} className="p-4 flex items-center justify-between hover:bg-gray-50/50 dark:hover:bg-gray-900/50 transition-all group">
                        <div className="flex items-center gap-4">

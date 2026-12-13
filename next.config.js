@@ -132,6 +132,10 @@ const nextConfig = {
     ],
   },
 
+  turbopack: {
+    root: __dirname,
+  },
+
   // Code splitting and optimization
   experimental: {
     optimizePackageImports: [

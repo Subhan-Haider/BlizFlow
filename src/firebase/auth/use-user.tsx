@@ -1,24 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { useSyncExternalStore } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/firebase';
 
-export function useUser() {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+const initialState: { user: User | null; loading: boolean } = { user: null, loading: true };
+let currentState = initialState;
+let listening = false;
+const listeners = new Set<() => void>();
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+function subscribe(listener: () => void) {
+  listeners.add(listener);
 
-
-      setUser(user);
-      setLoading(false);
+  if (!listening) {
+    onAuthStateChanged(auth, user => {
+      currentState = { user, loading: false };
+      listeners.forEach(notify => notify());
     });
+    listening = true;
+  }
 
-    return unsubscribe;
-  }, []);
+  return () => { listeners.delete(listener); };
+}
 
-  return { user, loading };
+export function useUser() {
+  return useSyncExternalStore(subscribe, () => currentState, () => initialState);
 }
 
