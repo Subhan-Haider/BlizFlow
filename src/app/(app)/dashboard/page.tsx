@@ -343,61 +343,41 @@ export default function DashboardPage() {
             Array.from({ length: 4 }, (_, index) => <CardSkeleton key={index} />)
           ) : (
             <>
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-      ${l}
-
-      ${l}
-      ${l}
-
-      ${l}
+              <StatCard
+                title="Total Revenue"
+                value={`$${metrics.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                icon={DollarSign}
+                iconColor="text-green-600 dark:text-green-400"
+                trend={metrics.revenueChange >= 0 ? 'up' : 'down'}
+                change={{ value: Math.abs(metrics.revenueChange), label: 'from last month' }}
+                description="All-time revenue"
+              />
+              <StatCard
+                title="Active Clients"
+                value={activeClients}
+                icon={Users}
+                iconColor="text-blue-600 dark:text-blue-400"
+                trend={metrics.clientsChange >= 0 ? 'up' : 'down'}
+                change={{ value: Math.abs(metrics.clientsChange), label: 'from last month' }}
+                description="Total clients"
+              />
+              <StatCard
+                title="Outstanding Invoices"
+                value={`$${metrics.outstandingInvoices.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                icon={FileText}
+                iconColor="text-orange-600 dark:text-orange-400"
+                trend={metrics.outstandingChange >= 0 ? 'down' : 'up'}
+                change={{ value: Math.abs(metrics.outstandingChange), label: 'from last month' }}
+                description="Awaiting payment"
+              />
+              <StatCard
+                title="Overdue Invoices"
+                value={metrics.overdueCount}
+                icon={AlertCircle}
+                iconColor="text-red-600 dark:text-red-400"
+                trend={metrics.overdueCount > 0 ? 'down' : 'neutral'}
+                description={`$${metrics.overdueAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} overdue`}
+              />
             </>
           )}
         </div>

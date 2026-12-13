@@ -174,7 +174,7 @@ export const logFirebaseAdminStatus = (): void => {
     console.log('   1. Set FIREBASE_PROJECT_ID in .env.local');
     console.log('   2. Set FIREBASE_CLIENT_EMAIL in .env.local');
     console.log('   3. Set FIREBASE_PRIVATE_KEY in .env.local');
-    console.log('   See SECURITY_SETUP_GUIDE.md for complete setup instructions');
+    console.log('   See the Environment Variables section in SECURITY.md for complete setup instructions');
   }
 };
 
@@ -194,7 +194,7 @@ if (typeof window === 'undefined') {
       if (!hasProjectId) console.log('   ❌ FIREBASE_PROJECT_ID not set');
       if (!hasClientEmail) console.log('   ❌ FIREBASE_CLIENT_EMAIL not set');
       if (!hasPrivateKey) console.log('   ❌ FIREBASE_PRIVATE_KEY not set');
-      console.log('   📖 See SECURITY_SETUP_GUIDE.md for setup instructions\n');
+      console.log('   📖 See the Environment Variables section in SECURITY.md for setup instructions\n');
     }
   }, 1000);
 }

@@ -22,7 +22,6 @@
 - [✨ Features](#-features)
 - [🛠 Tech Stack](#-tech-stack)
 - [🚀 Getting Started](#-getting-started)
-- [📚 Full Tech & Feature Details](PROJECT_DETAILS.md)
 - [🔐 Security Architecture](SECURITY.md)
 - [📁 Project Structure](#-project-structure)
 - [🔐 Security & Database](#-security--database)
@@ -120,7 +119,6 @@ A quick look at the top-level files and directories you'll see in this project:
 
 ```text
 blizflow/
-├── PROJECT_DETAILS.md    # 👈 Complete Feature List & Tech Stack Breakdown
 ├── SECURITY.md           # 👈 Full Security Architecture & Best Practices
 ├── desktop-app/          # Electron configuration for native desktop build
 ├── docs/                 # Detailed Application Documentation
