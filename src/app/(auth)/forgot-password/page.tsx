@@ -297,7 +297,7 @@ export default function ForgotPasswordPage() {
                           <li>• Check your spam/junk folder</li>
                           <li>• Look for emails from "BlizFlow"</li>
                           <li>• The email may take 2-3 minutes to arrive</li>
-                          <li>• Add blizflow.online to your contacts</li>
+                          <li>• Add the sender’s email address to your contacts</li>
                         </ul>
                       </div>
                     </div>

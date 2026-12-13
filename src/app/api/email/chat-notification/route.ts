@@ -1,3 +1,4 @@
+import { DOMAIN_CONFIG } from '@/config/domain';
 import { emailStyles, escapeEmailText, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
@@ -64,7 +65,7 @@ export async function POST(req: NextRequest) {
             ? `🚨 New Support Request from ${senderName}`
             : `💬 Update on your support chat with ${senderName}`;
 
-        const supportLink = type === 'admin' ? 'blizflow.subhanh.com/admin/support' : 'blizflow.subhanh.com/help-center';
+        const supportLink = type === 'admin' ? `${DOMAIN_CONFIG.BASE_URL}/admin/support` : `${DOMAIN_CONFIG.BASE_URL}/help-center`;
 
         const result = await sendGridService.sendEmail({
             to: recipients,

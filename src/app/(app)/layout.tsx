@@ -1,6 +1,7 @@
 'use client';
 
 import { useUser } from '@/firebase/auth/use-user';
+import { needsTwoFactor, signInDestination, twoFactorDestination } from '@/firebase/auth/two-factor';
 import { WorkspaceAccountContext, useWorkspaceAccountSnapshot } from '@/firebase/auth/workspace-account';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
@@ -149,6 +150,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { user, loading: userLoading } = useUser();
   const router = useRouter();
   const pathname = usePathname();
+  const uid = user?.uid;
+  const [factorCheck, setFactorCheck] = useState<{ uid: string; result: 'ready' | 'required' | 'error' } | null>(null);
+  const factorResult = factorCheck?.uid === uid ? factorCheck?.result : undefined;
+
+  useEffect(() => {
+    if (!uid) {
+      setFactorCheck(null);
+      return;
+    }
+    let active = true;
+    void needsTwoFactor(uid).then(required => {
+      if (active) setFactorCheck({ uid, result: required ? 'required' : 'ready' });
+    }, () => {
+      if (active) setFactorCheck({ uid, result: 'error' });
+    });
+    return () => { active = false; };
+  }, [uid]);
+
+  useEffect(() => {
+    if (factorResult === 'required') router.replace(twoFactorDestination(signInDestination(pathname)));
+  }, [factorResult, pathname, router]);
   const workspaceAccount = useWorkspaceAccountSnapshot(user?.uid);
   const {
     role: userRole,
@@ -383,7 +405,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const handleNavigationRestrictions = async () => {
-      if (userLoading || checkingSuperAdmin || !user || !userRole) {
+      if (userLoading || checkingSuperAdmin || !user || !userRole || factorResult !== 'ready') {
         return;
       }
 
@@ -501,7 +523,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     void handleNavigationRestrictions();
     return () => { cancelled = true; };
-  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, ownerId, staffPermissions, deniedPermissions]);
+  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, ownerId, staffPermissions, deniedPermissions, factorResult]);
 
   const handleSignOut = async () => {
     try {
@@ -580,7 +602,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     setDragOver(null);
   };
 
-  if (userLoading || checkingSuperAdmin) {
+  if (factorResult === 'error') {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center">
+        <p role="alert">We couldn’t check your two-factor settings.</p>
+        <Button onClick={() => window.location.reload()}>Try again</Button>
+        <Button variant="ghost" onClick={handleSignOut}>Sign out</Button>
+      </div>
+    );
+  }
+
+  if (userLoading || checkingSuperAdmin || (user && factorResult !== 'ready')) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <p>Loading...</p>

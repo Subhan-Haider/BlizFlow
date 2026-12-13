@@ -1,3 +1,4 @@
+import { PRODUCTION_HOST, PRODUCTION_ORIGIN } from '@/config/domain';
 import { auth } from "../index";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
@@ -31,8 +32,7 @@ export const signInWithGoogle = async () => {
         `4. Enter: "${currentDomain}" (exactly as shown)\n` +
         `5. Click "Add"\n` +
         `6. Also add these ${isIPAddress ? 'domains' : 'IP addresses'} if needed:\n` +
-        `   - www.blizflow.online\n` +
-        `   - blizflow.online\n` +
+        `   - ${PRODUCTION_HOST}\n` +
         `   - localhost (for local development)\n` +
         (isIPAddress ? `   - 127.0.0.1 (for localhost IP)\n` : '') +
         `\n7. Refresh this page after adding ${domainType}\n\n` +
@@ -52,8 +52,7 @@ export const signInWithGoogle = async () => {
       console.error('4. Enter: "' + currentDomain + '" (exactly as shown)');
       console.error('5. Click "Add"');
       console.error('6. Also add these domains:');
-      console.error('   - www.blizflow.online');
-      console.error('   - blizflow.online');
+      console.error('   - ' + PRODUCTION_HOST);
       console.error('   - localhost (for local development)');
       if (isIPAddress) {
         console.error('   - 127.0.0.1 (for localhost IP)');
@@ -83,13 +82,10 @@ export const signInWithGoogle = async () => {
         `2. Click "Create Credentials" → "OAuth client ID"\n` +
         `3. Choose application type: "Web application"\n` +
         `4. Add authorized origins:\n` +
-        `   - blizflow.subhanh.com\n` +
-        `   - https://www.blizflow.online\n` +
+        `   - ${PRODUCTION_ORIGIN}\n` +
         `   - http://localhost:3000 (for local development)\n` +
         `5. Add authorized redirect URIs:\n` +
-        `   - blizflow.subhanh.com/sign-in\n` +
-        `   - https://www.blizflow.online/sign-in\n` +
-        `   - http://localhost:3000/sign-in\n` +
+        `   - https://${auth.app.options.authDomain || projectId + '.firebaseapp.com'}/__/auth/handler\n` +
         `6. Copy the Client ID and Client Secret\n` +
         `7. Go to Firebase Console: https://console.firebase.google.com/project/${projectId}/authentication/settings\n` +
         `8. Update the Google sign-in provider with the new credentials\n` +

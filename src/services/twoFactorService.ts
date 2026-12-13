@@ -1,29 +1,27 @@
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
-import { toast } from 'sonner';
+import { requestTwoFactor } from '@/firebase/auth/two-factor';
 import { initiateOtpFlow, verifyOtp } from './otpService';
 
-// For TOTP (Time-based One-Time Password) - using a simple implementation
-// In production, use a library like 'otplib' or 'speakeasy'
 class TwoFactorService {
   /**
    * Generate a TOTP secret for 2FA
    */
   async generateSecret(userId: string): Promise<{ secret: string; qrCode: string }> {
     try {
-      // Generate a random secret (in production, use proper TOTP library)
       const secret = this.generateRandomSecret();
 
       // Save secret to Firestore
       await setDoc(doc(db, 'users', userId, 'security', 'twoFactor'), {
         enabled: false,
         secret,
+        method: 'app',
         createdAt: serverTimestamp(),
       });
 
       // Generate QR code URL for authenticator apps
       const email = (await getDoc(doc(db, 'users', userId))).data()?.email || 'user@example.com';
-      const qrCode = `otpauth://totp/BlizFlow:${email}?secret=${secret}&issuer=BlizFlow`;
+      const qrCode = `otpauth://totp/BlizFlow:${encodeURIComponent(email)}?secret=${secret}&issuer=BlizFlow`;
 
       return { secret, qrCode };
     } catch (error: any) {
@@ -35,67 +33,8 @@ class TwoFactorService {
   /**
    * Enable 2FA for user
    */
-  async enable2FA(userId: string, code: string): Promise<boolean> {
-    try {
-      const twoFactorDoc = await getDoc(doc(db, 'users', userId, 'security', 'twoFactor'));
-
-      if (!twoFactorDoc.exists()) {
-        throw new Error('2FA not set up. Please generate a secret first.');
-      }
-
-      const { secret } = twoFactorDoc.data();
-
-      // Verify the code (in production, use proper TOTP verification)
-      const isValid = this.verifyTOTP(secret, code);
-
-      if (!isValid) {
-        return false;
-      }
-
-      // Enable 2FA
-      await updateDoc(doc(db, 'users', userId, 'security', 'twoFactor'), {
-        enabled: true,
-        enabledAt: serverTimestamp(),
-      });
-
-      return true;
-    } catch (error: any) {
-      console.error('Error enabling 2FA:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Disable 2FA for user
-   */
-  async disable2FA(userId: string, code: string): Promise<boolean> {
-    try {
-      const twoFactorDoc = await getDoc(doc(db, 'users', userId, 'security', 'twoFactor'));
-
-      if (!twoFactorDoc.exists() || !twoFactorDoc.data().enabled) {
-        return false;
-      }
-
-      const { secret } = twoFactorDoc.data();
-
-      // Verify the code before disabling
-      const isValid = this.verifyTOTP(secret, code);
-
-      if (!isValid) {
-        return false;
-      }
-
-      // Disable 2FA
-      await updateDoc(doc(db, 'users', userId, 'security', 'twoFactor'), {
-        enabled: false,
-        disabledAt: serverTimestamp(),
-      });
-
-      return true;
-    } catch (error: any) {
-      console.error('Error disabling 2FA:', error);
-      return false;
-    }
+  async enable2FA(_userId: string, code: string): Promise<boolean> {
+    return (await requestTwoFactor('enable-app', code)).success === true;
   }
 
   /**
@@ -112,50 +51,6 @@ class TwoFactorService {
       return twoFactorDoc.data().enabled === true;
     } catch (error) {
       console.error('Error checking 2FA status:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Verify 2FA code during login
-   */
-  async verify2FACode(userId: string, code: string): Promise<boolean> {
-    try {
-      const twoFactorDoc = await getDoc(doc(db, 'users', userId, 'security', 'twoFactor'));
-
-      if (!twoFactorDoc.exists() || !twoFactorDoc.data().enabled) {
-        return false;
-      }
-
-      const twoFactorData = twoFactorDoc.data();
-
-      // Check if email-based 2FA is enabled
-      if (twoFactorData.method === 'email') {
-        // Verify email OTP
-        const userDoc = await getDoc(doc(db, 'users', userId));
-        const email = userDoc.data()?.email;
-        if (email) {
-          const result = await verifyOtp(email, code);
-          return result.success;
-        }
-        return false;
-      }
-
-      // Check if phone-based 2FA is enabled
-      if (twoFactorData.method === 'phone') {
-        const phone = twoFactorData.phone;
-        if (phone) {
-          const result = await verifyOtp(phone, code);
-          return result.success;
-        }
-        return false;
-      }
-
-      // TOTP-based 2FA (App)
-      const { secret } = twoFactorData;
-      return this.verifyTOTP(secret, code);
-    } catch (error) {
-      console.error('Error verifying 2FA code:', error);
       return false;
     }
   }
@@ -306,19 +201,9 @@ class TwoFactorService {
   private generateRandomSecret(): string {
     // Generate a 32-character base32 secret
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-    let secret = '';
-    for (let i = 0; i < 32; i++) {
-      secret += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return secret;
+    return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte => chars[byte & 31]).join('');
   }
 
-  private verifyTOTP(secret: string, code: string): boolean {
-    // Simple verification (in production, use proper TOTP library)
-    // For now, accept any 6-digit code for testing
-    // TODO: Implement proper TOTP verification using a library like 'otplib'
-    return /^\d{6}$/.test(code);
-  }
 }
 
 // Export a shared instance for app-wide use

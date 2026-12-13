@@ -1,5 +1,6 @@
 'use client';
 
+import { PRODUCTION_ORIGIN } from '@/config/domain';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -214,7 +215,7 @@ We may update this Cookie Policy periodically. We will notify you of significant
 For cookie-related questions: hello@subhanh.com`,
 
     // Help & Support
-    helpCenterUrl: 'blizflow.subhanh.com/help-center',
+    helpCenterUrl: `${PRODUCTION_ORIGIN}/help-center`,
     supportEmail: 'hello@subhanh.com',
     supportPhone: '',
     supportHours: 'Monday - Friday, 9 AM - 6 PM',
@@ -518,7 +519,7 @@ For cookie-related questions: hello@subhanh.com`,
                 <Input
                   value={content.helpCenterUrl}
                   onChange={(e) => setContent(prev => ({ ...prev, helpCenterUrl: e.target.value }))}
-                  placeholder="blizflow.subhanh.com/help-center"
+                  placeholder={`${PRODUCTION_ORIGIN}/help-center`}
                 />
               </div>
             </div>

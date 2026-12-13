@@ -565,10 +565,15 @@ service cloud.firestore {
         
         // SECURITY - Owner's 2FA and security settings
         match /security/{securityDoc} {
-          allow read, write: if request.auth != null && request.auth.uid == userId;
-          // Staff can also read owner's security status if needed
-          allow read: if isStaffOf(userId);
-          allow read, write: if isSuperAdmin();
+          allow read: if request.auth != null && request.auth.uid == userId;
+          allow write: if securityDoc != 'twoFactor' && request.auth != null && request.auth.uid == userId;
+          allow create: if securityDoc == 'twoFactor' && request.auth != null && request.auth.uid == userId &&
+                        request.resource.data.enabled == false;
+          allow update: if securityDoc == 'twoFactor' && request.auth != null && request.auth.uid == userId &&
+                        resource.data.enabled == false &&
+                        (request.resource.data.enabled == false || resource.data.method == 'email');
+          allow read: if securityDoc != 'twoFactor' && isStaffOf(userId);
+          allow read, write: if securityDoc != 'twoFactor' && isSuperAdmin();
         }
 
         // LOGIN HISTORY - Users can read their own
@@ -966,8 +971,9 @@ service cloud.firestore {
       
       // Nested subcollections (e.g., users/{userId}/subscriptions/{subId}/payments)
       match /{nestedSubcollection}/{nestedDocId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
-        allow read, write: if isSuperAdmin();
+        allow read, write: if !(nestedSubcollection == 'security' && nestedDocId == 'twoFactor') &&
+                           request.auth != null && request.auth.uid == userId;
+        allow read, write: if !(nestedSubcollection == 'security' && nestedDocId == 'twoFactor') && isSuperAdmin();
       }
     }
     
@@ -2920,7 +2926,7 @@ service cloud.firestore {
       // Security: Block access to sensitive system collections
       // Prevent access to admin-only collections through catch-all
       function isSensitiveCollection() {
-        return collection.matches('(systemSettings|auditLogs|errorLogs|emailLogs|smtpAccounts|localAI|backups|payments)');
+        return collection.matches('(systemSettings|auditLogs|errorLogs|emailLogs|smtpAccounts|localAI|backups|payments|privateTwoFactorSessions|privateTwoFactorSecrets)');
       }
       
       // SECURITY: Block staff/customers from accessing restricted collections

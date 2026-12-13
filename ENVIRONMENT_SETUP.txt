@@ -29,7 +29,7 @@ SMTP_PASS=nhdgbprephbbfzjx
 
 
 # Application Configuration
-NEXT_PUBLIC_APP_URL=blizflow.subhanh.com
+NEXT_PUBLIC_APP_URL=https://bizflow.subhanh.com
 # Put invoice logos on a persistent, writable server volume in production.
 # BIZFLOW_STORAGE_DIR=/var/lib/bizflow
 NODE_ENV=development

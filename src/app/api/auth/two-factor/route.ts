@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
@@ -65,21 +66,41 @@ export async function POST(request: NextRequest) {
 
   const profile = db.doc(`users/${identity.uid}`);
   const configRef = profile.collection('security').doc('twoFactor');
+  const secretRef = db.collection('privateTwoFactorSecrets').doc(identity.uid);
   try {
-    const config = await configRef.get();
-    const settings = config.data();
+    let config = await configRef.get();
+    let settings = config.data();
     if (action === 'enable-app') {
       const code = typeof body.code === 'string' ? body.code : '';
       if (settings?.enabled || !verifyTotp(settings?.secret, code)) {
         return reply({ error: 'Enter the current code from your authenticator.' }, 400);
       }
-      await configRef.update({ enabled: true, method: 'app', enabledAt: new Date() }, { lastUpdateTime: config.updateTime! });
+      const batch = db.batch();
+      batch.set(secretRef, { secret: settings?.secret });
+      batch.update(configRef, {
+        enabled: true,
+        method: 'app',
+        enabledAt: FieldValue.serverTimestamp(),
+        secret: FieldValue.delete(),
+      }, { lastUpdateTime: config.updateTime! });
+      await batch.commit();
       return reply({ success: true });
     }
 
     const enabled = config.exists ? settings?.enabled === true : (await profile.get()).data()?.twoFactorEnabled === true;
     if (!enabled) return reply({ required: false, verified: true });
     const method = !config.exists || settings?.method === 'email' ? 'email' : 'app';
+    if (method === 'app' && typeof settings?.secret === 'string') {
+      await db.runTransaction(async transaction => {
+        const legacy = (await transaction.get(configRef)).data();
+        if (legacy?.enabled === true && legacy.method !== 'email' && typeof legacy.secret === 'string') {
+          transaction.set(secretRef, { secret: legacy.secret });
+          transaction.update(configRef, { secret: FieldValue.delete() });
+        }
+      });
+      config = await configRef.get();
+      settings = config.data();
+    }
     const version = config.updateTime?.toMillis() ?? 0;
     const session = db.collection('privateTwoFactorSessions').doc(hash(`${identity.uid}:${identity.auth_time}`));
     const now = Date.now();
@@ -115,17 +136,17 @@ export async function POST(request: NextRequest) {
 
     const code = typeof body.code === 'string' ? body.code : '';
     if (!/^\d{6}$/.test(code)) return reply({ error: 'Enter a six-digit code.' }, 400);
+    const authenticatorSecret = method === 'app' ? (await secretRef.get()).data()?.secret : undefined;
     const sessionProof = randomBytes(32).toString('hex');
     const result = await db.runTransaction(async transaction => {
       const data = (await transaction.get(session)).data();
       const withinWindow = data?.version === version && data.expiresAt > now;
-      if (data?.version === version && data.verifiedUntil > now) return 'expired';
       if (method === 'email' && !withinWindow) return 'expired';
       const attempts = withinWindow ? data.attempts : 0;
       if (attempts >= MAX_ATTEMPTS) return 'limited';
       const correct = method === 'email'
         ? matches(data?.codeHash, hash(String(data?.nonce) + code))
-        : verifyTotp(settings?.secret, code, now);
+        : verifyTotp(authenticatorSecret, code, now);
       if (!correct) {
         transaction.set(session, { version, attempts: attempts + 1, expiresAt: withinWindow ? data.expiresAt : now + CODE_AGE }, { merge: true });
         return 'incorrect';

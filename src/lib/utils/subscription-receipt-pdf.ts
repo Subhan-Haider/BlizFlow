@@ -1,3 +1,5 @@
+import { DOMAIN_CONFIG } from '@/config/domain';
+
 /**
  * Subscription Receipt PDF Generator
  * Generates PDF receipts for subscription payments
@@ -59,7 +61,7 @@ export async function generateSubscriptionReceiptHTML(receipt: SubscriptionRecei
 
   const companyName = receipt.companyName || 'BlizFlow';
   const companyEmail = receipt.companyEmail || 'hello@subhanh.com';
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com';
+  const appUrl = DOMAIN_CONFIG.BASE_URL;
 
   return `
 <!DOCTYPE html>

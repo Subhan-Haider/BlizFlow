@@ -14,5 +14,5 @@ Allow: /
 Allow: /terms
 Allow: /privacy
 
-Sitemap: blizflow.subhanh.com/sitemap.xml
+Sitemap: https://bizflow.subhanh.com/sitemap.xml
 

@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { ErrorBoundary } from "@/components/professional/ErrorBoundary";
+import { PRODUCTION_ORIGIN } from "@/config/domain";
 
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ClientOnlyComponents } from "@/components/ClientOnlyComponents";
@@ -11,7 +12,7 @@ import { ClientOnlyComponents } from "@/components/ClientOnlyComponents";
 const inter = Inter({ subsets: ["latin"], variable: '--font-inter' });
 const outfit = Outfit({ subsets: ["latin"], variable: '--font-outfit' });
 
-const defaultAppUrl = 'https://blizflow.subhanh.com';
+const defaultAppUrl = PRODUCTION_ORIGIN;
 const metadataBase = (() => {
   try {
     const url = new URL(process.env.NEXT_PUBLIC_APP_URL?.trim() || defaultAppUrl);

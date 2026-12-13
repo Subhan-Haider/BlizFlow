@@ -1,3 +1,4 @@
+import { DOMAIN_CONFIG } from '@/config/domain';
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { emailRequest } from '@/lib/email-request';
 /**
@@ -148,7 +149,7 @@ function getDefaultSubject(type: EmailNotificationType): string {
  * Get default HTML template for notification type
  */
 function getDefaultHtml(type: EmailNotificationType, variables: Record<string, any>): string {
-  const appUrl = 'blizflow.subhanh.com';
+  const appUrl = DOMAIN_CONFIG.BASE_URL;
 
   const companyName = variables.companyName || 'BlizFlow';
   const baseTemplate = renderPremiumEmail(`

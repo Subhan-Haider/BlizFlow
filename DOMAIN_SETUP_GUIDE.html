@@ -92,16 +92,13 @@
 
             <h4>Authorized JavaScript origins:</h4>
             <div class="code">
-blizflow.subhanh.com<br>
-https://www.blizflow.online<br>
+https://bizflow.subhanh.com<br>
 http://localhost:3000
             </div>
 
             <h4>Authorized redirect URIs:</h4>
             <div class="code">
-blizflow.subhanh.com/sign-in<br>
-https://www.blizflow.online/sign-in<br>
-http://localhost:3000/sign-in
+https://invoicing-system-1889d.firebaseapp.com/__/auth/handler
             </div>
 
             <p><strong>Save your Client ID and Client Secret!</strong> You'll need these for Firebase.</p>
@@ -113,6 +110,7 @@ http://localhost:3000/sign-in
             <ol>
                 <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">Firebase Console</a></li>
                 <li>Select your project (invoicing-system-1889d)</li>
+                <li>In Authentication settings, add bizflow.subhanh.com to Authorized domains.</li>
                 <li>Go to Authentication → Sign-in method</li>
                 <li>Find "Google" and click the pencil icon</li>
                 <li>Enter your Client ID and Client Secret</li>
@@ -127,14 +125,13 @@ http://localhost:3000/sign-in
             <h4>Common Issues:</h4>
             <ul>
                 <li><strong>HTTP Redirects:</strong> Your domain might redirect HTTP to HTTPS</li>
-                <li><strong>WWW Redirect:</strong> www.blizflow.online might redirect to blizflow.online</li>
+                <li><strong>Hosting:</strong> Confirm the hostname is assigned to the BlizFlow deployment.</li>
                 <li><strong>CDN/Proxy:</strong> Cloudflare or other proxies might interfere</li>
             </ul>
 
             <h4>Test your domain:</h4>
             <div class="code">
-curl -I blizflow.subhanh.com<br>
-curl -I https://www.blizflow.online
+curl -I https://bizflow.subhanh.com
             </div>
 
             <p>Expected response: <code>HTTP/2 200</code> (not 301/302 redirects)</p>
@@ -151,7 +148,7 @@ microsoft-identity-association.json
 
             <h4>Upload to:</h4>
             <div class="url">
-blizflow.subhanh.com/.well-known/microsoft-identity-association.json
+https://bizflow.subhanh.com/.well-known/microsoft-identity-association.json
             </div>
 
             <p><strong>Content:</strong></p>

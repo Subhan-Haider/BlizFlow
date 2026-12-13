@@ -1,3 +1,4 @@
+import { DOMAIN_CONFIG } from '@/config/domain';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
 
@@ -159,7 +160,7 @@ async function testOpenRouter(apiKey: string, preset?: string) {
     delete requestBody.models;
 
     // Get app URL for HTTP-Referer header
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com';
+    const appUrl = DOMAIN_CONFIG.BASE_URL;
 
     // First, test with a simple chat completion (more realistic test)
     let testResponse = await fetch('https://openrouter.ai/api/v1/chat/completions', {

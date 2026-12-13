@@ -1,3 +1,4 @@
+import { DOMAIN_CONFIG } from '@/config/domain';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminApp, adminDb } from '@/lib/firebase-admin';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -190,7 +191,7 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
     {
       id: 'general',
       appName: 'BlizFlow',
-      appUrl: process.env.NEXT_PUBLIC_APP_URL || 'blizflow.subhanh.com',
+      appUrl: DOMAIN_CONFIG.BASE_URL,
       supportEmail: 'hello@subhanh.com',
       timezone: 'UTC',
       currency: 'USD',

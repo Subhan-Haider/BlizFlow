@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next';
+import { PRODUCTION_ORIGIN } from '@/config/domain';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = 'blizflow.subhanh.com';
+    const baseUrl = PRODUCTION_ORIGIN;
 
     // List of all static routes in the application
     const routes = [

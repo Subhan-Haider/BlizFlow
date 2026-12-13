@@ -6,7 +6,7 @@
   "author": "BlizFlow",
   "license": "MIT",
   "private": true,
-  "homepage": "blizflow.subhanh.com",
+  "homepage": "https://bizflow.subhanh.com",
   "scripts": {
     "dev": "next dev --turbopack",
     "dev:webpack": "next dev",
