@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { Plus, Mail, Phone, Trash2, Building, Send, Sparkles, Loader2, X, Users, User, MapPin, StickyNote, Pencil, Eye, Edit } from 'lucide-react';
+import { Plus, Mail, Phone, Trash2, Building, Send, Sparkles, Loader2, Users, User, MapPin, StickyNote, Pencil, Eye, Edit } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { toast } from 'sonner';
 import { FeatureLock } from '@/components/FeatureLock';
@@ -83,7 +83,6 @@ function ClientsContent() {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState<any>(null);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [emailAttachments, setEmailAttachments] = useState<Array<{ filename: string; content: string; type: string }>>([]);
 
   const handleAddClient = async () => {
     if (!user || !name || !email) {
@@ -205,38 +204,6 @@ function ClientsContent() {
     } finally {
       setIsSavingNotes(false);
     }
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-
-    // Check total size limit (10MB)
-    const totalSize = files.reduce((acc, file) => acc + file.size, 0);
-    if (totalSize > 10 * 1024 * 1024) {
-      toast.error('Total attachments size cannot exceed 10MB');
-      // Reset input
-      e.target.value = '';
-      return;
-    }
-
-    files.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        if (result) {
-          // Extract base64 part only
-          const base64Content = result.split(',')[1];
-          setEmailAttachments(prev => [...prev, {
-            filename: file.name,
-            content: base64Content,
-            type: file.type || 'application/octet-stream'
-          }]);
-        }
-      };
-      reader.readAsDataURL(file);
-    });
-    // Reset input so the same file can be selected again if removed
-    e.target.value = '';
   };
 
   return (
@@ -396,7 +363,6 @@ function ClientsContent() {
                         setSelectedClient(client);
                         setEmailSubject(`Hello ${client.name}`);
                         setEmailContent(`Dear ${client.name},\n\nI hope this email finds you well.\n\nBest regards,\n${user?.displayName || 'Your Team'}`);
-                        setEmailAttachments([]);
                         setShowEmailModal(true);
                       }}
                       className="flex-1 bg-gradient-to-r from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200 dark:from-blue-900/20 dark:to-blue-900/30 dark:hover:from-blue-900/30 dark:hover:to-blue-900/40 text-blue-700 dark:text-blue-300 border-blue-300 dark:border-blue-700 font-medium"
@@ -472,34 +438,6 @@ function ClientsContent() {
                   </Button>
                 </div>
               </div>
-              <div>
-                <Label>Attachments</Label>
-                <div className="mt-2 space-y-2">
-                  <Input 
-                    type="file" 
-                    multiple 
-                    onChange={handleFileUpload} 
-                    className="cursor-pointer file:cursor-pointer file:bg-blue-50 file:text-blue-700 file:border-0 file:rounded-md file:px-4 file:py-1 file:mr-4 hover:file:bg-blue-100 dark:file:bg-blue-900/30 dark:file:text-blue-300"
-                  />
-                  {emailAttachments.length > 0 && (
-                    <div className="flex flex-col gap-2 mt-2 max-h-[150px] overflow-y-auto pr-2">
-                      {emailAttachments.map((att, index) => (
-                        <div key={index} className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-900/50 rounded-md border border-slate-100 dark:border-slate-800 text-sm">
-                          <span className="truncate max-w-[80%]">{att.filename}</span>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
-                            onClick={() => setEmailAttachments(prev => prev.filter((_, i) => i !== index))}
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
               <div className="flex gap-2 pt-2">
                 <Button
                   variant="outline"
@@ -509,7 +447,6 @@ function ClientsContent() {
                     setSelectedClient(null);
                     setEmailSubject('');
                     setEmailContent('');
-                    setEmailAttachments([]);
                   }}
                   disabled={sendingEmailId === selectedClient.id}
                 >
@@ -541,7 +478,6 @@ function ClientsContent() {
                           html: renderPlainTextEmail(emailSubject, emailContent),
                           text: emailContent,
                           emailPurpose: 'notifications',
-                          attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
                         }),
                       });
 
@@ -553,7 +489,6 @@ function ClientsContent() {
                         setSelectedClient(null);
                         setEmailSubject('');
                         setEmailContent('');
-                        setEmailAttachments([]);
                       } else {
                         toast.error(result.error || 'Failed to send email');
                       }

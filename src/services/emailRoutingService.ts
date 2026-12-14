@@ -213,7 +213,10 @@ class EmailRoutingService {
    * Send email using the appropriate provider based on purpose
    */
   async sendEmail(purpose: EmailPurpose, options: EmailOptions, retryCount: number = 0): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    if (shouldUseMailHub() && !options.attachments?.length) {
+    if (shouldUseMailHub()) {
+      if (options.attachments?.length) {
+        return { success: false, error: 'MailHub email does not support file attachments in BlizFlow.' };
+      }
       try {
         return { success: true, ...(await sendMailHubEmail(options)) };
       } catch (error) {

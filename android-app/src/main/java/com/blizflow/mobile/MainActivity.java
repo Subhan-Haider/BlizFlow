@@ -211,8 +211,7 @@ public final class MainActivity extends Activity {
         body.setFocusableInTouchMode(true);
 
         LinearLayout hero=card(FOREST);
-        TextView mark=brandMark();
-        mark.setTextColor(FOREST);
+        View mark=brandMark();
         mark.setBackground(shape(LIME,0));
         hero.addView(mark,new LinearLayout.LayoutParams(dp(48),dp(48)));
         add(hero,text("BlizFlow",36,Color.WHITE,true),20);

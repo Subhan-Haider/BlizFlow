@@ -1137,115 +1137,26 @@ export default function POSPage() {
         return;
       }
 
-      await sendEmailWithPNG(transaction, email.trim());
+      await sendReceiptEmail(transaction, email.trim());
     } else {
-      await sendEmailWithPNG(transaction, customerEmail);
+      await sendReceiptEmail(transaction, customerEmail);
     }
   };
 
-  const sendEmailWithPNG = async (transaction: POSTransaction, email: string) => {
+  const sendReceiptEmail = async (transaction: POSTransaction, email: string) => {
     try {
-      // Check if PNG attachment is enabled (default to true if not set)
-      const includePNG = savedReceiptSettings?.emailIncludePNG !== false;
-
-      let pngAttachment: { content: string; filename: string } | undefined;
-
-      if (includePNG) {
-        // Open receipt in modal temporarily to capture it
-        setCurrentTransaction(transaction);
-        setShowReceipt(true);
-
-        // Wait for modal to render and images to load
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Find the receipt element
-        let receiptElement = document.querySelector('[data-receipt-content]') as HTMLElement;
-        if (!receiptElement) {
-          const altElement = document.querySelector('.font-mono') as HTMLElement;
-          if (!altElement) {
-            console.warn('Receipt element not found. Sending email without PNG attachment.');
-            setShowReceipt(false);
-            // Continue to send email without PNG
-          } else {
-            receiptElement = altElement;
-          }
-        }
-
-        if (receiptElement) {
-          try {
-            // Wait for all images to load
-            const images = receiptElement.querySelectorAll('img');
-            await Promise.all(Array.from(images).map(img => {
-              if (img.complete) return Promise.resolve();
-              return new Promise((resolve, reject) => {
-                img.onload = resolve;
-                img.onerror = resolve; // Continue even if image fails
-                setTimeout(resolve, 2000); // Timeout after 2 seconds
-              });
-            }));
-
-            // Generate PNG with high quality settings
-            const html2canvas = (await import('html2canvas')).default;
-            const canvas = await html2canvas(receiptElement, {
-              backgroundColor: '#ffffff',
-              logging: false,
-              useCORS: true,
-              allowTaint: true,
-              imageTimeout: 15000,
-              removeContainer: false,
-              width: receiptElement.scrollWidth,
-              height: receiptElement.scrollHeight,
-              windowWidth: receiptElement.scrollWidth,
-              windowHeight: receiptElement.scrollHeight,
-            } as any);
-
-            // Convert to base64 with maximum quality
-            const pngDataUrl = canvas.toDataURL('image/png', 1.0);
-            const base64Content = pngDataUrl.split(',')[1]; // Remove data:image/png;base64, prefix
-
-            // Validate base64 content
-            if (!base64Content || base64Content.length < 100) {
-              throw new Error('Generated PNG is too small or invalid');
-            }
-
-            pngAttachment = {
-              content: base64Content,
-              filename: `receipt-${transaction.transactionNumber || transaction.id}.png`
-            };
-          } catch (pngError) {
-            console.warn('Failed to generate PNG, sending email without attachment:', pngError);
-            pngAttachment = undefined;
-          }
-        }
-
-        // Close modal
-        setShowReceipt(false);
+      if (!transaction.id || !businessId) {
+        throw new Error('Transaction and workspace are required');
       }
-
-      // Send email with or without PNG attachment
-      if (!transaction.id) {
-        throw new Error('Transaction ID is required');
-      }
-      const result = await posService.sendEmailReceipt(
-        user?.uid || '',
-        transaction.id,
-        email,
-        pngAttachment
-      );
-
+      const result = await posService.sendEmailReceipt(businessId, transaction.id, email);
       if (result.success) {
-        if (pngAttachment) {
-          toast.success('Receipt with PNG attachment sent to email successfully!');
-        } else {
-          toast.success('Receipt sent to email successfully!');
-        }
+        toast.success('Receipt sent to email successfully!');
       } else {
         toast.error(result.error || 'Failed to send email receipt');
       }
     } catch (error: any) {
       console.error('Error sending email receipt:', error);
       toast.error('Failed to send email receipt. Please try again.');
-      setShowReceipt(false);
     }
   };
 
@@ -1948,10 +1859,6 @@ export default function POSPage() {
                           const emailSubject = event.target.value;
                           setReceiptSettings(current => current ? { ...current, emailSubject } : current);
                         }} />
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Switch id="pos-email-image" className="data-[state=checked]:bg-emerald-700" checked={receiptSettings?.emailIncludePNG !== false} onCheckedChange={emailIncludePNG => setReceiptSettings(current => current ? { ...current, emailIncludePNG } : current)} />
-                        <Label htmlFor="pos-email-image">Attach receipt image when available</Label>
                       </div>
                     </div>
                   </details>

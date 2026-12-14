@@ -749,8 +749,7 @@ class POSService {
   async sendEmailReceipt(
     userId: string,
     transactionId: string,
-    customerEmail: string,
-    pngAttachment?: { content: string; filename: string }
+    customerEmail: string
   ): Promise<{ success: boolean; error?: string }> {
     try {
       const transaction = await this.getTransaction(userId, transactionId);
@@ -763,28 +762,8 @@ class POSService {
       const receiptSettings = await posReceiptService.getReceiptSettings(userId);
       const configuredName = receiptSettings?.storeName;
       const storeName = (configuredName !== 'Your Store Name' && configuredName) || userDoc.data()?.companyName || userDoc.data()?.displayName || 'Your Store';
-      const storeEmail = userDoc.data()?.email || process.env.SMTP_USER || 'noreply@blizflow.online';
-
       // Generate receipt HTML
       const receiptHTML = this.generateReceiptHTML(transaction, storeName, receiptSettings, 'email');
-
-      // Prepare attachments
-      const attachments: Array<{ content: string; filename: string; type?: string; disposition?: string }> = [];
-      if (pngAttachment && receiptSettings?.emailIncludePNG !== false) {
-        // Ensure content is base64 string (not data URL)
-        let content = pngAttachment.content;
-        if (content.startsWith('data:')) {
-          // Remove data URL prefix if present
-          content = content.replace(/^data:[^;]+;base64,/, '');
-        }
-
-        attachments.push({
-          content: content,
-          filename: pngAttachment.filename,
-          type: 'image/png',
-          disposition: 'attachment',
-        });
-      }
 
       // Send email via API
       const response = await emailRequest('/api/email/send-automated', {
@@ -806,13 +785,12 @@ class POSService {
             : `Receipt #${transaction.transactionNumber} from ${storeName}`,
           html: receiptHTML,
           text: `Receipt #${transaction.transactionNumber}\n\nTotal: $${transaction.total.toFixed(2)}\nDate: ${transaction.createdAt.toLocaleDateString()}\n\nThank you for your purchase!`,
-          attachments: attachments.length > 0 ? attachments : undefined,
         }),
       });
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to send email');
+        throw new Error(error.error || error.message || 'Failed to send email');
       }
 
       return { success: true };

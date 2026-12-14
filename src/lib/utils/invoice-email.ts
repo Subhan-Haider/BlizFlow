@@ -72,7 +72,7 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
   <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
     <p>Dear ${invoice.clientName},</p>
 
-    <p>Please find attached your invoice <strong>#${invoice.invoiceNumber}</strong>.</p>
+    <p>Here are the details for invoice <strong>#${invoice.invoiceNumber}</strong>.</p>
 
     <div style="margin: 20px 0; padding: 15px; background: #f0f6f3; border-left: 4px solid #9ab8a9;">
       <p style="margin: 5px 0;"><strong>Issue Date:</strong> ${formatDate(invoice.issueDate)}</p>
@@ -191,19 +191,6 @@ export async function sendInvoiceEmail(
     text = generateInvoiceEmailText(invoice);
   }
 
-  // Get user's email format preference
-  // Note: This will be handled server-side in the API route
-  // We'll pass userId if available, otherwise the API will use default
-  let userId: string | undefined;
-  try {
-    if (typeof window !== 'undefined') {
-      const { auth } = await import('@/firebase');
-      userId = auth.currentUser?.uid;
-    }
-  } catch (error) {
-    console.warn('Could not get user ID:', error);
-  }
-
   try {
     const response = await emailRequest('/api/send-invoice-email', {
       method: 'POST',
@@ -211,14 +198,10 @@ export async function sendInvoiceEmail(
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: senderEmail,
         to: invoice.clientEmail,
         subject,
         html,
         text,
-        invoiceNumber: invoice.invoiceNumber,
-        invoice: invoice, // Include invoice data for PDF attachment
-        userId: userId, // Pass userId so API can fetch user's format preference
       }),
     });
 

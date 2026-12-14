@@ -10,6 +10,9 @@ export async function POST(request: NextRequest) {
     }
     const body = await request.json();
     const { recipients, subject, html, text, emailPurpose, variables, from, attachments } = body;
+    if (shouldUseMailHub() && attachments?.length) {
+      return NextResponse.json({ success: false, error: 'MailHub email does not support file attachments in BlizFlow.' }, { status: 422 });
+    }
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {
       return NextResponse.json(
@@ -27,7 +30,7 @@ export async function POST(request: NextRequest) {
 
     // Get from email - use provided email, or get from API settings, or use default
     let fromEmail = from;
-    if (!fromEmail) {
+    if (!fromEmail && !shouldUseMailHub()) {
       try {
         const { doc, getDoc } = await import('firebase/firestore');
         const { db } = await import('@/firebase');
@@ -61,7 +64,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { 
           success: false, 
-          error: result.errors ? result.errors[0].split(': ').slice(1).join(': ') : 'Failed to send email. Please check your SMTP settings.' 
+          error: result.errors?.[0]?.split(': ').slice(1).join(': ') || 'Failed to send email.'
         },
         { status: 500 }
       );

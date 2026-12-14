@@ -67,7 +67,10 @@ export async function POST(request: NextRequest) {
     finalHtml = finalHtml.replace(/{{appUrl}}/g, appUrl);
     finalText = finalText.replace(/{{appUrl}}/g, appUrl);
 
-    if (shouldUseMailHub() && !attachments?.length) {
+    if (shouldUseMailHub()) {
+      if (attachments?.length) {
+        return NextResponse.json({ success: false, error: 'MailHub email does not support file attachments in BlizFlow.' }, { status: 422 });
+      }
       const result = await sendMailHubEmail({ to: email, subject: finalSubject, html: finalHtml, text: finalText });
       return NextResponse.json({ success: true, ...result });
     }
