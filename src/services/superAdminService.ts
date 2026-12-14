@@ -1,10 +1,9 @@
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, getAuth } from 'firebase/auth';
+import { signInWithEmailAndPassword, getAuth } from 'firebase/auth';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
 
 const DEFAULT_SUPER_ADMIN_EMAIL = 'info@santabox.shop';
-const DEFAULT_SUPER_ADMIN_PASSWORD = 'Syed@2023';
 
 // Additional super admin emails
 const SUPER_ADMIN_EMAILS = [
@@ -103,97 +102,6 @@ class SuperAdminService {
       }
 
       return { success: false, message: errorMessage };
-    }
-  }
-
-  /**
-   * Initialize super admin account
-   * Creates the account if it doesn't exist
-   * @param email - Email address for super admin (optional, defaults to default email)
-   * @param password - Password for super admin (optional, defaults to default password)
-   */
-  async initializeSuperAdmin(
-    email?: string,
-    password?: string
-  ): Promise<{ success: boolean; message: string }> {
-    try {
-      const adminEmail = email || DEFAULT_SUPER_ADMIN_EMAIL;
-      const adminPassword = password || DEFAULT_SUPER_ADMIN_PASSWORD;
-
-      // Check if super admin already exists in Firestore
-      const existingAdmin = await this.getSuperAdminByEmail(adminEmail);
-      if (existingAdmin) {
-        return { success: true, message: 'Super admin already exists. You can sign in with your credentials.' };
-      }
-
-      // Use a temporary secondary Firebase app for super admin initialization
-      const firebaseConfig = {
-        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU",
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "invoicing-system-1889d.firebaseapp.com",
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "invoicing-system-1889d",
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "invoicing-system-1889d.firebasestorage.app",
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "395808219706",
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:395808219706:web:babdc911a85ab9e308cb03",
-      };
-
-      const secondaryAppName = `TempSuperAdminApp_${Date.now()}`;
-      let secondaryApp;
-
-      try {
-        secondaryApp = initializeApp(firebaseConfig, secondaryAppName);
-        const secondaryAuth = getAuth(secondaryApp);
-
-        // Try to sign in to check if account exists in Auth
-        try {
-          const userCredential = await signInWithEmailAndPassword(secondaryAuth, adminEmail, adminPassword);
-          const user = userCredential.user;
-          if (user) {
-            // Account exists in Auth, update Firestore
-            await this.promoteToSuperAdmin(user.uid, adminEmail);
-            await deleteApp(secondaryApp);
-            return { success: true, message: 'Super admin account activated successfully!' };
-          }
-        } catch (error: any) {
-          // Account doesn't exist, create it
-          if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
-            // Create new super admin account
-            const userCredential = await createUserWithEmailAndPassword(
-              secondaryAuth,
-              adminEmail,
-              adminPassword,
-            );
-
-            if (userCredential.user) {
-              await this.promoteToSuperAdmin(userCredential.user.uid, adminEmail);
-              await deleteApp(secondaryApp);
-              return { success: true, message: 'Super admin account created successfully! You can now sign in.' };
-            }
-          } else {
-            throw error;
-          }
-        }
-
-        return { success: false, message: 'Failed to access user account during initialization' };
-      } catch (error: any) {
-        if (secondaryApp) await deleteApp(secondaryApp);
-        console.error('Error initializing super admin:', error);
-        let errorMessage = 'Failed to initialize super admin';
-
-        if (error.code === 'auth/email-already-in-use') {
-          errorMessage = 'This email is already registered. Please sign in instead.';
-        } else if (error.code === 'auth/weak-password') {
-          errorMessage = 'Password is too weak. Please use a stronger password.';
-        } else if (error.code === 'auth/invalid-email') {
-          errorMessage = 'Invalid email address. Please check your email.';
-        } else if (error.message) {
-          errorMessage = error.message;
-        }
-
-        return { success: false, message: errorMessage };
-      }
-    } catch (error: any) {
-      console.error('Fatal error in initializeSuperAdmin:', error);
-      return { success: false, message: 'Failed to initialize super admin: ' + error.message };
     }
   }
 

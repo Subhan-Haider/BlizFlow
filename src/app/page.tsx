@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, Boxes, FileText, Users } from 'lucide-react';
+import { ArrowRight, Boxes, FileText, Github, Users } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicAccountLink } from '@/components/PublicAccountLink';
@@ -46,6 +46,16 @@ export default function HomePage() {
             <Link href="/features" className="py-2 text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
               Explore features
             </Link>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-2.5 text-sm text-stone-600">
+            <span>Open source under the MIT License.</span>
+            <a
+              href="https://github.com/Subhan-Haider/BlizFlow"
+              className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+            >
+              <Github aria-hidden="true" size={17} />
+              View on GitHub
+            </a>
           </div>
         </section>
 

@@ -4,7 +4,7 @@ import * as dotenv from 'dotenv';
 import * as path from 'path';
 
 // Load environment variables
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: [path.resolve(__dirname, '../.env.local'), path.resolve(__dirname, '../.env')] });
 
 const firebaseConfig = {
     projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
@@ -29,17 +29,24 @@ async function updatePaymentKeys() {
 
     const settingsRef = db.collection('systemSettings').doc('api');
 
-    const paymentData = {
-        // PayPal Sandbox
-        paypalClientId: 'AcnzWpC27eR6_XfO_9zY8E4Z8X... (truncated)', // Use actual provided keys
-        paypalSecret: 'EHLp... (truncated)',
-        paypalSandbox: true,
-        paypalEnabled: true,
+    const paypalClientId = process.env.PAYPAL_CLIENT_ID?.trim();
+    const paypalSecret = process.env.PAYPAL_CLIENT_SECRET?.trim();
+    const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim();
+    const stripeSecretKey = process.env.STRIPE_SECRET_KEY?.trim();
+    const stripeRestrictedKey = process.env.STRIPE_RESTRICTED_KEY?.trim();
 
-        // Stripe Test Keys
-        stripePublishableKey: 'pk_test_51QUlU2G3u36p... (truncated)',
-        stripeSecretKey: 'sk_test_51QUlU2G3u36p825t6tW3v... (truncated)',
-        stripeRestrictedKey: 'rk_test_51QUlU2G3u36p825t9G7... (truncated)',
+    if (!paypalClientId || !paypalSecret || !stripePublishableKey || !stripeSecretKey) {
+        throw new Error('Set PayPal and Stripe credentials before updating payment settings.');
+    }
+
+    const paymentData = {
+        paypalClientId,
+        paypalSecret,
+        paypalSandbox: process.env.PAYPAL_SANDBOX !== 'false',
+        paypalEnabled: true,
+        stripePublishableKey,
+        stripeSecretKey,
+        ...(stripeRestrictedKey ? { stripeRestrictedKey } : {}),
         stripeEnabled: true,
 
         updatedAt: new Date().toISOString(),
@@ -73,4 +80,7 @@ async function updatePaymentKeys() {
     }
 }
 
-updatePaymentKeys();
+updatePaymentKeys().catch(error => {
+    console.error(error instanceof Error ? error.message : 'Could not update payment settings.');
+    process.exitCode = 1;
+});

@@ -24,6 +24,14 @@ OAUTH_SETUP_STATUS.md
 # misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+service-account*.json
+*.service-account.json
 
 # debug
 npm-debug.log*

@@ -12,11 +12,11 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const clientId = process.env.CALENDLY_CLIENT_ID || 'XhTthl3NEfLoR3Orr3flddOndZYoJmYwr-B1jHoAhCg';
-        const clientSecret = process.env.CALENDLY_CLIENT_SECRET || 'CFdsDKcwTLucpNdREz67tlbmq2AmUawZEVSidMMfjiI';
+        const clientId = process.env.CALENDLY_CLIENT_ID?.trim();
+        const clientSecret = process.env.CALENDLY_CLIENT_SECRET?.trim();
 
-        if (!clientSecret) {
-            console.error('Calendly Client Secret is not configured');
+        if (!clientId || !clientSecret) {
+            console.error('Calendly OAuth credentials are not configured');
             return NextResponse.json(
                 { error: 'Calendly integration is not properly configured.' },
                 { status: 500 }

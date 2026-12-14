@@ -1,11 +1,4 @@
-// HuggingFace API Service for AI models
-
-// For client-side code, we need NEXT_PUBLIC_ prefix
-// Fallback to direct key for development (not recommended for production)
-const HF_API_KEY = 
-  process.env.NEXT_PUBLIC_HF_API_KEY || 
-  process.env.HF_API_KEY ||
-  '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'; // Fallback for development
+import 'server-only';
 
 export interface HuggingFaceResponse {
   generated_text?: string;
@@ -17,7 +10,8 @@ export async function callHuggingFaceModel(
   inputs: string,
   parameters?: Record<string, any>
 ): Promise<string> {
-  if (!HF_API_KEY) {
+  const apiKey = process.env.HF_API_KEY?.trim();
+  if (!apiKey) {
     throw new Error('HuggingFace API key is not configured');
   }
 
@@ -28,7 +22,7 @@ export async function callHuggingFaceModel(
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${HF_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
           inputs,

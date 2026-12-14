@@ -1,5 +1,5 @@
 # 🚨 CRITICAL: Copy this content to your .env.local file
-# Location: H:\11\INV PRO\.env.local (create this file)
+# Create .env.local in the repository root.
 
 # Firebase Configuration
 NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU
@@ -19,13 +19,13 @@ FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY_HERE\n-----E
 
 # OAuth Client Credentials (CRITICAL - Add these to fix "deleted_client" error)
 FIREBASE_CLIENT_ID=395808219706-4l0uvrq7sd89eoc8h2thg77chaaa12mr.apps.googleusercontent.com
-FIREBASE_CLIENT_SECRET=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
+FIREBASE_CLIENT_SECRET=<your-server-side-oauth-client-secret>
 
 # SMTP Configuration (for email sending)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=setupg98@gmail.com
-SMTP_PASS=nhdgbprephbbfzjx
+SMTP_PASS=<your-smtp-app-password>
 
 
 # Application Configuration
@@ -40,7 +40,7 @@ NEXT_PUBLIC_VERCEL_ENV=development
 # =================================================================
 # INSTRUCTIONS:
 # 1. Copy this entire content
-# 2. Create a new file named ".env.local" in your project root (H:\11\INV PRO\.env.local)
+# 2. Create a new file named ".env.local" in the repository root
 # 3. Paste this content into the .env.local file
 # 4. Replace YOUR_PRIVATE_KEY_HERE with your actual Firebase service account private key
 # 5. Replace YOUR_GMAIL_APP_PASSWORD with your Gmail app password
@@ -58,3 +58,17 @@ can select just one of those formats. POS receipt emails include an HTML file an
 when enabled in POS receipt settings, a PNG image.
 Other production message routes do not accept file attachments.
 Other routes that support local SMTP use it only in development when no MailHub key is set.
+
+# Optional server-side integrations
+CALENDLY_CLIENT_ID=
+CALENDLY_CLIENT_SECRET=
+OPENROUTER_API_KEY=
+HF_API_KEY=
+STRIPE_SECRET_KEY=
+STRIPE_RESTRICTED_KEY=
+STRIPE_WEBHOOK_SECRET=
+PAYPAL_CLIENT_SECRET=
+
+Set server-side values in the hosting environment for deployment. Use GitHub
+Actions secrets only when a workflow needs a value. Public Firebase web config
+and payment publishable keys can be used in client code.

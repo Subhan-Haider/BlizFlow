@@ -1,12 +1,5 @@
 // OpenRouter API Service for AI features
 
-// For client-side code, we need NEXT_PUBLIC_ prefix
-// Fallback to direct key for development (not recommended for production)
-const OPENROUTER_API_KEY = 
-  process.env.NEXT_PUBLIC_OPENROUTER_API_KEY || 
-  process.env.OPENROUTER_API_KEY ||
-  '6780cf415ddd0cd68dcdfde884088da86ed422c2192a8e8552925913bf98c109'; // Fallback for development
-
 export interface OpenRouterMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
