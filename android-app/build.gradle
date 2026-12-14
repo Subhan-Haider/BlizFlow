@@ -18,8 +18,8 @@ android {
         applicationId 'com.blizflow.mobile'
         minSdk 26
         targetSdk 36
-        versionCode 1
-        versionName '1.0'
+        versionCode 6
+        versionName '1.5'
         buildConfigField 'String', 'FIREBASE_API_KEY', quote(providers.gradleProperty('blizflowFirebaseApiKey').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_API_KEY')).get())
         buildConfigField 'String', 'FIREBASE_PROJECT_ID', quote(providers.gradleProperty('blizflowFirebaseProjectId').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_PROJECT_ID')).get())
         buildConfigField 'String', 'APP_SERVER', quote(providers.gradleProperty('blizflowServer').orElse('https://blizflow.subhanh.com').get())

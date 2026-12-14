@@ -1,7 +1,8 @@
 param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$Jdk = $env:JAVA_HOME,
-    [string]$Server = 'https://blizflow.subhanh.com'
+    [string]$Server = 'https://blizflow.subhanh.com',
+    [string]$DebugKeystore
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,7 +61,7 @@ Invoke-AndroidBuildTool (Join-Path $toolsPath 'aapt2.exe') @('compile','--dir',(
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'aapt2.exe') @(
     'link','-I',$androidJar,'--manifest',$manifest,
     '--min-sdk-version','26','--target-sdk-version','36',
-    '--version-code','1','--version-name','1.0','-o',$unsigned,$resourceZip
+    '--version-code','6','--version-name','1.5','-o',$unsigned,$resourceZip
 )
 $javaSources = @(Get-ChildItem -LiteralPath (Join-Path $source 'java') -Filter '*.java' -Recurse -File | Select-Object -ExpandProperty FullName)
 Invoke-AndroidBuildTool (Join-Path $javaBin 'javac.exe') (@('-encoding','UTF-8','-source','17','-target','17','-classpath',$androidJar,'-d',$classes,$buildConfig)+$javaSources)
@@ -69,7 +70,12 @@ Invoke-AndroidBuildTool (Join-Path $javaBin 'jar.exe') @('--create','--file',$ar
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'd8.bat') @('--min-api','26','--lib',$androidJar,'--output',$dex,$archive)
 Invoke-AndroidBuildTool (Join-Path $javaBin 'jar.exe') @('--update','--file',$unsigned,'-C',$dex,'classes.dex')
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'zipalign.exe') @('-f','4',$unsigned,$aligned)
-$key = Join-Path $output 'debug.keystore'
+$key = $DebugKeystore
+if (-not $key) {
+    $studioKey = Join-Path $env:USERPROFILE '.android\debug.keystore'
+    $key = if (Test-Path -LiteralPath $studioKey) { $studioKey } else { Join-Path $output 'debug.keystore' }
+}
+if ($DebugKeystore -and -not (Test-Path -LiteralPath $key)) { throw 'The specified debug keystore does not exist.' }
 if (-not (Test-Path -LiteralPath $key)) {
     Invoke-AndroidBuildTool (Join-Path $javaBin 'keytool.exe') @(
         '-genkeypair','-keystore',$key,'-storepass','android','-keypass','android','-alias','androiddebugkey',

@@ -40,6 +40,24 @@ Open [http://localhost:3000](http://localhost:3000). The development server uses
 
 ## Build and test
 
+### Native Android
+
+Open `android-app` in Android Studio. The app uses Android UI controls, with Firebase for account sign-in and workspace data. The demo works without an account.
+
+The native workspace includes invoice drafts, clients, inventory, expenses, orders, POS cash sales and history, CRM contacts and deals, notes, projects, notifications, reports, and a Profit Split calculator. You can view invoice details, edit draft line items and totals, and share a PDF from Android. The Android register records cash received and updates stock. Online card checkout and workspace administration are available on the web.
+
+Use **Search** to find pages and recent records across the sections your account can access. Use **Account** to change your workspace name, phone, company, address, or bio.
+
+**Home** shows recent invoice and client totals and six months of paid invoices grouped by currency. **Notifications** lets you filter, mark messages read or unread, and archive or restore them. The notification inbox syncs with the web workspace. Android system push delivery is not yet included.
+
+On Windows, with Android SDK 36, build tools 36.0.0, and a JDK installed, you can also build a debug APK from the repository root.
+
+```powershell
+& .\android-app\build-apk.ps1
+```
+
+The APK is written to `android-app/build/outputs/BlizFlow-Android-debug.apk`. Accounts with two-factor authentication require the BlizFlow server to have its two-factor endpoint deployed. The default server is the current BlizFlow host. Use `-Server` on the script, or `-PblizflowServer` with Gradle, to build for another deployed BlizFlow origin.
+
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Create a production build |
@@ -56,6 +74,7 @@ Open [http://localhost:3000](http://localhost:3000). The development server uses
 | `src/firebase` | Firebase client setup, authentication, and Firestore hooks |
 | `src/lib` | Shared utilities and Firebase Admin setup |
 | `src/services` | Business and integration logic |
+| `android-app` | Native Android app and APK build script |
 | `desktop-app` | Electron desktop app |
 | `firestore.rules` | Firestore access rules |
 

@@ -19,7 +19,8 @@ final class WorkspaceApi {
     }
 
     static final class Session {
-        String uid, email, idToken, refreshToken, proof;
+        String uid, email, refreshToken, proof;
+        volatile String idToken;
         long expiresAt;
         JSONObject profile;
         JSONObject permissions;
@@ -29,7 +30,11 @@ final class WorkspaceApi {
     static final class Record {
         final String id;
         final JSONObject fields;
-        Record(String id, JSONObject fields) { this.id = id; this.fields = fields; }
+        final String updateTime;
+        Record(String id, JSONObject fields) { this(id, fields, ""); }
+        Record(String id, JSONObject fields, String updateTime) {
+            this.id = id; this.fields = fields; this.updateTime = updateTime;
+        }
 
         JSONObject field(String name) {
             return fields.optJSONObject(name) == null ? new JSONObject() : fields.optJSONObject(name);
@@ -65,6 +70,18 @@ final class WorkspaceApi {
         final boolean ready;
         final String method;
         Challenge(boolean ready, String method) { this.ready = ready; this.method = method; }
+    }
+
+    record SaleItem(String id, String name, long priceCents, long stock, boolean inventory, String updateTime) {}
+    record SaleLine(SaleItem item, int quantity) {}
+    record SaleCatalog(List<SaleItem> items, double taxPercent) {}
+    record ProfileUpdate(String name, String phone, String company, String address, String bio) {
+        void validate() {
+            if (name.trim().isEmpty() || name.length()>120)
+                throw new IllegalArgumentException("Enter a name up to 120 characters.");
+            if (phone.length()>40 || company.length()>160 || address.length()>500 || bio.length()>500)
+                throw new IllegalArgumentException("Use up to 40 characters for phone, 160 for company, and 500 for address and bio.");
+        }
     }
 
     private static final String FIRESTORE = "https://firestore.googleapis.com/v1/projects/" +
@@ -108,7 +125,9 @@ final class WorkspaceApi {
     }
 
     private void ensureToken(Session session) throws Exception {
-        if (session.idToken == null || System.currentTimeMillis() >= session.expiresAt) refresh(session);
+        synchronized (session) {
+            if (session.idToken == null || System.currentTimeMillis() >= session.expiresAt) refresh(session);
+        }
     }
 
     Challenge loadAccess(Session session) throws Exception {
@@ -143,6 +162,54 @@ final class WorkspaceApi {
         return name.isEmpty() ? session.email : name;
     }
 
+    Record loadProfile(Session session) throws Exception {
+        if (!session.accessReady) throw new Failure(403, "Sign in before opening your profile.");
+        ensureToken(session);
+        Record profile=readOptional(session,"users/"+encode(session.uid));
+        return profile==null?new Record(session.uid,new JSONObject()):profile;
+    }
+
+    Record saveProfile(Session session,Record profile,ProfileUpdate update) throws Exception {
+        if (!session.accessReady || !session.uid.equals(profile.id))
+            throw new Failure(403,"Sign in before changing your profile.");
+        update.validate();
+        ensureToken(session);
+        JSONObject fields=new JSONObject()
+                .put("name",stringValue(update.name())).put("phone",stringValue(update.phone()))
+                .put("company",stringValue(update.company())).put("address",stringValue(update.address()))
+                .put("bio",stringValue(update.bio())).put("updatedAt",stringValue(Instant.now().toString()));
+        JSONObject precondition;
+        if(profile.updateTime.isEmpty()){
+            fields.put("email",stringValue(session.email)).put("createdAt",stringValue(Instant.now().toString()));
+            precondition=new JSONObject().put("exists",false);
+        } else {
+            precondition=new JSONObject().put("updateTime",profile.updateTime);
+        }
+        JSONArray mask=new JSONArray();
+        fields.keys().forEachRemaining(mask::put);
+        String name="projects/"+BuildConfig.FIREBASE_PROJECT_ID+"/databases/(default)/documents/users/"+session.uid;
+        JSONObject write=new JSONObject().put("update",new JSONObject().put("name",name).put("fields",fields))
+                .put("updateMask",new JSONObject().put("fieldPaths",mask)).put("currentDocument",precondition);
+        JSONObject result;
+        try {
+            result=request(FIRESTORE.substring(0,FIRESTORE.length()-1)+":commit","POST","application/json",
+                    new JSONObject().put("writes",new JSONArray().put(write)).toString(),session,false);
+        } catch(Failure failure) {
+            if(failure.code==409 || failure.getMessage().toLowerCase(java.util.Locale.ROOT).contains("precondition"))
+                throw new Failure(409,"This profile changed elsewhere. Reopen it to load the latest version.");
+            throw failure;
+        }
+        JSONObject merged=new JSONObject(profile.fields.toString());
+        for(var keys=fields.keys();keys.hasNext();){
+            String key=keys.next();
+            merged.put(key,fields.get(key));
+        }
+        session.profile=merged;
+        JSONArray writes=result.optJSONArray("writeResults");
+        JSONObject written=writes==null?null:writes.optJSONObject(0);
+        return new Record(session.uid,merged,written==null?profile.updateTime:written.optString("updateTime",profile.updateTime));
+    }
+
     static boolean isStaff(Session session) {
         String role = new Record("", session.profile == null ? new JSONObject() : session.profile).value("role");
         return "staff".equals(role) || "customer".equals(role);
@@ -151,8 +218,14 @@ final class WorkspaceApi {
     boolean canRead(Session session, String collection) {
         if (!session.accessReady) return false;
         if (!isStaff(session)) return true;
+        String feature = switch (collection) {
+            case "contacts", "deals" -> "crm";
+            case "posTransactions" -> "pos";
+            default -> collection;
+        };
         Record permissions = new Record("", session.permissions);
-        return permissions.includes("permissions", collection) && !permissions.includes("deniedPermissions", collection);
+        return "pushNotifications".equals(collection) ||
+                (permissions.includes("permissions", feature) && !permissions.includes("deniedPermissions", feature));
     }
 
     void sendCode(Session session) throws Exception { secondFactor(session, "send", null); }
@@ -197,6 +270,9 @@ final class WorkspaceApi {
     List<Record> list(Session session, String name) throws Exception {
         if (!canRead(session, name)) throw new Failure(403, "Your workspace role can’t open this section.");
         ensureToken(session);
+        if ("orders".equals(name) || "posTransactions".equals(name) || "pushNotifications".equals(name)) {
+            return listWorkspaceRecords(session, name);
+        }
         JSONObject result = request(collectionUrl(session, name) + "?pageSize=50&orderBy=" + encode("createdAt desc"),
                 "GET", null, null, session, false);
         JSONArray entries = result.optJSONArray("documents");
@@ -205,12 +281,199 @@ final class WorkspaceApi {
         return records;
     }
 
+    private List<Record> listWorkspaceRecords(Session session, String name) throws Exception {
+        String owner = new Record("", session.profile).value("ownerId");
+        String key = "orders".equals(name) ? "ownerId" : "userId";
+        String account = ("orders".equals(name) || "posTransactions".equals(name)) &&
+                isStaff(session) && !owner.isEmpty() ? owner : session.uid;
+        JSONObject filter = new JSONObject().put("field", new JSONObject().put("fieldPath", key))
+                .put("op", "EQUAL").put("value", stringValue(account));
+        JSONObject query = new JSONObject().put("from", new JSONArray().put(new JSONObject().put("collectionId", name)))
+                .put("where", new JSONObject().put("fieldFilter", filter));
+        boolean hasDateIndex = !"orders".equals(name) && !"posProducts".equals(name);
+        query.put("limit", hasDateIndex ? 50 : 100);
+        if (hasDateIndex) {
+            query.put("orderBy", new JSONArray().put(new JSONObject()
+                    .put("field", new JSONObject().put("fieldPath", "createdAt")).put("direction", "DESCENDING")));
+        }
+        JSONArray results;
+        try {
+            results = queryDocuments(session, query);
+        } catch (Failure failure) {
+            if (!hasDateIndex || failure.code != 400 ||
+                    !failure.getMessage().toLowerCase(java.util.Locale.ROOT).contains("index")) throw failure;
+            query.remove("orderBy");
+            query.put("limit", 100);
+            results = queryDocuments(session, query);
+        }
+        List<Record> records = new ArrayList<>();
+        for (int index = 0; index < results.length(); index++) {
+            JSONObject item = results.getJSONObject(index).optJSONObject("document");
+            if (item != null) records.add(parseRecord(item));
+        }
+        records.sort((left, right) -> right.value("createdAt").compareTo(left.value("createdAt")));
+        return records.subList(0, Math.min(50, records.size()));
+    }
+
+    SaleCatalog cashCatalog(Session session) throws Exception {
+        if (!canRead(session, "posTransactions") || isStaff(session)) throw new Failure(403, "Your role cannot record a cash sale.");
+        ensureToken(session);
+        List<SaleItem> items = new ArrayList<>();
+        for (Record record : list(session, "inventory")) {
+            if (record.flag("sellInPOS")) addSaleItem(items, record, true);
+        }
+        for (Record record : listWorkspaceRecords(session, "posProducts")) {
+            if (record.flag("enabled")) addSaleItem(items, record, false);
+        }
+        Record settings = readOptional(session, "posReceiptSettings/" + encode(session.uid));
+        double tax = settings != null && !settings.value("defaultTaxRate").isEmpty()
+                ? settings.number("defaultTaxRate") * 100 : 8;
+        return new SaleCatalog(items, Math.max(0, Math.min(100, tax)));
+    }
+
+    private static void addSaleItem(List<SaleItem> items, Record record, boolean inventory) {
+        if (record.value("price").isEmpty() || record.updateTime.isEmpty()) return;
+        double price = record.number("price");
+        if (!Double.isFinite(price) || price < 0) return;
+        long available = inventory ? (long) record.number("quantity") :
+                record.value("stock").isEmpty() ? -1 : (long) record.number("stock");
+        if (available != 0) items.add(new SaleItem(record.id, record.value("name"), Math.round(price * 100),
+                available, inventory, record.updateTime));
+    }
+
+    static long saleSubtotal(List<SaleLine> lines) {
+        long result = 0;
+        for (SaleLine line : lines) result = Math.addExact(result, Math.multiplyExact(line.item().priceCents(), line.quantity()));
+        return result;
+    }
+
+    static long saleTax(long subtotal, java.math.BigDecimal percent) {
+        return percent.multiply(java.math.BigDecimal.valueOf(subtotal)).movePointLeft(2)
+                .setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+    }
+
+    void recordCashSale(Session session, String saleId, List<SaleLine> lines, long tax, long cash) throws Exception {
+        if (!canRead(session, "posTransactions") || isStaff(session)) throw new Failure(403, "Your role cannot record a cash sale.");
+        if (lines.isEmpty() || !saleId.matches("[0-9a-f-]{36}")) throw new Failure(400, "Add items before recording the sale.");
+        long subtotal = saleSubtotal(lines);
+        long total = Math.addExact(subtotal, tax);
+        if (tax < 0 || cash < total) throw new Failure(400, "Cash received must cover the sale total.");
+        ensureToken(session);
+        if (readOptional(session, "posTransactions/" + saleId) != null) return;
+        String path = "projects/" + BuildConfig.FIREBASE_PROJECT_ID + "/databases/(default)/documents/";
+        JSONObject now = new JSONObject().put("timestampValue", Instant.now().toString());
+        JSONArray writes = new JSONArray();
+        JSONArray saleItems = new JSONArray();
+        for (SaleLine line : lines) {
+            SaleItem item = line.item();
+            int quantity = line.quantity();
+            if (quantity < 1 || item.stock() >= 0 && item.stock() < quantity) throw new Failure(400, "Not enough stock for " + item.name());
+            JSONObject row = new JSONObject().put("itemId", stringValue(item.id())).put("name", stringValue(item.name()))
+                    .put("isInventorySystem", boolValue(item.inventory())).put("quantity", intValue(quantity))
+                    .put("price", numberValue(item.priceCents() / 100d)).put("subtotal", numberValue(item.priceCents() * quantity / 100d))
+                    .put("timestamp", now);
+            saleItems.put(new JSONObject().put("mapValue", new JSONObject().put("fields", row)));
+            JSONObject changes = new JSONObject().put("updatedAt", now);
+            JSONArray mask = new JSONArray().put("updatedAt");
+            if (item.stock() >= 0) {
+                String stockField = item.inventory() ? "quantity" : "stock";
+                changes.put(stockField, intValue(item.stock() - quantity));
+                mask.put(stockField);
+            }
+            String productPath = item.inventory() ? "users/" + session.uid + "/inventory/" : "posProducts/";
+            writes.put(new JSONObject().put("update", new JSONObject().put("name", path + productPath + item.id()).put("fields", changes))
+                    .put("updateMask", new JSONObject().put("fieldPaths", mask))
+                    .put("currentDocument", new JSONObject().put("updateTime", item.updateTime())));
+        }
+        JSONObject sale = new JSONObject().put("userId", stringValue(session.uid)).put("createdBy", stringValue(session.uid))
+                .put("transactionNumber", stringValue("POS-" + saleId.substring(0, 8).toUpperCase(java.util.Locale.ROOT)))
+                .put("createdAt", now).put("status", stringValue("completed")).put("paymentMethod", stringValue("cash"))
+                .put("items", new JSONObject().put("arrayValue", new JSONObject().put("values", saleItems)))
+                .put("subtotal", numberValue(subtotal / 100d)).put("tax", numberValue(tax / 100d)).put("discount", numberValue(0))
+                .put("total", numberValue(total / 100d)).put("cashReceived", numberValue(cash / 100d))
+                .put("change", numberValue((cash - total) / 100d));
+        writes.put(new JSONObject().put("update", new JSONObject().put("name", path + "posTransactions/" + saleId).put("fields", sale))
+                .put("currentDocument", new JSONObject().put("exists", false)));
+        try {
+            request(FIRESTORE.substring(0, FIRESTORE.length() - 1) + ":commit", "POST", "application/json",
+                    new JSONObject().put("writes", writes).toString(), session, false);
+        } catch (IOException failure) {
+            if (readOptional(session, "posTransactions/" + saleId) != null) return;
+            throw failure;
+        }
+    }
+
+    private JSONArray queryDocuments(Session session, JSONObject query) throws Exception {
+        JSONObject result = request(FIRESTORE.substring(0, FIRESTORE.length() - 1) + ":runQuery", "POST",
+                "application/json", new JSONObject().put("structuredQuery", query).toString(), session, false);
+        return result.getJSONArray("rows");
+    }
+
     void save(Session session, String name, JSONObject fields) throws Exception {
         if (!canRead(session, name) || isStaff(session)) throw new Failure(403, "Your workspace role can’t add records here.");
         ensureToken(session);
-        fields.put("createdAt", stringValue(Instant.now().toString()));
+        String now = Instant.now().toString();
+        if ("notes".equals(name)) {
+            JSONObject timestamp = new JSONObject().put("timestampValue", now);
+            fields.put("createdAt", timestamp).put("updatedAt", timestamp);
+        } else {
+            fields.put("createdAt", stringValue(now));
+        }
         request(collectionUrl(session, name), "POST", "application/json",
                 new JSONObject().put("fields", fields).toString(), session, false);
+    }
+
+    void update(Session session, String name, Record record, JSONObject fields) throws Exception {
+        if (!canRead(session, name) || isStaff(session)) throw new Failure(403, "Your workspace role can't edit this record.");
+        if (record.updateTime.isEmpty()) throw new Failure(409, "Refresh this list before editing the record.");
+        ensureToken(session);
+        String base = "orders".equals(name) ? FIRESTORE + "orders" : collectionUrl(session, name);
+        fields.put("updatedAt", new JSONObject().put("timestampValue", Instant.now().toString()));
+        JSONArray paths = new JSONArray();
+        fields.keys().forEachRemaining(paths::put);
+        String document = base.substring("https://firestore.googleapis.com/v1/".length()) + "/" + record.id;
+        JSONObject update = new JSONObject()
+                .put("update", new JSONObject().put("name", document).put("fields", fields))
+                .put("updateMask", new JSONObject().put("fieldPaths", paths))
+                .put("currentDocument", new JSONObject().put("updateTime", record.updateTime));
+        request(FIRESTORE.substring(0, FIRESTORE.length() - 1) + ":commit", "POST", "application/json",
+                new JSONObject().put("writes", new JSONArray().put(update)).toString(), session, false);
+    }
+
+    Record setNotificationFlag(Session session,Record record,String field,boolean value) throws Exception {
+        if (!"read".equals(field) && !"archived".equals(field)) throw new IllegalArgumentException("Unknown notification action.");
+        if (!canRead(session,"pushNotifications") || !session.uid.equals(record.value("userId"))) {
+            throw new Failure(403,"You can only change your own notifications.");
+        }
+        if (record.updateTime.isEmpty()) throw new Failure(409,"Refresh notifications before changing this item.");
+        ensureToken(session);
+        JSONObject fields=new JSONObject().put(field,boolValue(value));
+        JSONArray paths=new JSONArray().put(field);
+        if ("archived".equals(field)) {
+            fields.put("archivedAt",value ? new JSONObject().put("timestampValue",Instant.now().toString())
+                    : new JSONObject().put("nullValue",JSONObject.NULL));
+            paths.put("archivedAt");
+        }
+        String resource="projects/"+BuildConfig.FIREBASE_PROJECT_ID+"/databases/(default)/documents/pushNotifications/"+record.id;
+        JSONObject update=new JSONObject().put("update",new JSONObject().put("name",resource).put("fields",fields))
+                .put("updateMask",new JSONObject().put("fieldPaths",paths))
+                .put("currentDocument",new JSONObject().put("updateTime",record.updateTime));
+        JSONObject response;
+        try {
+            response=request(FIRESTORE.substring(0,FIRESTORE.length()-1)+":commit","POST","application/json",
+                    new JSONObject().put("writes",new JSONArray().put(update)).toString(),session,false);
+        } catch(Failure failure) {
+            if(failure.code==409 || failure.getMessage().toLowerCase(java.util.Locale.ROOT).contains("precondition"))
+                throw new Failure(409,"This notification changed. Refresh the inbox and try again.");
+            throw failure;
+        }
+        JSONObject merged=new JSONObject(record.fields.toString());
+        for(var keys=fields.keys();keys.hasNext();){
+            String key=keys.next();merged.put(key,fields.get(key));
+        }
+        JSONArray results=response.optJSONArray("writeResults");
+        JSONObject result=results==null?null:results.optJSONObject(0);
+        return new Record(record.id,merged,result==null?"":result.optString("updateTime"));
     }
 
     private String collectionUrl(Session session, String name) {
@@ -222,7 +485,8 @@ final class WorkspaceApi {
     private static Record parseRecord(JSONObject json) {
         String name = json.optString("name");
         JSONObject fields = json.optJSONObject("fields");
-        return new Record(name.substring(name.lastIndexOf('/') + 1), fields == null ? new JSONObject() : fields);
+        return new Record(name.substring(name.lastIndexOf('/') + 1), fields == null ? new JSONObject() : fields,
+                json.optString("updateTime"));
     }
 
     static JSONObject stringValue(String value) throws Exception { return new JSONObject().put("stringValue", value); }
@@ -261,7 +525,10 @@ final class WorkspaceApi {
                 response = new String(buffer.toByteArray(), StandardCharsets.UTF_8);
             }
             JSONObject json;
-            try { json = new JSONObject(response); } catch (Exception ignored) { json = new JSONObject(); }
+            try {
+                json = response.trim().startsWith("[") ? new JSONObject().put("rows", new JSONArray(response))
+                        : new JSONObject(response);
+            } catch (Exception ignored) { json = new JSONObject(); }
             if (code < 200 || code >= 300) {
                 JSONObject error = json.optJSONObject("error");
                 String reason = error == null ? json.optString("error", "") : error.optString("message");
