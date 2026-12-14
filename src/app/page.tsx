@@ -4,6 +4,7 @@ import { ArrowRight, Boxes, FileText, Github, Users } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicAccountLink } from '@/components/PublicAccountLink';
+import { LandingAnnouncement } from '@/components/LandingAnnouncement';
 
 const features = [
   {
@@ -27,6 +28,7 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-stone-50 text-stone-950">
       <PublicHeader />
+      <LandingAnnouncement />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
         <section className="max-w-2xl py-12 sm:py-24" aria-labelledby="hero-heading">

@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { Settings, ArrowLeft, Save, Database, Bell, Shield, Globe, Mail } from 'lucide-react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
+import { landingAnnouncementRef, watchLandingAnnouncement } from '@/lib/landing-announcement';
 
 export function SettingsTab({ user }: { user: any }) {
   
@@ -20,6 +21,9 @@ export function SettingsTab({ user }: { user: any }) {
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [announcementEnabled, setAnnouncementEnabled] = useState<boolean | null>(null);
+  const [announcementSaving, setAnnouncementSaving] = useState(false);
+  const [announcementLoadFailed, setAnnouncementLoadFailed] = useState(false);
   const [settings, setSettings] = useState({
     // App Settings
     appName: 'BlizFlow',
@@ -53,7 +57,23 @@ export function SettingsTab({ user }: { user: any }) {
     loadSettings();
   }, [user]);
 
-  
+  useEffect(() => watchLandingAnnouncement(enabled => {
+    setAnnouncementEnabled(enabled);
+    setAnnouncementLoadFailed(false);
+  }, () => setAnnouncementLoadFailed(true)), []);
+
+  async function saveAnnouncement(enabled: boolean) {
+    setAnnouncementSaving(true);
+    try {
+      await setDoc(landingAnnouncementRef(), { enabled });
+      setAnnouncementEnabled(enabled);
+      toast.success(enabled ? 'Announcement shown on the landing page.' : 'Announcement hidden from the landing page.');
+    } catch {
+      toast.error('Could not update the landing page announcement.');
+    } finally {
+      setAnnouncementSaving(false);
+    }
+  }
 
   const loadSettings = async () => {
     try {
@@ -143,6 +163,23 @@ export function SettingsTab({ user }: { user: any }) {
                 <Input
                   value={settings.appVersion}
                   onChange={(e) => setSettings({ ...settings, appVersion: e.target.value })}
+                />
+              </div>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <Label htmlFor="landing-announcement-enabled">Landing page announcement</Label>
+                  <p id="landing-announcement-help" className="text-sm text-muted-foreground">
+                    {announcementLoadFailed
+                      ? 'Could not load this setting. Reload the page to try again.'
+                      : 'Show “BlizFlow is in testing” to visitors. Changes save automatically.'}
+                  </p>
+                </div>
+                <Switch
+                  id="landing-announcement-enabled"
+                  aria-describedby="landing-announcement-help"
+                  checked={announcementEnabled === true}
+                  disabled={announcementEnabled === null || announcementSaving || announcementLoadFailed}
+                  onCheckedChange={saveAnnouncement}
                 />
               </div>
               <div className="flex items-center justify-between">

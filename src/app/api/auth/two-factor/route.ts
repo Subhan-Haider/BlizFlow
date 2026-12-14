@@ -26,6 +26,16 @@ function matches(actual: unknown, expected: string) {
     timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'));
 }
 
+function hasVerifiedSession(
+  session: FirebaseFirestore.DocumentData | undefined,
+  version: number,
+  proof: string | undefined,
+  now: number,
+) {
+  return !!proof && session?.version === version && session.verifiedUntil > now &&
+    matches(session.proofHash, hash(proof));
+}
+
 async function sendCode(to: string, code: string) {
   const subject = 'Your BlizFlow sign-in code';
   const text = `Your sign-in code is ${code}. It expires in 10 minutes. If you did not try to sign in, you can ignore this email.`;
@@ -60,14 +70,40 @@ export async function POST(request: NextRequest) {
   }
   const body = await request.json().catch(() => null);
   const action = body?.action;
-  if (!['status', 'send', 'verify', 'enable-app'].includes(action)) {
+  if (!['status', 'send', 'verify', 'enable-app', 'disable'].includes(action)) {
     return reply({ error: 'Invalid verification request.' }, 400);
   }
 
   const profile = db.doc(`users/${identity.uid}`);
   const configRef = profile.collection('security').doc('twoFactor');
   const secretRef = db.collection('privateTwoFactorSecrets').doc(identity.uid);
+  const session = db.collection('privateTwoFactorSessions').doc(hash(`${identity.uid}:${identity.auth_time}`));
+  const proof = request.cookies.get(COOKIE)?.value;
   try {
+    if (action === 'disable') {
+      const disabled = await db.runTransaction(async transaction => {
+        const config = await transaction.get(configRef);
+        const enabled = config.exists
+          ? config.data()?.enabled === true
+          : (await transaction.get(profile)).data()?.twoFactorEnabled === true;
+        if (!enabled) return true;
+
+        const current = (await transaction.get(session)).data();
+        if (!hasVerifiedSession(current, config.updateTime?.toMillis() ?? 0, proof, Date.now())) return false;
+
+        transaction.set(configRef, { enabled: false, disabledAt: FieldValue.serverTimestamp() });
+        transaction.set(profile, { twoFactorEnabled: false }, { merge: true });
+        transaction.delete(secretRef);
+        transaction.delete(session);
+        return true;
+      });
+      if (!disabled) return reply({ error: 'Verify your current sign-in before turning off two-factor authentication.' }, 403);
+
+      const response = reply({ success: true, required: false });
+      response.cookies.set(COOKIE, '', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 0 });
+      return response;
+    }
+
     let config = await configRef.get();
     let settings = config.data();
     if (action === 'enable-app') {
@@ -102,12 +138,9 @@ export async function POST(request: NextRequest) {
       settings = config.data();
     }
     const version = config.updateTime?.toMillis() ?? 0;
-    const session = db.collection('privateTwoFactorSessions').doc(hash(`${identity.uid}:${identity.auth_time}`));
     const now = Date.now();
-    const proof = request.cookies.get(COOKIE)?.value;
     const current = (await session.get()).data();
-    const verified = !!proof && current?.version === version && current.verifiedUntil > now &&
-      matches(current.proofHash, hash(proof));
+    const verified = hasVerifiedSession(current, version, proof, now);
     if (action === 'status' || verified) return reply({ required: true, verified, method });
 
     if (action === 'send') {

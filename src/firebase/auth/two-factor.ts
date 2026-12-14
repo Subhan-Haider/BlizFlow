@@ -12,7 +12,7 @@ export function twoFactorDestination(redirect: string) {
   return `/verify-otp?redirect=${encodeURIComponent(redirect)}`;
 }
 
-export async function requestTwoFactor(action: 'status' | 'send' | 'verify' | 'enable-app', code?: string) {
+export async function requestTwoFactor(action: 'status' | 'send' | 'verify' | 'enable-app' | 'disable', code?: string) {
   const response = await emailRequest('/api/auth/two-factor', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

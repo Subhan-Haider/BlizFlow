@@ -1617,7 +1617,11 @@ service cloud.firestore {
     // SYSTEM SETTINGS & ADMIN
     // ============================================
     
-    // System settings (admin only)
+    match /systemSettings/landingAnnouncement {
+      allow get: if true;
+    }
+
+    // System settings
     match /systemSettings/{document} {
       // Allow public read for subscription visibility, free subscription, and subscription limits settings (needed for homepage and staff limits)
       // These are public settings that don't contain sensitive data

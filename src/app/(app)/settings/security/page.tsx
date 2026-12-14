@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
+import { requestTwoFactor, twoFactorDestination } from '@/firebase/auth/two-factor';
+import { useRouter } from 'next/navigation';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db, auth } from '@/firebase';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider, RecaptchaVerifier, ConfirmationResult } from 'firebase/auth';
@@ -16,11 +18,12 @@ import { Shield, Lock, Eye, EyeOff, Smartphone, Monitor, Mail, Trash2, Plus, Key
 import twoFactorService from '@/services/twoFactorService';
 import { QRCodeSVG } from 'qrcode.react';
 import passkeyService, { PasskeyCredential } from '@/services/passkeyService';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 
 export default function SecuritySettingsPage() {
   const { user } = useUser();
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -43,6 +46,10 @@ export default function SecuritySettingsPage() {
   // 2FA state
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [twoFactorLoading, setTwoFactorLoading] = useState(true);
+  const [twoFactorStatusError, setTwoFactorStatusError] = useState(false);
+  const [showDisable2FA, setShowDisable2FA] = useState(false);
+  const [disabling2FA, setDisabling2FA] = useState(false);
+  const [disableError, setDisableError] = useState('');
   const [twoFactorMethod, setTwoFactorMethod] = useState<'app' | 'email' | 'phone' | null>(null);
   const [show2FASetup, setShow2FASetup] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState('');
@@ -89,19 +96,40 @@ export default function SecuritySettingsPage() {
   const load2FAStatus = async () => {
     if (!user) return;
     setTwoFactorLoading(true);
+    setTwoFactorStatusError(false);
     try {
-      const enabled = await twoFactorService.is2FAEnabled(user.uid);
-      setTwoFactorEnabled(enabled);
-      const twoFactorDoc = await getDoc(doc(db, 'users', user.uid, 'security', 'twoFactor'));
-      if (twoFactorDoc.exists()) {
-        setTwoFactorMethod(twoFactorDoc.data().method || 'app');
-      }
+      const status = await requestTwoFactor('status');
+      setTwoFactorEnabled(status.required === true);
+      setTwoFactorMethod(status.method ?? null);
     } catch (error) {
-      console.error('Error loading 2FA status:', error);
+      setTwoFactorStatusError(true);
     } finally {
       setTwoFactorLoading(false);
     }
   };
+
+  async function handleDisable2FA() {
+    if (disabling2FA) return;
+    setDisabling2FA(true);
+    setDisableError('');
+    try {
+      const status = await requestTwoFactor('status');
+      if (status.required && !status.verified) {
+        router.push(twoFactorDestination('/settings/security'));
+        return;
+      }
+      const result = await requestTwoFactor('disable');
+      if (!result.success) throw new Error('Could not turn off two-factor authentication.');
+      setTwoFactorEnabled(false);
+      setTwoFactorMethod(null);
+      setShowDisable2FA(false);
+      toast.success('Two-factor authentication turned off.');
+    } catch (error) {
+      setDisableError(error instanceof Error ? error.message : 'Could not turn off two-factor authentication.');
+    } finally {
+      setDisabling2FA(false);
+    }
+  }
 
   const loadPasskeys = async () => {
     if (!user) return;
@@ -330,11 +358,20 @@ export default function SecuritySettingsPage() {
                   <p className="text-sm text-muted-foreground mt-1">Require a verification code when signing in.</p>
                 </div>
                 <Badge variant={twoFactorEnabled ? 'default' : 'secondary'} className={twoFactorEnabled ? 'bg-green-600 text-white' : ''}>
-                  {twoFactorLoading ? 'Checking…' : twoFactorEnabled ? 'Enabled' : 'Disabled'}
+                  {twoFactorLoading ? 'Checking…' : twoFactorStatusError ? 'Unavailable' : twoFactorEnabled ? 'Enabled' : 'Disabled'}
                 </Badge>
               </div>
 
-              {!twoFactorLoading && !twoFactorEnabled && (
+              {twoFactorStatusError && (
+                <Button type="button" variant="outline" onClick={load2FAStatus}>Try again</Button>
+              )}
+              {!twoFactorLoading && !twoFactorStatusError && twoFactorEnabled && (
+                <Button type="button" variant="outline" onClick={() => {
+                  setDisableError('');
+                  setShowDisable2FA(true);
+                }}>Turn off 2FA</Button>
+              )}
+              {!twoFactorLoading && !twoFactorStatusError && !twoFactorEnabled && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <button 
                     className="flex items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left transition-colors hover:bg-muted"
@@ -460,6 +497,22 @@ export default function SecuritySettingsPage() {
               {registeringPasskey ? 'Registering...' : 'Register Passkey'}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showDisable2FA} onOpenChange={open => { if (!disabling2FA) setShowDisable2FA(open); }}>
+        <DialogContent role="dialog" aria-modal="true" aria-labelledby="disable-2fa-title">
+          <DialogHeader>
+            <DialogTitle id="disable-2fa-title">Turn off two-factor authentication?</DialogTitle>
+            <DialogDescription>BlizFlow will stop asking for a verification code when you sign in.</DialogDescription>
+          </DialogHeader>
+          {disableError && <p role="alert" className="text-sm text-destructive">{disableError}</p>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={disabling2FA} onClick={() => setShowDisable2FA(false)}>Cancel</Button>
+            <Button type="button" variant="destructive" disabled={disabling2FA} onClick={handleDisable2FA}>
+              {disabling2FA ? 'Turning off…' : 'Turn off 2FA'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
