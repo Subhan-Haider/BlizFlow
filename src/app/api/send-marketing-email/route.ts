@@ -1,4 +1,4 @@
-import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc } from 'firebase/firestore';
@@ -19,7 +19,7 @@ try {
  */
 export async function POST(request: NextRequest) {
   try {
-    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+    if (shouldUseMailHub() && !(await verifyAuthToken(request))) {
       return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
     }
     const { from, to, subject, html, text, recipients } = await request.json();
@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
 
     // Skip SendGrid entirely - use Gmail SMTP only
     // Use Gmail SMTP directly
-    if (isMailHubConfigured()) {
+    if (shouldUseMailHub()) {
       const result = await sendMailHubEmail({ to: emailRecipients, subject, html, text });
       return NextResponse.json({ success: true, ...result });
     }

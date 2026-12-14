@@ -150,12 +150,15 @@ public final class MainActivity extends Activity {
         return new RippleDrawable(ColorStateList.valueOf(0x263c8862), shape(fill, stroke), shape(Color.WHITE, 0));
     }
 
-    private TextView brandMark() {
-        TextView mark = text("B", 20, LIME, true);
-        mark.setGravity(Gravity.CENTER);
-        mark.setBackground(shape(FOREST, 0));
-        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        return mark;
+    private View brandMark() {
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.drawable.app_icon);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        logo.setClipToOutline(true);
+        logo.setBackground(shape(FOREST, 0));
+        logo.setPadding(dp(2), dp(2), dp(2), dp(2));
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return logo;
     }
 
     private void frame() {
@@ -374,7 +377,7 @@ public final class MainActivity extends Activity {
         navigationBar=new LinearLayout(this);
         navigationBar.setGravity(Gravity.CENTER);
         navigationBar.setBackgroundColor(Color.WHITE);
-        navigationBar.setPadding(dp(8),dp(5),dp(8),dp(5));
+        navigationBar.setPadding(dp(4),dp(6),dp(4),dp(8));
         View divider=new View(this);
         divider.setBackgroundColor(LINE);
         root.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));
@@ -382,20 +385,33 @@ public final class MainActivity extends Activity {
         for (Tab t:Tab.values()) if (PRIMARY.contains(t) && allowed(t)) {
             LinearLayout target=vbox();
             target.setGravity(Gravity.CENTER);
-            target.setMinimumHeight(dp(60));
+            target.setMinimumHeight(dp(56));
+            target.setPadding(dp(2),dp(4),dp(2),dp(4));
             boolean selected=t==current || (t==Tab.MORE && !PRIMARY.contains(current));
             target.setBackground(touchSurface(Color.WHITE,0));
+
             FrameLayout indicator=new FrameLayout(this);
             indicator.setBackground(shape(selected ? LIME : Color.WHITE,0));
-            indicator.addView(icon(t,selected ? FOREST : MOSS),
-                    new FrameLayout.LayoutParams(dp(21),dp(21),Gravity.CENTER));
-            target.addView(indicator,new LinearLayout.LayoutParams(dp(48),dp(29)));
-            target.addView(text(t.label,12,selected ? INK : MOSS,true));
+            View iconView=icon(t,selected ? FOREST : MOSS);
+            FrameLayout.LayoutParams iconLp=new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER);
+            indicator.addView(iconView,iconLp);
+
+            LinearLayout.LayoutParams indLp=new LinearLayout.LayoutParams(dp(56),dp(30));
+            indLp.gravity=Gravity.CENTER_HORIZONTAL;
+            target.addView(indicator,indLp);
+
+            TextView label=text(t.label,11,selected ? INK : MOSS,selected);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams txtLp=new LinearLayout.LayoutParams(-2,-2);
+            txtLp.topMargin=dp(3);
+            txtLp.gravity=Gravity.CENTER_HORIZONTAL;
+            target.addView(label,txtLp);
+
             target.setContentDescription(t.label);
             target.setSelected(selected);
             target.setFocusable(true);
             target.setOnClickListener(v->select(t));
-            navigationBar.addView(target,new LinearLayout.LayoutParams(0,-2,1));
+            navigationBar.addView(target,new LinearLayout.LayoutParams(0,-2,1.0f));
         }
     }
 

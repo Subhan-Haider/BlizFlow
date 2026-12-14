@@ -1,5 +1,5 @@
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
-import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
@@ -18,8 +18,8 @@ const smtpConfig = {
 
 export async function POST(request: NextRequest) {
   try {
-    const userId = isMailHubConfigured() ? await verifyAuthToken(request) : null;
-    if (isMailHubConfigured() && !userId) {
+    const userId = shouldUseMailHub() ? await verifyAuthToken(request) : null;
+    if (shouldUseMailHub() && !userId) {
       return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
     }
     const { invoiceId } = await request.json();
@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
       text: `Invoice ${invoice.invoiceNumber}\n\nCustomer: ${invoice.customerName || 'N/A'}\nTotal: $${(invoice.total || 0).toFixed(2)}\n\nThank you for your business!`,
     };
 
-    if (isMailHubConfigured()) {
+    if (shouldUseMailHub()) {
       await sendMailHubEmail(mailOptions);
     } else {
       await nodemailer.createTransport(smtpConfig).sendMail(mailOptions);

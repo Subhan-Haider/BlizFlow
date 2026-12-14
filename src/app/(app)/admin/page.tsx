@@ -119,6 +119,10 @@ export default function AdminPanelPage() {
   };
 
   const handleCreateAdmin = async () => {
+    if (!user) {
+      toast.error('Sign in to create an admin account');
+      return;
+    }
     if (!newAdminEmail.trim() || !newAdminPassword.trim()) {
       toast.error('Please enter email and password');
       return;
@@ -136,6 +140,7 @@ export default function AdminPanelPage() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${await user.getIdToken()}`,
         },
         body: JSON.stringify({
           email: newAdminEmail.trim(),

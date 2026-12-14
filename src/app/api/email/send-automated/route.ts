@@ -1,4 +1,4 @@
-import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import emailAutomationService, { EmailTrigger } from '@/services/emailAutomationService';
@@ -22,7 +22,7 @@ try {
  */
 export async function POST(request: NextRequest) {
   try {
-    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+    if (shouldUseMailHub() && !(await verifyAuthToken(request))) {
       return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
     }
     const { trigger, email, variables, subject: providedSubject, html: providedHtml, text: providedText, attachments } = await request.json();
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     finalHtml = finalHtml.replace(/{{appUrl}}/g, appUrl);
     finalText = finalText.replace(/{{appUrl}}/g, appUrl);
 
-    if (isMailHubConfigured() && !attachments?.length) {
+    if (shouldUseMailHub() && !attachments?.length) {
       const result = await sendMailHubEmail({ to: email, subject: finalSubject, html: finalHtml, text: finalText });
       return NextResponse.json({ success: true, ...result });
     }

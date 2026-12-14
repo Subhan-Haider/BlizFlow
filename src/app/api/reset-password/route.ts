@@ -1,5 +1,5 @@
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
-import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { allowPublicMailRequest, shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase-admin';
 import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('reset-password', email))) {
+    if (shouldUseMailHub() && (typeof email !== 'string' || !allowPublicMailRequest('reset-password', email))) {
       return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
     }
 
@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Use Gmail SMTP only (no SendGrid)
-    if (!isMailHubConfigured() && !nodemailer) {
+    if (!shouldUseMailHub() && !nodemailer) {
       return NextResponse.json(
         { error: 'Email service not configured. Please contact support.' },
         { status: 500 }
@@ -80,14 +80,14 @@ export async function POST(request: NextRequest) {
     const smtpUser = process.env.SMTP_USER || 'pcsome6@gmail.com';
     const smtpPass = process.env.SMTP_PASS || '';
 
-    if (!isMailHubConfigured() && !smtpPass) {
+    if (!shouldUseMailHub() && !smtpPass) {
       return NextResponse.json(
         { error: 'SMTP not configured. Please contact support.' },
         { status: 500 }
       );
     }
 
-    const transporter = isMailHubConfigured() ? null : nodemailer.createTransport({
+    const transporter = shouldUseMailHub() ? null : nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,

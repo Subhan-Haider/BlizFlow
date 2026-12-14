@@ -5,26 +5,31 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { X, Cookie } from 'lucide-react';
 import Link from 'next/link';
+import Script from 'next/script';
 import { getCookieConsent, setCookieConsent } from '@/lib/cookies';
 
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [analyticsAccepted, setAnalyticsAccepted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     // Check if user has already consented using cookies
     const consent = getCookieConsent();
+    setAnalyticsAccepted(consent === 'accepted');
     if (!consent) {
       // Show banner after a short delay
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         setShowBanner(true);
       }, 1000);
+      return () => clearTimeout(timer);
     }
   }, []);
 
   const handleAccept = () => {
     setCookieConsent(true);
+    setAnalyticsAccepted(true);
     setShowBanner(false);
   };
 
@@ -39,7 +44,12 @@ export default function CookieConsent() {
   }
 
   if (!showBanner) {
-    return null;
+    return analyticsAccepted ? (
+      <Script
+        src="https://server.subhanh.com/analytics/script.js?projectId=e8917876-5964-43e3-ba7b-53758f619eec"
+        strategy="afterInteractive"
+      />
+    ) : null;
   }
 
   return (

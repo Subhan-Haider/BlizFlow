@@ -1,4 +1,4 @@
-import { isMailHubConfigured } from '@/lib/mailhub';
+import { shouldUseMailHub } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import bulkEmailService from '@/services/bulkEmailService';
@@ -8,7 +8,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (isMailHubConfigured() && !(await verifyAuthToken(request))) {
+    if (shouldUseMailHub() && !(await verifyAuthToken(request))) {
       return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
     }
     const { id: campaignId } = await params;

@@ -8,8 +8,8 @@ interface MailHubEmail {
   text?: string;
 }
 
-export function isMailHubConfigured(): boolean {
-  return Boolean(process.env.MAILHUB_API_KEY?.trim());
+export function shouldUseMailHub(): boolean {
+  return process.env.NODE_ENV === 'production' || Boolean(process.env.MAILHUB_API_KEY?.trim());
 }
 
 export async function sendMailHubEmail({ to, subject, html, text }: MailHubEmail): Promise<{ messageId?: string }> {

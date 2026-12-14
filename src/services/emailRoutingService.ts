@@ -1,4 +1,4 @@
-import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 /**
  * Email Routing Service
  * Routes emails to the appropriate provider based on purpose and configuration
@@ -213,7 +213,7 @@ class EmailRoutingService {
    * Send email using the appropriate provider based on purpose
    */
   async sendEmail(purpose: EmailPurpose, options: EmailOptions, retryCount: number = 0): Promise<{ success: boolean; messageId?: string; error?: string }> {
-    if (isMailHubConfigured() && !options.attachments?.length) {
+    if (shouldUseMailHub() && !options.attachments?.length) {
       try {
         return { success: true, ...(await sendMailHubEmail(options)) };
       } catch (error) {

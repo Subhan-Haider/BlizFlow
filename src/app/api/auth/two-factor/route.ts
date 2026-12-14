@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FieldValue } from 'firebase-admin/firestore';
 import nodemailer from 'nodemailer';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
-import { isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { renderPlainTextEmail } from '@/lib/utils/premium-email';
 import { verifyTotp } from '@/lib/totp';
 
@@ -30,7 +30,7 @@ async function sendCode(to: string, code: string) {
   const subject = 'Your BlizFlow sign-in code';
   const text = `Your sign-in code is ${code}. It expires in 10 minutes. If you did not try to sign in, you can ignore this email.`;
   const message = { to, subject, text, html: renderPlainTextEmail(subject, text) };
-  if (isMailHubConfigured()) {
+  if (shouldUseMailHub()) {
     await sendMailHubEmail(message);
     return;
   }

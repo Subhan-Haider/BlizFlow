@@ -2,6 +2,8 @@ import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth, adminDb } from '@/lib/firebase-admin';
 import DOMAIN_CONFIG from '@/config/domain';
+import { verifyAuthToken } from '@/lib/api-auth';
+import { sendMailHubEmail, shouldUseMailHub } from '@/lib/mailhub';
 
 // Use centralized Firebase Admin services
 
@@ -108,6 +110,11 @@ If you have any questions, please contact the super admin who created your accou
 
 This is an automated email from BlizFlow. Please do not reply to this email.
   `;
+
+  if (shouldUseMailHub()) {
+    await sendMailHubEmail({ to: email, subject: emailSubject, html: emailHTML, text: emailText });
+    return;
+  }
 
   // Try SendGrid first if available
   try {
@@ -220,6 +227,15 @@ export async function POST(request: NextRequest) {
         },
         { status: 500 }
       );
+    }
+
+    const requesterId = await verifyAuthToken(request);
+    if (!requesterId) {
+      return NextResponse.json({ success: false, message: 'Sign in to create an admin account' }, { status: 401 });
+    }
+    const requester = (await db.collection('users').doc(requesterId).get()).data();
+    if (!requester?.isSuperAdmin && requester?.role !== 'super_admin') {
+      return NextResponse.json({ success: false, message: 'Super admin access required' }, { status: 403 });
     }
 
     let requestBody;

@@ -1,5 +1,5 @@
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
-import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { allowPublicMailRequest, shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { collection, addDoc, Timestamp, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -104,7 +104,7 @@ async function sendAdminNotification(
   message: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const adminEmails = isMailHubConfigured()
+    const adminEmails = shouldUseMailHub()
       ? [process.env.ADMIN_EMAIL?.trim() || 'hello@subhanh.com']
       : await getAdminEmails();
 
@@ -164,7 +164,7 @@ This message was sent from the BlizFlow contact form.
 Reply to: ${email}
     `;
 
-    if (isMailHubConfigured()) {
+    if (shouldUseMailHub()) {
       await sendMailHubEmail({ to: adminEmails, subject: emailSubject, html: emailHTML });
       return { success: true };
     }
@@ -267,7 +267,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('contact', email))) {
+    if (shouldUseMailHub() && (typeof email !== 'string' || !allowPublicMailRequest('contact', email))) {
       return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
     }
 

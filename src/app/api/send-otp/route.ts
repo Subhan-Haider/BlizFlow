@@ -1,5 +1,5 @@
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
-import { allowPublicMailRequest, isMailHubConfigured, sendMailHubEmail } from '@/lib/mailhub';
+import { allowPublicMailRequest, shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Dynamically import nodemailer to handle cases where it's not installed
@@ -30,12 +30,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: 'Invalid email or verification code' }, { status: 400 });
     }
 
-    if (isMailHubConfigured() && (typeof email !== 'string' || !allowPublicMailRequest('send-otp', email))) {
+    if (shouldUseMailHub() && (typeof email !== 'string' || !allowPublicMailRequest('send-otp', email))) {
       return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
     }
 
     // Check if nodemailer is installed
-    if (!isMailHubConfigured() && !nodemailer) {
+    if (!shouldUseMailHub() && !nodemailer) {
       console.warn('Nodemailer not installed. OTP will be logged to console.');
       console.log(`🔑 OTP for ${email}: ${otp}`);
       return NextResponse.json({
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     const smtpRequireTLS = process.env.SMTP_REQUIRE_TLS !== 'false'; // STARTTLS for port 587
 
     // If no SMTP password configured, log OTP for development
-    if (!isMailHubConfigured() && !smtpPass) {
+    if (!shouldUseMailHub() && !smtpPass) {
       console.warn('SMTP not configured. OTP will be logged to console.');
       console.log(`🔑 OTP for ${email}: ${otp}`);
       return NextResponse.json({
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Create transporter with STARTTLS support
-    const transporter = isMailHubConfigured() ? null : nodemailer.createTransport({
+    const transporter = shouldUseMailHub() ? null : nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,
       secure: smtpSecure || smtpPort === 465, // true for SSL (port 465), false for STARTTLS (port 587)
@@ -216,7 +216,7 @@ This is an automated message. Please do not reply to this email.
       messageId: info.messageId,
     });
   } catch (error: any) {
-    if (isMailHubConfigured()) {
+    if (shouldUseMailHub()) {
       return NextResponse.json({ success: false, error: 'Unable to send verification email' }, { status: 502 });
     }
     console.error('Error sending OTP:', error);
