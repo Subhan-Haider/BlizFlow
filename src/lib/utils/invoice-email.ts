@@ -165,83 +165,26 @@ BlizFlow Team
   `.trim();
 }
 
-export async function sendInvoiceEmail(
-  invoice: InvoiceData,
-  senderEmail: string,
-  useAI: boolean = true,
-  customInstructions?: string
-): Promise<boolean> {
+export async function sendInvoiceEmail(invoice: InvoiceData): Promise<string[]> {
   if (!invoice.clientEmail) {
     throw new Error('Client email is required to send invoice');
   }
 
-  if (!senderEmail) {
-    throw new Error('Sender email is required');
+  const response = await emailRequest('/api/send-invoice-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      to: invoice.clientEmail,
+      subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
+      html: generateInvoiceEmailHTML(invoice),
+      text: generateInvoiceEmailText(invoice),
+      invoice,
+    }),
+  });
+
+  const result = await response.json();
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || 'Failed to send invoice email');
   }
-
-  let subject: string;
-  let html: string;
-  let text: string;
-
-  // Use AI to generate email content if enabled
-  {
-    // Use default email template
-    subject = `Invoice ${invoice.invoiceNumber} from BlizFlow`;
-    html = generateInvoiceEmailHTML(invoice);
-    text = generateInvoiceEmailText(invoice);
-  }
-
-  try {
-    const response = await emailRequest('/api/send-invoice-email', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        to: invoice.clientEmail,
-        subject,
-        html,
-        text,
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-
-      // Check if it's a fallback scenario
-      if (error.fallback) {
-        // Return false to trigger mailto fallback
-        return false;
-      }
-
-      throw new Error(error.error || error.message || 'Failed to send email');
-    }
-
-    const result = await response.json();
-
-    // Check if server returned fallback message
-    if (result.fallback) {
-      return false; // Trigger mailto fallback
-    }
-
-    return true;
-  } catch (error: any) {
-    console.error('Error sending invoice email:', error);
-    throw error;
-  }
+  return result.attachmentFiles;
 }
-
-export function createMailtoLink(invoice: InvoiceData, senderEmail?: string): string {
-  if (!invoice.clientEmail) {
-    throw new Error('Client email is required');
-  }
-
-  const subject = encodeURIComponent(`Invoice ${invoice.invoiceNumber} from BlizFlow`);
-  const body = encodeURIComponent(generateInvoiceEmailText(invoice));
-
-  // Add sender email in CC if provided (some email clients support this)
-  let mailtoLink = `mailto:${invoice.clientEmail}?subject=${subject}&body=${body}`;
-
-  return mailtoLink;
-}
-

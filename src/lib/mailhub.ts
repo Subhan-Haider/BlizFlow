@@ -1,18 +1,25 @@
 import 'server-only';
 import { renderPlainTextEmail } from '@/lib/utils/premium-email';
 
+export interface MailHubAttachment {
+  filename: string;
+  content: string;
+  contentType: string;
+}
+
 interface MailHubEmail {
   to: string | string[];
   subject: string;
   html?: string;
   text?: string;
+  attachments?: MailHubAttachment[];
 }
 
 export function shouldUseMailHub(): boolean {
   return process.env.NODE_ENV === 'production' || Boolean(process.env.MAILHUB_API_KEY?.trim());
 }
 
-export async function sendMailHubEmail({ to, subject, html, text }: MailHubEmail): Promise<{ messageId?: string }> {
+export async function sendMailHubEmail({ to, subject, html, text, attachments }: MailHubEmail): Promise<{ messageId?: string }> {
   const apiKey = process.env.MAILHUB_API_KEY?.trim();
   if (!apiKey) throw new Error('MailHub is not configured');
 
@@ -33,7 +40,7 @@ export async function sendMailHubEmail({ to, subject, html, text }: MailHubEmail
       response = await fetch('https://mail.subhanh.com/api/v1/emails/send', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: recipient, subject, html: content }),
+        body: JSON.stringify({ to: recipient, subject, html: content, attachments }),
         redirect: 'error',
         signal: AbortSignal.timeout(15000),
       });

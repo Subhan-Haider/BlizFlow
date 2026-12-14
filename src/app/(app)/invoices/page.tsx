@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Plus, Download, Trash2, Mail, Edit, CheckCircle, XCircle, RefreshCw, Filter, Ban, Eye, X, Ellipsis, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML, generateInvoiceHTML } from '@/lib/utils/invoice-pdf';
-import { sendInvoiceEmail, createMailtoLink } from '@/lib/utils/invoice-email';
+import { sendInvoiceEmail } from '@/lib/utils/invoice-email';
 import { toast } from 'sonner';
 import { FeatureLock } from '@/components/FeatureLock';
 
@@ -219,33 +219,10 @@ function InvoicesContent() {
         customerPhone: invoice.customerPhone || invoice.customer_phone,
       };
 
-      const emailSent = await sendInvoiceEmail(invoiceData, user.email, true);
-
-      if (emailSent) {
-        toast.success(`Invoice sent successfully to ${invoice.clientEmail}! PDF attached.`);
-      } else {
-        const mailtoLink = createMailtoLink(invoice, user.email);
-        window.location.href = mailtoLink;
-        toast.info('SMTP not configured. Opening email client...');
-      }
+      const files = await sendInvoiceEmail(invoiceData);
+      toast.success(`Invoice sent to ${invoiceData.clientEmail}`, { description: files.join(', ') });
     } catch (error: any) {
-      console.error('Error sending email:', error);
-
-      if (error.message?.includes('NODEMAILER_NOT_INSTALLED')) {
-        toast.error('Nodemailer not installed. Please run: npm install nodemailer @types/nodemailer');
-      } else if (error.message?.includes('SMTP_NOT_CONFIGURED')) {
-        toast.error('SMTP not configured. Please add SMTP settings to .env.local. See SMTP_SETUP.md');
-      } else {
-        toast.error(`Email error: ${error.message || 'Unknown error'}`);
-      }
-
-      try {
-        const mailtoLink = createMailtoLink(invoice, user.email);
-        window.location.href = mailtoLink;
-        toast.info('Opening email client as fallback...');
-      } catch (mailtoError) {
-        toast.error('Failed to send email. Please check client email address.');
-      }
+      toast.error(error.message || 'Failed to send invoice email');
     } finally {
       setSendingEmailId(null);
     }

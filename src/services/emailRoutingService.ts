@@ -218,7 +218,8 @@ class EmailRoutingService {
         return { success: false, error: 'MailHub email does not support file attachments in BlizFlow.' };
       }
       try {
-        return { success: true, ...(await sendMailHubEmail(options)) };
+        const { to, subject, html, text } = options;
+        return { success: true, ...(await sendMailHubEmail({ to, subject, html, text })) };
       } catch (error) {
         return { success: false, error: error instanceof Error ? error.message : 'MailHub delivery failed' };
       }

@@ -1,6 +1,7 @@
 import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
+import { buildInvoiceMailAttachments } from '@/lib/invoice-mail-attachments';
 import { NextRequest, NextResponse } from 'next/server';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase';
@@ -159,8 +160,25 @@ export async function POST(request: NextRequest) {
       text: `Invoice ${invoice.invoiceNumber}\n\nCustomer: ${invoice.customerName || 'N/A'}\nTotal: $${(invoice.total || 0).toFixed(2)}\n\nThank you for your business!`,
     };
 
-    if (shouldUseMailHub()) {
-      await sendMailHubEmail(mailOptions);
+    if (userId) {
+      const attachments = await buildInvoiceMailAttachments(userId, {
+        ...invoice,
+        invoiceNumber: String(invoice.invoiceNumber || invoiceId),
+        clientName: invoice.customerName || '',
+        issueDate: invoice.createdAt,
+        dueDate: invoice.dueDate,
+        status: invoice.status,
+        subtotal: Number(invoice.subtotal || 0),
+        tax: Number(invoice.tax || 0),
+        total: Number(invoice.total || 0),
+        lineItems: (invoice.items || []).map((item: {description?: string; quantity?: number; price?: number; total?: number}) => ({
+          description: item.description || '',
+          quantity: Number(item.quantity || 0),
+          unitPrice: Number(item.price || 0),
+          total: Number(item.total || 0),
+        })),
+      }, invoiceHtml);
+      await sendMailHubEmail({ ...mailOptions, attachments });
     } else {
       await nodemailer.createTransport(smtpConfig).sendMail(mailOptions);
     }

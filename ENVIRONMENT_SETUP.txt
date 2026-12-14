@@ -53,6 +53,7 @@ MAILHUB_API_KEY=<your-server-side-key>   Set this server-side in .env.local or y
 MAIL_QUEUE_SECRET=   Set only if you run the email queue. Send it as a Bearer token to POST /api/email/process-queue.
 Set MAILHUB_API_KEY in the production hosting environment before deploying. Production
 transactional email routed through MailHub requires this key. Configure the sender in MailHub.
-Invoice email requires MailHub in every environment. Billing invoices and POS receipts
-are included in the message body. Production MailHub message routes reject file attachments.
+Invoice emails use MailHub and attach PDF and HTML copies by default. Invoice settings
+can select just one of those formats. POS receipts continue to use the email body.
+Other production message routes do not accept file attachments.
 Other routes that support local SMTP use it only in development when no MailHub key is set.
