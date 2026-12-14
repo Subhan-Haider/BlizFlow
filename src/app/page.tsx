@@ -47,6 +47,9 @@ export default function HomePage() {
             <Link href="/features" className="inline-flex min-h-11 items-center text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
               Explore features
             </Link>
+            <a href="https://support.subhanh.com/" className="inline-flex min-h-11 items-center text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
+              Request a feature
+            </a>
           </div>
           <div className="mt-5 text-sm text-stone-600">
             <p>BlizFlow is open source under the MIT License.</p>
