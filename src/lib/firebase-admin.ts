@@ -105,10 +105,6 @@ function createAdminApp(): App | null {
         privateKey = `${header}\n${cleanKey.match(/.{1,64}/g)?.join('\n')}\n${footer}`;
       }
 
-      // Final check: print the first and last 20 characters of the key
-      console.log(`   Key Start: ${privateKey.substring(0, 30)}...`);
-      console.log(`   Key End: ...${privateKey.substring(privateKey.length - 30)}`);
-
       return initializeApp({
         credential: cert({
           projectId,
@@ -118,7 +114,6 @@ function createAdminApp(): App | null {
       }, adminAppName);
     } catch (error: any) {
       console.error('❌ Failed to initialize Firebase Admin with credentials:');
-      console.error(`   Error Message: ${error.message}`);
       if (error.code) console.error(`   Error Code: ${error.code}`);
       return null;
     }

@@ -1,6 +1,4 @@
 import { loadStripe, Stripe } from '@stripe/stripe-js';
-import { doc, getDoc, getFirestore } from 'firebase/firestore';
-import { app as firebaseApp } from '@/firebase';
 
 let stripePromise: Promise<Stripe | null>;
 let publishableKey: string | null = null;
@@ -14,13 +12,10 @@ const loadStripeKey = async (): Promise<string | null> => {
     if (publishableKey) return publishableKey;
 
     try {
-        const db = getFirestore(firebaseApp);
-        const settingsRef = doc(db, 'systemSettings', 'api');
-        const docSnap = await getDoc(settingsRef);
-
-        if (docSnap.exists()) {
-            const data = docSnap.data();
-            publishableKey = data.stripePublishableKey || null;
+        const response = await fetch('/api/stripe/publishable-key');
+        if (response.ok) {
+            const data = await response.json();
+            publishableKey = data.publishableKey;
         }
     } catch (error) {
         console.error('Error loading Stripe publishable key:', error);

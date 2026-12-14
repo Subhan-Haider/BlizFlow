@@ -1,12 +1,17 @@
 import { DOMAIN_CONFIG } from '@/config/domain';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebase-admin';
-
-// Firebase Admin is optional - only needed for server-side auth operations
-// For this API test route, we don't need Firebase Admin
+import { verifyAuthToken } from '@/lib/api-auth';
 
 export async function POST(request: NextRequest) {
   try {
+    if (!adminDb) return NextResponse.json({ error: 'Admin services unavailable' }, { status: 503 });
+    const userId = await verifyAuthToken(request);
+    if (!userId) return NextResponse.json({ error: 'Sign in to test integrations' }, { status: 401 });
+    const user = (await adminDb.collection('users').doc(userId).get()).data();
+    if (user?.isSuperAdmin !== true && user?.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Super admin access required' }, { status: 403 });
+    }
     const api = request.nextUrl.searchParams.get('api');
     const apiSettings = await request.json();
 
@@ -119,7 +124,7 @@ async function testOpenRouter(apiKey: string, preset?: string) {
 
   // Validate key format (should start with sk- or sk-or-)
   if (!apiKey.startsWith('sk-') && !apiKey.startsWith('sk-or-')) {
-    console.error('OpenRouter API key has invalid format. Key starts with:', apiKey.substring(0, 10));
+    console.error('OpenRouter API key has invalid format.');
     return NextResponse.json(
       { success: false, error: 'OpenRouter API key format is invalid. Key should start with "sk-" or "sk-or-".' },
       { status: 400 }

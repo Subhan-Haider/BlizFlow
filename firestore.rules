@@ -1631,7 +1631,7 @@ service cloud.firestore {
                       document == 'subscriptionLimits' ||
                       document == 'global' ||
                       document == 'videoDemo') ||
-                     request.auth != null; // Allow authenticated users as well
+                     (document != 'api' && request.auth != null);
       // Only super admin can write
       allow write: if isSuperAdmin();
       
@@ -1643,14 +1643,12 @@ service cloud.firestore {
                         document == 'subscriptionLimits' ||
                         document == 'global' ||
                         document == 'videoDemo') ||
-                       request.auth != null;
+                       (document != 'api' && request.auth != null);
         allow write: if isSuperAdmin();
         
         // Nested collections (e.g., systemSettings/api/apiKeys)
         match /apiKeys/{keyId} {
-          // Allow authenticated users to read API keys (needed for failover service)
-          // Write operations require super admin for security
-          allow read: if request.auth != null;
+          // Provider credentials are read by the server-side Admin SDK.
           allow write: if isSuperAdmin();
         }
       }
