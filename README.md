@@ -38,6 +38,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The development server uses Turbopack. To run it with webpack, use `npm run dev:webpack`.
 
+### Email delivery with MailAPI
+
+BlizFlow uses MailAPI to send invoice emails, POS receipts, password reset links, and email verification codes. [MailAPI on GitHub](https://github.com/Subhan-Haider/MailAPI)
+
+Set `MAILHUB_API_KEY` in `.env.local` for local testing and in the server environment for production. Keep the key out of client-side code and source control.
+
 ## Build and test
 
 ### Native Android

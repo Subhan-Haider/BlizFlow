@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Boxes, FileText, Github, Users } from 'lucide-react';
 import { Footer } from '@/components/Footer';
@@ -47,15 +48,30 @@ export default function HomePage() {
               Explore features
             </Link>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-2.5 text-sm text-stone-600">
-            <span>Open source under the MIT License.</span>
-            <a
-              href="https://github.com/Subhan-Haider/BlizFlow"
-              className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
-            >
-              <Github aria-hidden="true" size={17} />
-              View on GitHub
-            </a>
+          <div className="mt-5 text-sm text-stone-600">
+            <p>BlizFlow is open source under the MIT License.</p>
+            <div className="flex flex-wrap items-center gap-x-5">
+              {[
+                { project: 'BlizFlow', label: 'BlizFlow on GitHub' },
+                { project: 'MailAPI', label: 'Email delivery by MailAPI' },
+              ].map(({ project, label }) => (
+                <a
+                  key={project}
+                  href={`https://github.com/Subhan-Haider/${project}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-emerald-800 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+                >
+                  <Github aria-hidden="true" size={17} />
+                  {label}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div className="mt-5 flex w-fit items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3">
+            <Image src="/logo.svg" alt="" width={36} height={36} className="size-9 shrink-0" />
+            <div>
+              <p className="text-sm font-semibold">BlizFlow for Android</p>
+              <p className="text-xs leading-5 text-stone-600">Coming soon to Google Play</p>
+            </div>
           </div>
         </section>
 

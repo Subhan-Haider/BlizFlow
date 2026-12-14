@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { Footer } from '@/components/Footer';
 
@@ -11,8 +12,9 @@ export function PolicyLayout({ title, sections, children }: {
     <div className="flex min-h-screen flex-col bg-stone-50 text-stone-950">
       <header className="border-b border-stone-200">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-          <Link href="/" className="text-xl font-bold tracking-tight">
-            BlizFlow<span aria-hidden="true" className="text-emerald-700">.</span>
+          <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-xl font-bold tracking-tight">
+            <Image src="/logo.svg?v=emerald" alt="" width={28} height={28} unoptimized />
+            BlizFlow
           </Link>
           <Link href="/sign-in" prefetch={false} className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium hover:bg-stone-100">
             Sign in
