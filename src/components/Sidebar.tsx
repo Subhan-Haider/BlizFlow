@@ -190,7 +190,7 @@ function SidebarContent({
               aria-label="Search navigation"
               value={searchQuery}
               onChange={(e) => onSearch?.(e.target.value)}
-              className="w-full rounded-lg border border-border bg-background py-2 pl-10 pr-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+              className="h-11 w-full rounded-lg border border-border bg-background py-2 pl-10 pr-3 text-base lg:h-10 lg:text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
             />
           </div>
         </div>
@@ -200,7 +200,7 @@ function SidebarContent({
       <nav
         ref={navRef}
         aria-label="Workspace navigation"
-        className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 py-3 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent"
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-2 py-3 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent"
       >
         {categories.map(cat => renderCategory(cat))}
       </nav>
@@ -295,7 +295,7 @@ export function Sidebar({
 
   // Auto-expand categories
   useEffect(() => {
-    if (pathname && !isCollapsed) {
+    if (pathname && (!isCollapsed || isMobileOpen)) {
       const activeCategory = categories.find(category =>
         category.items.some(item => pathname === item.href || pathname.startsWith(item.href + '/'))
       );
@@ -303,7 +303,7 @@ export function Sidebar({
         setExpandedCategories(prev => new Set(prev).add(activeCategory.id));
       }
     }
-  }, [pathname, categories, isCollapsed]);
+  }, [pathname, categories, isCollapsed, isMobileOpen]);
 
   const handleSignOut = async () => {
     try {
@@ -396,7 +396,7 @@ export function Sidebar({
 
   // --- Renderers ---
 
-  const renderCategory = (category: SidebarCategory) => {
+  const renderCategory = (category: SidebarCategory, collapsed = isCollapsed) => {
     const isExpanded = expandedCategories.has(category.id);
     const hasActiveItem = category.items.some(item =>
       pathname === item.href || pathname.startsWith(item.href + '/')
@@ -405,7 +405,7 @@ export function Sidebar({
 
     if (category.items.length === 0) return null;
 
-    if (isCollapsed) {
+    if (collapsed) {
       // Collapsed View: Just item icons (no category header icon to avoid duplication)
       return (
         <div key={category.id} className="mb-1">
@@ -590,9 +590,9 @@ export function Sidebar({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="fixed inset-y-0 left-0 w-[280px] z-50 lg:hidden shadow-xl"
+              className="safe-top safe-bottom fixed inset-y-0 left-0 z-50 w-[min(18rem,calc(100%_-_2.75rem))] bg-background shadow-xl lg:hidden"
             >
-              <SidebarContent {...sidebarContentProps} />
+              <SidebarContent {...sidebarContentProps} isCollapsed={false} renderCategory={category => renderCategory(category, false)} />
             </motion.div>
           </>
         )}
@@ -600,7 +600,7 @@ export function Sidebar({
 
       {/* Desktop Sidebar */}
       <aside
-        className="sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border transition-[width] duration-300 ease-in-out lg:flex"
+        className="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border transition-[width] duration-300 ease-in-out lg:flex"
         style={{ width: isCollapsed ? customization.collapsedWidth : customization.expandedWidth }}
       >
         <div className="flex-1 flex flex-col h-full overflow-hidden">

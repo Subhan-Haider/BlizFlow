@@ -371,25 +371,25 @@ export default function ProductDetailPage() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            className="fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-gray-900/95 backdrop-blur-xl border-t border-border shadow-2xl shadow-black/10 px-4 py-4"
+            className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl shadow-black/10 backdrop-blur-xl dark:bg-gray-900/95 sm:px-4"
           >
-            <div className="container mx-auto max-w-5xl flex items-center gap-4">
+            <div className="mx-auto flex max-w-5xl items-center gap-2 sm:gap-4">
               <img
                 src={images[0]}
                 alt={product.name}
-                className="h-14 w-14 rounded-2xl object-cover border border-border shrink-0"
+                className="size-10 shrink-0 rounded-xl border border-border object-cover sm:size-14"
               />
               <div className="flex-1 min-w-0">
                 <p className="font-black text-sm truncate">{product.name}</p>
                 <p className="font-black text-lg" style={{ color: primaryColor }}>${currentPrice.toFixed(2)}</p>
               </div>
               <Button
-                className="h-12 px-8 rounded-2xl font-black text-sm shadow-lg text-white shrink-0"
+                className="h-12 shrink-0 rounded-xl px-3 text-sm font-bold text-white shadow-lg sm:px-8"
                 style={{ backgroundColor: primaryColor }}
                 onClick={addToCart}
                 disabled={currentQuantity <= 0}
               >
-                <ShoppingCart className="mr-2 h-5 w-5" />
+                <ShoppingCart className="mr-1.5 hidden size-5 min-[360px]:block" aria-hidden="true" />
                 {currentQuantity <= 0 ? 'Sold Out' : 'Add to Cart'}
               </Button>
             </div>

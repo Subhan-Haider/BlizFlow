@@ -20,12 +20,12 @@ const AlertDialog: React.FC<AlertDialogProps> = ({ open, onOpenChange, children 
   return (
     <AlertDialogContext.Provider value={{ open, onOpenChange }}>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div
             className="fixed inset-0 bg-black/50"
             onClick={() => onOpenChange?.(false)}
           />
-          <div className="relative z-50">{children}</div>
+          <div className="relative z-50 max-h-[90dvh] w-full min-w-0 max-w-md overflow-y-auto overscroll-contain">{children}</div>
         </div>
       )}
     </AlertDialogContext.Provider>
@@ -39,7 +39,7 @@ const AlertDialogContent: React.FC<{
   return (
     <div
       className={cn(
-        'bg-background rounded-lg shadow-lg p-6 w-full max-w-md mx-4',
+        'w-full rounded-lg bg-background p-4 shadow-lg sm:p-6',
         className
       )}
     >
@@ -86,7 +86,7 @@ const AlertDialogFooter: React.FC<{
   className?: string;
 }> = ({ children, className }) => {
   return (
-    <div className={cn('flex justify-end gap-2 mt-6', className)}>
+    <div className={cn('mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end', className)}>
       {children}
     </div>
   );

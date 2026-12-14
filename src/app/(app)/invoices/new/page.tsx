@@ -504,7 +504,7 @@ export default function NewInvoicePage() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-5xl">
+    <div className="mx-auto max-w-5xl py-3 sm:px-4 sm:py-8">
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Create New Invoice</h1>
         <p className="text-muted-foreground mt-2">
@@ -517,7 +517,7 @@ export default function NewInvoicePage() {
           <CardTitle>Invoice Details</CardTitle>
           <CardDescription>Enter the information for your new invoice</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
           {/* Logo Upload */}
           <div>
             <Label>Company Logo (Optional)</Label>

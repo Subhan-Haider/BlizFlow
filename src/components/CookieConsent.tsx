@@ -2,8 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { X, Cookie } from 'lucide-react';
+import { X } from 'lucide-react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { getCookieConsent, setCookieConsent } from '@/lib/cookies';
@@ -53,41 +52,25 @@ export default function CookieConsent() {
   }
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 sm:p-6">
-      <Card className="max-w-4xl mx-auto shadow-2xl border-2">
-        <CardContent className="p-4 sm:p-6">
-          <div className="flex items-start gap-4">
-            <Cookie className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600 flex-shrink-0 mt-1" />
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-base sm:text-lg mb-2">We use cookies</h3>
-              <p className="text-sm sm:text-base text-muted-foreground mb-4">
-                We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. 
-                By clicking "Accept All", you consent to our use of cookies.{' '}
-                <Link href="/privacy" className="text-blue-600 hover:underline">
-                  Privacy Policy
-                </Link>
-              </p>
-              <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-                <Button onClick={handleAccept} className="flex-1 sm:flex-initial">
-                  Accept All
-                </Button>
-                <Button onClick={handleDecline} variant="outline" className="flex-1 sm:flex-initial">
-                  Decline
-                </Button>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowBanner(false)}
-              className="flex-shrink-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <aside
+      aria-labelledby="cookie-notice-title"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 mx-auto max-h-[65dvh] max-w-xs overflow-y-auto overscroll-contain rounded-xl border border-border bg-card p-3 text-card-foreground shadow-lg sm:left-auto sm:right-4 sm:w-80"
+    >
+      <div className="relative pr-10">
+        <h2 id="cookie-notice-title" className="text-sm font-semibold">We use cookies</h2>
+        <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
+          Cookies support site features and analytics.{' '}
+          <Link href="/privacy" className="font-medium underline underline-offset-2 hover:text-foreground">Privacy Policy</Link>
+        </p>
+        <Button type="button" variant="ghost" size="icon" className="absolute -right-2 -top-2" aria-label="Dismiss cookie notice" onClick={() => setShowBanner(false)}>
+          <X className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Button type="button" size="sm" variant="outline" onClick={handleDecline}>Decline</Button>
+        <Button type="button" size="sm" onClick={handleAccept}>Accept all</Button>
+      </div>
+    </aside>
   );
 }
 

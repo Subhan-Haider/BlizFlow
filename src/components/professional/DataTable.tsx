@@ -99,10 +99,10 @@ export function DataTable<T extends Record<string, any>>({
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle>Data Table</CardTitle>
           {searchable && (
-            <div className="relative w-64">
+            <div className="relative w-full min-w-0 sm:w-64">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder={searchPlaceholder}
@@ -124,7 +124,7 @@ export function DataTable<T extends Record<string, any>>({
           </div>
         ) : (
           <>
-            <div className="overflow-x-auto">
+            <div role="region" aria-label="Table results" tabIndex={0} className="max-w-full overflow-x-auto overscroll-x-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
               <table className="w-full">
                 <thead>
                   <tr className="border-b bg-muted/30">
@@ -183,7 +183,7 @@ export function DataTable<T extends Record<string, any>>({
               </table>
             </div>
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-4 pt-4 border-t">
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t">
                 <div className="text-sm text-muted-foreground">
                   Showing {(currentPage - 1) * pageSize + 1} to{' '}
                   {Math.min(currentPage * pageSize, filteredData.length)} of{' '}

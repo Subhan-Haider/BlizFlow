@@ -782,7 +782,7 @@ function ProductPagesTabContent() {
             </DialogHeader>
             <Tabs defaultValue="general" className="w-full">
               <div className="border-b px-0 pt-2">
-                <TabsList className="w-full justify-start h-auto p-0 bg-transparent gap-2 sm:gap-6 overflow-x-auto overflow-y-hidden">
+                <TabsList className="w-full justify-start h-auto p-0 bg-transparent gap-2 sm:gap-6 flex-nowrap overflow-x-auto overflow-y-hidden">
                   <TabsTrigger value="general" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">General</TabsTrigger>
                   <TabsTrigger value="design" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Design</TabsTrigger>
                   <TabsTrigger value="content" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-2 py-3">Content</TabsTrigger>

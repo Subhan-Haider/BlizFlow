@@ -268,7 +268,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
     let flatIndex = 0;
 
     return (
-        <div className={`relative ${className}`}>
+        <div className={`lg:relative ${className}`}>
             {/* Input */}
             <div className="relative group">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -281,7 +281,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                     onKeyDown={handleKeyDown}
                     placeholder={placeholder}
                     aria-label="Search workspace"
-                    className="h-10 w-full rounded-lg border border-border bg-muted/40 pl-9 pr-8 text-sm placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-emerald-600/40 lg:pr-16"
+                    className="h-11 w-full rounded-lg border border-border bg-muted/40 pl-9 pr-10 text-base lg:h-10 lg:text-sm placeholder:text-muted-foreground focus:bg-background focus:outline-none focus:ring-2 focus:ring-emerald-600/40 lg:pr-16"
                 />
                 {isSearching && (
                     <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -292,7 +292,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
                     <button
                         aria-label="Clear search"
                         onClick={() => { setQuery(''); setIsOpen(false); inputRef.current?.focus(); }}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+                        className="absolute right-0.5 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground lg:right-2 lg:size-7"
                     >
                         <X className="h-3.5 w-3.5" />
                     </button>
@@ -308,12 +308,12 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
             {isOpen && query.trim().length > 0 && (
                 <div
                     ref={dropdownRef}
-                    className="absolute top-full mt-2 left-0 right-0 bg-card border border-border rounded-xl shadow-2xl z-50 overflow-hidden max-h-[420px] overflow-y-auto animate-in fade-in slide-in-from-top-2 duration-150"
+                    className="absolute inset-x-2.5 top-full z-50 mt-2 max-h-[min(420px,50dvh)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-2xl lg:inset-x-0"
                 >
                     {flatResults.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-10 text-muted-foreground gap-2">
                             <Search className="h-8 w-8 opacity-30" />
-                            <p className="text-sm">No results for <span className="font-medium text-foreground">"{query}"</span></p>
+                            <p className="max-w-full break-words px-4 text-center text-sm">No results for <span className="font-medium text-foreground">"{query}"</span></p>
                         </div>
                     ) : (
                         <div className="py-1">

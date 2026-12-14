@@ -709,7 +709,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }).filter(Boolean) as SidebarCategory[];
 
   return (
-    <div className={`h-screen bg-background ${sidebarCustomization.position === 'bottom' ? 'flex flex-col' : 'flex'
+    <div className={`h-dvh min-w-0 bg-background ${sidebarCustomization.position === 'bottom' ? 'flex flex-col' : 'flex'
       }`}>
       <Sidebar
         categories={displayCategories}
@@ -725,17 +725,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden w-full lg:w-auto">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Connection Status Banner */}
         <ConnectionStatus />
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-2 border-b border-border/80 bg-card px-2.5 text-card-foreground sm:gap-4 sm:px-4 lg:px-6">
+        <header className="safe-top relative z-30 flex min-h-16 shrink-0 items-center gap-1.5 border-b border-border/80 bg-card px-2.5 text-card-foreground sm:gap-4 sm:px-4 lg:px-6">
           {/* Left: Mobile Menu Button */}
           <div className="flex shrink-0 items-center gap-1 lg:hidden">
             {/* Mobile Menu Button */}
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               aria-label="Open menu"
+              aria-expanded={mobileMenuOpen}
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -764,7 +765,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             {/* Theme Toggle */}
             <button
               onClick={toggleDarkMode}
-              className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:size-9"
               aria-label="Toggle theme"
             >
               {isDarkMode ? (
@@ -778,7 +779,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="relative" ref={userMenuRef}>
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center focus:outline-none rounded-full transition-all ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                className="grid size-11 place-items-center rounded-full ring-offset-background transition-all focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 sm:size-9"
                 aria-label="User menu"
                 aria-expanded={userMenuOpen}
               >
@@ -796,7 +797,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
               {/* User Dropdown Menu */}
               {userMenuOpen && (
-                <div className="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-border bg-card shadow-lg">
+                <div className="absolute right-0 z-50 mt-2 max-h-[65dvh] w-64 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg">
                   <div className="py-1">
                     {/* Header */}
                     <div className="px-4 py-3 border-b border-border bg-muted/30">
@@ -883,7 +884,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto bg-background p-3 sm:p-4 lg:p-6 pb-6">
+        <main className="safe-bottom min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-background p-3 pb-6 sm:p-4 lg:p-6">
           {/* Top Banner Ads */}
           <AdDisplay type="banner" position="top" className="mb-4" />
           <WorkspaceAccountContext.Provider value={workspaceAccount}>

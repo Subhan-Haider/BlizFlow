@@ -22,13 +22,13 @@ export function PolicyLayout({ title, sections, children }: {
         </div>
       </header>
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16 sm:px-8">
-        <h1 className="border-b border-stone-200 py-12 text-center text-4xl font-semibold tracking-tight sm:py-16 sm:text-6xl">{title}</h1>
+        <h1 className="border-b border-stone-200 py-9 text-center text-[clamp(1.9rem,8vw,3.75rem)] font-semibold leading-tight tracking-tight sm:py-16">{title}</h1>
         <div className="grid gap-8 pt-8 md:grid-cols-[12rem_minmax(0,1fr)] md:gap-12">
           <nav aria-label="On this page" className="self-start rounded-lg border border-stone-200 bg-white p-4 text-sm md:sticky md:top-6">
             <p className="mb-3 font-semibold">On this page</p>
-            <ul className="grid gap-2 sm:grid-cols-2 md:grid-cols-1">
+            <ul className="grid gap-x-4 gap-y-1 min-[360px]:grid-cols-2 md:grid-cols-1">
               {sections.map(([id, label]) => (
-                <li key={id}><a href={`#${id}`} className="text-stone-700 underline-offset-4 hover:text-emerald-800 hover:underline">{label}</a></li>
+                <li key={id}><a href={`#${id}`} className="inline-flex min-h-10 items-center text-stone-700 underline-offset-4 hover:text-emerald-800 hover:underline md:min-h-0">{label}</a></li>
               ))}
             </ul>
           </nav>

@@ -1214,7 +1214,7 @@ export default function POSPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:py-8">
+      <div className="mx-auto max-w-[1440px] py-3 sm:px-6 sm:py-6 lg:py-8">
         <header className="mb-5">
           <h1 className="text-3xl font-semibold tracking-tight">Point of sale</h1>
         </header>
@@ -1246,7 +1246,7 @@ export default function POSPage() {
                       <h2 id="pos-products" className="text-lg font-semibold">Products</h2>
                       <Link href="/inventory" className="text-xs font-medium text-muted-foreground hover:underline">Manage inventory</Link>
                     </div>
-                    <a href="#pos-sale" className="py-2 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300 lg:hidden">
+                    <a href="#pos-sale" className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300 lg:hidden">
                       View sale ({itemCount})
                     </a>
                   </div>
@@ -1258,7 +1258,7 @@ export default function POSPage() {
                     {/* Barcode Scanner - PRIMARY ENTRY */}
                     <div>
                       <div className="flex gap-2">
-                        <div className="relative flex-1 group">
+                        <div className="group relative min-w-0 flex-1">
                           {isSearchingBarcode ? (
                             <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-blue-500 animate-spin" />
                           ) : (
@@ -1295,7 +1295,7 @@ export default function POSPage() {
                     : filteredProducts.length === 0 ? (
                       <p className="py-10 text-center text-muted-foreground">{search ? 'No matching products.' : 'Add a product from the Products tab to start selling.'}</p>
                     ) : (
-                      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-4">
+                      <ul className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4">
                         {filteredProducts.map(product => {
                           const inCart = cart.find(item => item.id === product.id)?.quantity ?? 0;
                           const unavailable = product.stock !== undefined && inCart >= product.stock;
@@ -1469,11 +1469,11 @@ export default function POSPage() {
                         event.preventDefault();
                         void handleCheckout();
                       }}>
-                        <fieldset disabled={completingSale} className="space-y-4">
+                        <fieldset disabled={completingSale} className="min-w-0 space-y-4">
                           <legend className="mb-2 text-sm font-medium">Payment method</legend>
                           <div className="grid grid-cols-3 gap-2">
                             {(['cash', 'card', 'digital'] as const).map(method => (
-                              <Button type="button" key={method} variant={paymentMethod === method ? 'default' : 'outline'} aria-pressed={paymentMethod === method} className="h-11 capitalize" onClick={() => {
+                              <Button type="button" key={method} variant={paymentMethod === method ? 'default' : 'outline'} aria-pressed={paymentMethod === method} className="h-11 min-w-0 px-1 capitalize" onClick={() => {
                                 setPaymentMethod(method);
                                 setExternalPaymentConfirmed(false);
                               }}>{method}</Button>

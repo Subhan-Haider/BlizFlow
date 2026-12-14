@@ -297,7 +297,7 @@ export default function GiftCardCouponSettingsPage() {
         <TabsContent value="giftCard" className="space-y-6 mt-6">
           <Tabs defaultValue="display" className="w-full">
             <div className="mb-6">
-              <TabsList className="inline-flex h-12 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground overflow-x-auto w-full">
+              <TabsList className="inline-flex h-12 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground flex-nowrap overflow-x-auto w-full">
                 <TabsTrigger value="display" className="flex items-center gap-2 whitespace-nowrap">Display</TabsTrigger>
                 <TabsTrigger value="design" className="flex items-center gap-2 whitespace-nowrap">Design</TabsTrigger>
                 <TabsTrigger value="typography" className="flex items-center gap-2 whitespace-nowrap">Typography</TabsTrigger>
@@ -1654,7 +1654,7 @@ export default function GiftCardCouponSettingsPage() {
         <TabsContent value="coupon" className="space-y-6 mt-6">
           <Tabs defaultValue="display" className="w-full">
             <div className="mb-6">
-              <TabsList className="inline-flex h-12 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground overflow-x-auto w-full">
+              <TabsList className="inline-flex h-12 items-center justify-start rounded-lg bg-muted p-1 text-muted-foreground flex-nowrap overflow-x-auto w-full">
                 <TabsTrigger value="display" className="flex items-center gap-2 whitespace-nowrap">Display</TabsTrigger>
                 <TabsTrigger value="design" className="flex items-center gap-2 whitespace-nowrap">Design</TabsTrigger>
                 <TabsTrigger value="typography" className="flex items-center gap-2 whitespace-nowrap">Typography</TabsTrigger>

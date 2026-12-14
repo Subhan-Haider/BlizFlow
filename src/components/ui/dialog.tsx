@@ -80,7 +80,7 @@ const DialogContent = React.forwardRef<
   if (!open || !mounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-0">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center px-3 py-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4">
       <div
         className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-all duration-100"
         onClick={() => onOpenChange?.(false)}
@@ -88,7 +88,7 @@ const DialogContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "relative z-[101] grid w-full max-w-lg gap-4 border bg-background backdrop-blur-md p-6 shadow-2xl duration-200 rounded-xl sm:rounded-2xl max-h-[90vh] overflow-y-auto ring-offset-background",
+          "relative z-[101] grid max-h-[min(90dvh,100%)] w-full min-w-0 max-w-lg grid-cols-[minmax(0,1fr)] gap-4 overflow-y-auto overscroll-contain rounded-xl border bg-background p-4 shadow-2xl ring-offset-background backdrop-blur-md sm:rounded-2xl sm:p-6",
           className
         )}
         onClick={(e) => e.stopPropagation()}
@@ -97,7 +97,7 @@ const DialogContent = React.forwardRef<
         <button
           type="button"
           onClick={() => onOpenChange?.(false)}
-          className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
+          className="absolute right-1 top-1 grid size-11 place-items-center rounded-md opacity-70 sm:right-2 sm:top-2 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
         >
           <X className="h-4 w-4" />
           <span className="sr-only">Close</span>
@@ -116,7 +116,7 @@ const DialogHeader = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col space-y-1.5 text-center sm:text-left",
+      "flex min-w-0 flex-col space-y-1.5 pr-8 text-left",
       className
     )}
     {...props}
@@ -157,7 +157,7 @@ const DialogFooter = ({
 }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     className={cn(
-      "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+      "flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end",
       className
     )}
     {...props}

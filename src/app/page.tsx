@@ -29,8 +29,8 @@ export default function HomePage() {
       <PublicHeader />
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">
-        <section className="max-w-2xl py-16 sm:py-24" aria-labelledby="hero-heading">
-          <h1 id="hero-heading" className="text-5xl font-semibold leading-[1.02] tracking-tight sm:text-7xl">
+        <section className="max-w-2xl py-12 sm:py-24" aria-labelledby="hero-heading">
+          <h1 id="hero-heading" className="text-[clamp(2.5rem,9vw,4.5rem)] font-semibold leading-[1.04] tracking-tight">
             Run your business<br className="hidden sm:block" /> in one place.
           </h1>
           <p className="mt-6 max-w-md text-base leading-relaxed text-stone-600 sm:text-lg">
@@ -44,7 +44,7 @@ export default function HomePage() {
             >
               <ArrowRight aria-hidden="true" size={16} />
             </PublicAccountLink>
-            <Link href="/features" className="py-2 text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
+            <Link href="/features" className="inline-flex min-h-11 items-center text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
               Explore features
             </Link>
           </div>
