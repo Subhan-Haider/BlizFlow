@@ -1,4 +1,4 @@
-import { shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
+import { shouldUseMailHub, sendMailHubEmail, type MailHubAttachment } from '@/lib/mailhub';
 import { verifyAuthToken } from '@/lib/api-auth';
 import { NextRequest, NextResponse } from 'next/server';
 import emailAutomationService, { EmailTrigger } from '@/services/emailAutomationService';
@@ -22,10 +22,12 @@ try {
  */
 export async function POST(request: NextRequest) {
   try {
-    if (shouldUseMailHub() && !(await verifyAuthToken(request))) {
+    const { trigger, email, variables, subject: providedSubject, html: providedHtml, text: providedText, attachments, receiptImage } = await request.json();
+    const isPosReceipt = trigger === 'pos_receipt';
+    const useMailHub = isPosReceipt || shouldUseMailHub();
+    if (useMailHub && !(await verifyAuthToken(request))) {
       return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
     }
-    const { trigger, email, variables, subject: providedSubject, html: providedHtml, text: providedText, attachments } = await request.json();
 
     if (!trigger || !email) {
       return NextResponse.json(
@@ -67,12 +69,36 @@ export async function POST(request: NextRequest) {
     finalHtml = finalHtml.replace(/{{appUrl}}/g, appUrl);
     finalText = finalText.replace(/{{appUrl}}/g, appUrl);
 
-    if (shouldUseMailHub()) {
+    if (useMailHub) {
       if (attachments?.length) {
-        return NextResponse.json({ success: false, error: 'MailHub email does not support file attachments in BlizFlow.' }, { status: 422 });
+        return NextResponse.json({ success: false, error: 'This email workflow does not accept custom file attachments.' }, { status: 422 });
       }
-      const result = await sendMailHubEmail({ to: email, subject: finalSubject, html: finalHtml, text: finalText });
-      return NextResponse.json({ success: true, ...result });
+
+      const receiptFiles: MailHubAttachment[] = [];
+      if (isPosReceipt) {
+        if (!finalHtml.trim()) {
+          return NextResponse.json({ error: 'Receipt HTML is required' }, { status: 400 });
+        }
+        const receiptNumber = String(variables?.transactionNumber || '').replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 96);
+        const basename = receiptNumber ? `Receipt-${receiptNumber}` : 'Receipt';
+        receiptFiles.push({
+          filename: `${basename}.html`,
+          content: Buffer.from(finalHtml, 'utf8').toString('base64'),
+          contentType: 'text/html',
+        });
+        if (receiptImage !== undefined) {
+          if (typeof receiptImage !== 'string' || receiptImage.length > 1_398_104 ||
+              !receiptImage.startsWith('iVBORw0KGgo') || !/^[A-Za-z0-9+/]+={0,2}$/.test(receiptImage)) {
+            return NextResponse.json({ error: 'Invalid receipt PNG attachment' }, { status: 422 });
+          }
+          receiptFiles.push({ filename: `${basename}.png`, content: receiptImage, contentType: 'image/png' });
+        }
+      }
+      const result = await sendMailHubEmail({
+        to: email, subject: finalSubject, html: finalHtml, text: finalText,
+        attachments: receiptFiles.length ? receiptFiles : undefined,
+      });
+      return NextResponse.json({ success: true, ...result, attachmentFiles: receiptFiles.map(file => file.filename) });
     }
 
     // Get email settings

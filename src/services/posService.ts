@@ -4,6 +4,34 @@ import { collection, addDoc, getDocs, doc, getDoc, updateDoc, query, where, orde
 import { db } from '@/firebase';
 import posReceiptService, { type ReceiptSettings } from './posReceiptService';
 
+async function renderReceiptPng(html: string): Promise<string> {
+  const html2canvas = (await import('html2canvas')).default;
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-same-origin');
+  frame.setAttribute('aria-hidden', 'true');
+  frame.tabIndex = -1;
+  frame.style.cssText = 'position:fixed;left:-1000px;top:0;width:600px;height:900px;border:0;pointer-events:none';
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      frame.onload = () => resolve();
+      frame.onerror = () => reject(new Error('Receipt preview failed to load'));
+      timeout = setTimeout(() => reject(new Error('Receipt preview timed out')), 3000);
+      frame.srcdoc = html;
+      document.body.append(frame);
+    });
+    const receipt = frame.contentDocument?.body;
+    if (!receipt?.querySelector('.pos-email-receipt')) throw new Error('Receipt preview is unavailable');
+    const canvas = await html2canvas(receipt, { backgroundColor: '#edf3ef', logging: false, scale: 1 });
+    const image = canvas.toDataURL('image/png').split(',')[1];
+    if (!image || image.length > 1_398_104) throw new Error('Receipt image is unavailable or too large');
+    return image;
+  } finally {
+    clearTimeout(timeout);
+    frame.remove();
+  }
+}
+
 export interface POSItem {
   id?: string;
   name: string;
@@ -621,7 +649,7 @@ class POSService {
           
           <div style="font-size: 11px;">
             <div>Date: ${receiptDate}</div>
-            <div>Ref: ${transaction.transactionNumber}</div>
+            <div>Ref: ${escape(transaction.transactionNumber)}</div>
             ${transaction.customerName ? `<div>Customer: ${escape(transaction.customerName)}</div>` : ''}
           </div>
 
@@ -750,7 +778,7 @@ class POSService {
     userId: string,
     transactionId: string,
     customerEmail: string
-  ): Promise<{ success: boolean; error?: string }> {
+  ): Promise<{ success: boolean; error?: string; attachmentFiles?: string[]; imageUnavailable?: boolean }> {
     try {
       const transaction = await this.getTransaction(userId, transactionId);
       if (!transaction) {
@@ -764,6 +792,15 @@ class POSService {
       const storeName = (configuredName !== 'Your Store Name' && configuredName) || userDoc.data()?.companyName || userDoc.data()?.displayName || 'Your Store';
       // Generate receipt HTML
       const receiptHTML = this.generateReceiptHTML(transaction, storeName, receiptSettings, 'email');
+      let receiptImage: string | undefined;
+      const includeImage = receiptSettings?.emailIncludePNG !== false;
+      if (includeImage) {
+        try {
+          receiptImage = await renderReceiptPng(receiptHTML);
+        } catch (error) {
+          console.warn('Could not generate the receipt image attachment:', error);
+        }
+      }
 
       // Send email via API
       const response = await emailRequest('/api/email/send-automated', {
@@ -784,16 +821,18 @@ class POSService {
               )
             : `Receipt #${transaction.transactionNumber} from ${storeName}`,
           html: receiptHTML,
+          receiptImage,
           text: `Receipt #${transaction.transactionNumber}\n\nTotal: $${transaction.total.toFixed(2)}\nDate: ${transaction.createdAt.toLocaleDateString()}\n\nThank you for your purchase!`,
         }),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || error.message || 'Failed to send email');
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || result.message || 'Failed to send email');
       }
 
-      return { success: true };
+      const attachmentFiles = result.attachmentFiles || [];
+      return { success: true, attachmentFiles, imageUnavailable: includeImage && !attachmentFiles.some((file: string) => file.endsWith('.png')) };
     } catch (error: any) {
       console.error('Error sending email receipt:', error);
       return { success: false, error: error.message || 'Failed to send email receipt' };

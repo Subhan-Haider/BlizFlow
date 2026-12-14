@@ -969,8 +969,10 @@ export default function POSPage() {
           if (sendEmailReceipt && customerEmail && customerEmail.trim()) {
             try {
               const emailResult = await posService.sendEmailReceipt(businessId!, result.id, customerEmail.trim());
-              if (emailResult.success) {
-                toast.success('Transaction completed! Receipt sent to email.');
+              if (emailResult.success && emailResult.imageUnavailable) {
+                toast.warning('Receipt emailed with the HTML file. The PNG could not be included.');
+              } else if (emailResult.success) {
+                toast.success('Transaction completed! Receipt emailed.', { description: emailResult.attachmentFiles?.join(', ') });
               } else {
                 toast.warning(`Transaction completed, but email failed: ${emailResult.error}`);
               }
@@ -1149,8 +1151,10 @@ export default function POSPage() {
         throw new Error('Transaction and workspace are required');
       }
       const result = await posService.sendEmailReceipt(businessId, transaction.id, email);
-      if (result.success) {
-        toast.success('Receipt sent to email successfully!');
+      if (result.success && result.imageUnavailable) {
+        toast.warning('Receipt emailed with the HTML file. The PNG could not be included.');
+      } else if (result.success) {
+        toast.success('Receipt emailed.', { description: result.attachmentFiles?.join(', ') });
       } else {
         toast.error(result.error || 'Failed to send email receipt');
       }
@@ -1859,6 +1863,14 @@ export default function POSPage() {
                           const emailSubject = event.target.value;
                           setReceiptSettings(current => current ? { ...current, emailSubject } : current);
                         }} />
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          id="pos-email-image"
+                          checked={receiptSettings?.emailIncludePNG !== false}
+                          onCheckedChange={emailIncludePNG => setReceiptSettings(current => current ? { ...current, emailIncludePNG } : current)}
+                        />
+                        <Label htmlFor="pos-email-image">Also attach a PNG receipt</Label>
                       </div>
                     </div>
                   </details>
