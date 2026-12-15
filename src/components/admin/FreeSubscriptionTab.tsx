@@ -358,7 +358,7 @@ export function FreeSubscriptionTab({ user }: { user: any }) {
           </CardHeader>
           <CardContent className="space-y-3">
             {[
-              { label: 'Show "Powered by BlizFlow"', desc: 'Display branding text on free plan pages', key: 'showPoweredBy' as const, val: settings.branding.showPoweredBy },
+              { label: 'Show "Powered by BizFlow"', desc: 'Display branding text on free plan pages', key: 'showPoweredBy' as const, val: settings.branding.showPoweredBy },
               { label: 'Document Watermark', desc: 'Show watermark on invoices and documents', key: 'watermark' as const, val: settings.branding.watermark },
             ].map(item => (
               <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border">

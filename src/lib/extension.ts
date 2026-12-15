@@ -1,5 +1,5 @@
 /**
- * BlizFlow Extension Integration
+ * BizFlow Extension Integration
  * Provides communication between web app and Chrome extension
  */
 

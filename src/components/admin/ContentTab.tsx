@@ -20,7 +20,7 @@ export function ContentTab({ user }: { user: any }) {
 
   const [content, setContent] = useState({
     // App Branding
-    appName: 'BlizFlow',
+    appName: 'BizFlow',
     appTagline: 'Business Management Made Simple',
     appLogo: '',
     appFavicon: '',
@@ -28,36 +28,36 @@ export function ContentTab({ user }: { user: any }) {
     secondaryColor: '#14b8a6',
 
     // Homepage Content
-    homepageTitle: 'Welcome to BlizFlow',
+    homepageTitle: 'Welcome to BizFlow',
     homepageDescription: 'Manage your business efficiently with our all-in-one platform',
     homepageHeroImage: '',
 
     // Email Templates
-    emailFromName: 'BlizFlow',
+    emailFromName: 'BizFlow',
     emailFromAddress: 'info@blizflow.online',
-    emailFooter: '© 2025 BlizFlow. All rights reserved.',
+    emailFooter: '© 2025 BizFlow. All rights reserved.',
 
     // Terms & Policies
     termsOfService: `Terms of Service
 Last Updated: July 2025
 
 1. ACCEPTANCE OF TERMS
-By accessing or using BlizFlow ("the Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
+By accessing or using BizFlow ("the Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
 
 2. DESCRIPTION OF SERVICE
-BlizFlow is a business management platform providing tools for e-commerce, point-of-sale (POS), inventory management, staff management, and supply chain automation. The Service is provided on a subscription basis with various plan tiers.
+BizFlow is a business management platform providing tools for e-commerce, point-of-sale (POS), inventory management, staff management, and supply chain automation. The Service is provided on a subscription basis with various plan tiers.
 
 3. USER ACCOUNTS
 - You must provide accurate and complete information when creating an account.
 - You are responsible for maintaining the confidentiality of your login credentials.
 - You are responsible for all activities that occur under your account.
 - You must be at least 18 years of age to use this Service.
-- BlizFlow reserves the right to terminate accounts that violate these terms.
+- BizFlow reserves the right to terminate accounts that violate these terms.
 
 4. SUBSCRIPTION & PAYMENTS
 - Subscriptions are billed in advance on a monthly or annual basis.
 - All fees are non-refundable except as expressly stated in our Refund Policy.
-- BlizFlow reserves the right to change pricing with 30 days' notice.
+- BizFlow reserves the right to change pricing with 30 days' notice.
 - Failure to pay may result in suspension or termination of your account.
 
 5. ACCEPTABLE USE
@@ -69,19 +69,19 @@ You agree not to use the Service to:
 - Resell or sublicense the Service without written permission.
 
 6. INTELLECTUAL PROPERTY
-All content, features, and functionality of BlizFlow are owned by BlizFlow and are protected by copyright, trademark, and other intellectual property laws.
+All content, features, and functionality of BizFlow are owned by BizFlow and are protected by copyright, trademark, and other intellectual property laws.
 
 7. DATA & PRIVACY
 Your use of the Service is also governed by our Privacy Policy. By using the Service, you consent to the collection and use of data as described therein.
 
 8. LIMITATION OF LIABILITY
-BlizFlow shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the Service.
+BizFlow shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use of or inability to use the Service.
 
 9. TERMINATION
-BlizFlow may terminate or suspend your account at any time for violation of these Terms. Upon termination, your right to use the Service will cease immediately.
+BizFlow may terminate or suspend your account at any time for violation of these Terms. Upon termination, your right to use the Service will cease immediately.
 
 10. GOVERNING LAW
-These Terms shall be governed by the laws of the jurisdiction in which BlizFlow operates, without regard to conflict of law provisions.
+These Terms shall be governed by the laws of the jurisdiction in which BizFlow operates, without regard to conflict of law provisions.
 
 11. CONTACT
 For questions about these Terms, contact us at: hello@subhanh.com`,
@@ -90,7 +90,7 @@ For questions about these Terms, contact us at: hello@subhanh.com`,
 Last Updated: July 2025
 
 1. INTRODUCTION
-BlizFlow ("we," "our," or "us") is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your data when you use our platform.
+BizFlow ("we," "our," or "us") is committed to protecting your personal information. This Privacy Policy explains how we collect, use, disclose, and safeguard your data when you use our platform.
 
 2. INFORMATION WE COLLECT
 a) Account Information: Name, email address, phone number, business details provided during registration.
@@ -139,7 +139,7 @@ For privacy inquiries: hello@subhanh.com`,
 Last Updated: July 2025
 
 1. SUBSCRIPTION REFUNDS
-BlizFlow offers a 7-day money-back guarantee for new subscribers on their first billing period. If you are not satisfied, contact us within 7 days of your initial payment for a full refund.
+BizFlow offers a 7-day money-back guarantee for new subscribers on their first billing period. If you are not satisfied, contact us within 7 days of your initial payment for a full refund.
 
 2. ELIGIBILITY
 Refunds are available if:
@@ -206,7 +206,7 @@ Some features of our Service use third-party services that may set their own coo
 You can control cookies through your browser settings. Please note that disabling essential cookies may impact the functionality of the Service.
 
 5. CONSENT
-By using BlizFlow, you consent to our use of cookies as described in this policy. You may withdraw consent for non-essential cookies at any time via your account settings.
+By using BizFlow, you consent to our use of cookies as described in this policy. You may withdraw consent for non-essential cookies at any time via your account settings.
 
 6. UPDATES
 We may update this Cookie Policy periodically. We will notify you of significant changes via email or an in-app notice.
@@ -354,7 +354,7 @@ For cookie-related questions: hello@subhanh.com`,
                 <Input
                   value={content.appName}
                   onChange={(e) => setContent(prev => ({ ...prev, appName: e.target.value }))}
-                  placeholder="BlizFlow"
+                  placeholder="BizFlow"
                 />
               </div>
               <div className="space-y-2">
@@ -424,7 +424,7 @@ For cookie-related questions: hello@subhanh.com`,
               <Input
                 value={content.homepageTitle}
                 onChange={(e) => setContent(prev => ({ ...prev, homepageTitle: e.target.value }))}
-                placeholder="Welcome to BlizFlow"
+                placeholder="Welcome to BizFlow"
               />
             </div>
             <div className="space-y-2">
@@ -456,7 +456,7 @@ For cookie-related questions: hello@subhanh.com`,
                 <Input
                   value={content.emailFromName}
                   onChange={(e) => setContent(prev => ({ ...prev, emailFromName: e.target.value }))}
-                  placeholder="BlizFlow"
+                  placeholder="BizFlow"
                 />
               </div>
               <div className="space-y-2">
@@ -473,7 +473,7 @@ For cookie-related questions: hello@subhanh.com`,
                 <Textarea
                   value={content.emailFooter}
                   onChange={(e) => setContent(prev => ({ ...prev, emailFooter: e.target.value }))}
-                  placeholder="© 2025 BlizFlow. All rights reserved."
+                  placeholder="© 2025 BizFlow. All rights reserved."
                   rows={2}
                 />
               </div>

@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
           try {
             const transporter = nodemailer.createTransport(smtpConfig);
             await transporter.sendMail({
-              from: `"BlizFlow" <${smtpConfig.auth.user}>`,
+              from: `"BizFlow" <${smtpConfig.auth.user}>`,
               to: email.to,
               subject: email.subject,
               html: email.html,

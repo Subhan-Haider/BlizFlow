@@ -174,7 +174,7 @@ async function testOpenRouter(apiKey: string, preset?: string) {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${apiKey}`,
         'HTTP-Referer': appUrl,
-        'X-Title': 'BlizFlow',
+        'X-Title': 'BizFlow',
       },
       body: JSON.stringify(requestBody),
     });
@@ -218,7 +218,7 @@ async function testOpenRouter(apiKey: string, preset?: string) {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${apiKey}`,
               'HTTP-Referer': appUrl,
-              'X-Title': 'BlizFlow',
+              'X-Title': 'BizFlow',
             },
             body: JSON.stringify(fallbackRequestBody),
           });

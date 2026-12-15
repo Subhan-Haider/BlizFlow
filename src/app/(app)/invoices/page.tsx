@@ -255,7 +255,7 @@ function InvoicesContent() {
             amount: (invoice.total || 0).toFixed(2),
             variables: {
               name: invoice.clientName || 'Customer',
-              companyName: invoice.companyName || 'BlizFlow',
+              companyName: invoice.companyName || 'BizFlow',
               invoiceId: invoice.id,
               userId: user.uid,
             },
@@ -305,7 +305,7 @@ function InvoicesContent() {
             invoiceNumber: invoice.invoiceNumber || '',
             variables: {
               name: invoice.clientName || 'Customer',
-              companyName: invoice.companyName || 'BlizFlow',
+              companyName: invoice.companyName || 'BizFlow',
             },
           });
         } catch (emailError) {

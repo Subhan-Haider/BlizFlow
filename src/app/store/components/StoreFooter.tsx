@@ -67,7 +67,7 @@ export default function StoreFooter({ store, onBrowse }: StoreFooterProps) {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t py-4 text-xs text-muted-foreground">
           <span>© {new Date().getFullYear()} {name}</span>
-          <Link href="/" className="hover:text-foreground hover:underline">Powered by BlizFlow</Link>
+          <Link href="/" className="hover:text-foreground hover:underline">Powered by BizFlow</Link>
         </div>
       </div>
       <Dialog open={policy !== null} onOpenChange={open => { if (!open) setPolicy(null); }}>

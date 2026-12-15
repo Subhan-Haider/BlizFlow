@@ -53,15 +53,17 @@ interface SearchResult {
 const searchCollections = ['clients', 'invoices', 'inventory', 'expenses', 'suppliers'] as const;
 
 function readSearchDocuments(workspaceId: string) {
+    let complete = true;
     return Promise.all(searchCollections.map(async name => {
         try {
             const ref = collection(db, 'users', workspaceId, name);
             return (await getDocs(firestoreQuery(ref, limit(20)))).docs;
         } catch (error) {
+            complete = false;
             console.warn('Could not search collection:', name, error);
             return [];
         }
-    }));
+    })).then(docs => ({ docs, complete }));
 }
 
 interface GlobalSearchProps {
@@ -80,7 +82,15 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
     const [isSearching, setIsSearching] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
-    const inFlight = useRef<ReturnType<typeof readSearchDocuments> | null>(null);
+    const searchCache = useRef<{
+        workspaceId: string;
+        expires: number;
+        request: ReturnType<typeof readSearchDocuments>;
+    } | null>(null);
+
+    useEffect(() => {
+        return () => { searchCache.current = null; };
+    }, [workspaceId, isOpen]);
 
     const staticResults: SearchResult[] = query.trim().length < 1 ? [] : SEARCH_INDEX.filter(item => {
         const q = query.toLowerCase();
@@ -135,17 +145,23 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
         setDynamicResults([]);
         setIsSearching(false);
         const searchQ = query.trim().toLowerCase();
+        if (!searchQ) searchCache.current = null;
         if (searchQ.length < 2 || !isOpen) return;
 
         let active = true;
+        const cached = searchCache.current;
+        const reuse = cached?.workspaceId === workspaceId && cached.expires > Date.now();
         const timeout = setTimeout(async () => {
             setIsSearching(true);
-            if (!inFlight.current) {
-                inFlight.current = readSearchDocuments(workspaceId).finally(() => { inFlight.current = null; });
-            }
-
             try {
-                const [clients, invoices, inventory, expenses, suppliers] = await inFlight.current;
+                let entry = searchCache.current;
+                if (!entry || entry.workspaceId !== workspaceId || entry.expires <= Date.now()) {
+                    entry = { workspaceId, expires: Date.now() + 15000, request: readSearchDocuments(workspaceId) };
+                    searchCache.current = entry;
+                }
+                const { docs, complete } = await entry.request;
+                if (!complete && searchCache.current === entry) searchCache.current = null;
+                const [clients, invoices, inventory, expenses, suppliers] = docs;
                 if (!active) return;
                 const newDynamicResults: SearchResult[] = [];
 
@@ -230,7 +246,7 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
             } finally {
                 if (active) setIsSearching(false);
             }
-        }, 160);
+        }, reuse ? 0 : 160);
 
         return () => {
             active = false;

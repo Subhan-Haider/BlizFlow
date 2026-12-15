@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
 
             <div class="footer" style="${emailStyles.footer}">
               <p>This is an automated message. Please do not reply to this email.</p>
-              <p>&copy; ${new Date().getFullYear()} BlizFlow. All rights reserved.</p>
+              <p>&copy; ${new Date().getFullYear()} BizFlow. All rights reserved.</p>
             </div>
           </div>
         `, `<style>
@@ -193,12 +193,12 @@ If you didn't request this code, please ignore this email.
 
 ---
 This is an automated message. Please do not reply to this email.
-© ${new Date().getFullYear()} BlizFlow. All rights reserved.
+© ${new Date().getFullYear()} BizFlow. All rights reserved.
     `;
 
     // Send email
     const mailOptions = {
-      from: `"BlizFlow" <${smtpUser}>`,
+      from: `"BizFlow" <${smtpUser}>`,
       to: email,
       subject: 'Your Verification Code',
       html: htmlContent,

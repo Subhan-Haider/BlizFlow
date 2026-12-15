@@ -16,7 +16,7 @@ export function AuthShell({ title, children }: { title: string; children: ReactN
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
           <Link href="/" className="inline-flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
             <Image src="/logo.svg?v=emerald" alt="" width={28} height={28} unoptimized />
-            BlizFlow
+            BizFlow
           </Link>
           <Link href="https://support.subhanh.com/" className="text-sm font-medium text-stone-700 hover:underline">
             Support

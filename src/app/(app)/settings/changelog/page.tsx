@@ -79,7 +79,7 @@ export default function ChangelogPage() {
           <Sparkles className="h-6 w-6" />
           Changelog
         </h2>
-        <p className="text-muted-foreground">See what's new and improved in BlizFlow</p>
+        <p className="text-muted-foreground">See what's new and improved in BizFlow</p>
       </div>
 
       <div className="space-y-6">

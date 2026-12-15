@@ -312,10 +312,10 @@ export function PromoCodesTab({ user }: { user: any }) {
       ${selectedCode.minPurchase ? `<p><strong>Minimum Purchase:</strong> $${selectedCode.minPurchase}</p>` : ''}
       <a href="https://support.subhanh.com/" class="button" style="${emailStyles.button}">Contact support</a>
       <p>Thank you for being a valued customer!</p>
-      <p>Best regards,<br>The BlizFlow Team</p>
+      <p>Best regards,<br>The BizFlow Team</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow. All rights reserved.</p>
+      <p>© 2024 BizFlow. All rights reserved.</p>
     </div>
   </div>
 `, `<style>
@@ -349,7 +349,7 @@ For help applying your promo code, contact support: https://support.subhanh.com/
 Thank you for being a valued customer!
 
 Best regards,
-The BlizFlow Team`;
+The BizFlow Team`;
 
       // Send emails via bulk email API
       const response = await emailRequest('/api/emails/bulk-send', {

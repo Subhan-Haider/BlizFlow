@@ -61,7 +61,7 @@ class PasskeyService {
       const publicKeyCredentialCreationOptions: PublicKeyCredentialCreationOptions = {
         challenge,
         rp: {
-          name: 'BlizFlow',
+          name: 'BizFlow',
           id: window.location.hostname,
         },
         user: {

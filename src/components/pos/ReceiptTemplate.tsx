@@ -28,7 +28,7 @@ interface ReceiptTemplateProps {
 
 export default function ReceiptTemplate({
   transaction,
-  storeName = 'BlizFlow',
+  storeName = 'BizFlow',
   storeAddress,
   storePhone,
   storeEmail,
@@ -105,7 +105,7 @@ export default function ReceiptTemplate({
   const showLogo = settings?.showLogo === true && settings?.storeLogo;
   // Show QR code if enabled in settings (default to true if settings not loaded)
   // Generate fallback link if receiptLink not yet loaded
-  const qrCodeValue = preview ? 'BlizFlow receipt preview' : receiptLink || (user && transaction.id
+  const qrCodeValue = preview ? 'BizFlow receipt preview' : receiptLink || (user && transaction.id
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/pos/receipt/${transaction.id}?token=${btoa(`${user.uid}:${transaction.id}`)}`
     : '');
   const showQR = (settings === null || settings?.showQRCode !== false) && !!qrCodeValue;
@@ -276,7 +276,7 @@ export default function ReceiptTemplate({
     if (!receipt) return;
     const popup = window.open('', '_blank');
     if (!popup) {
-      setPrintError('Allow pop-ups for BlizFlow to print this receipt.');
+      setPrintError('Allow pop-ups for BizFlow to print this receipt.');
       return;
     }
     setPrintError('');

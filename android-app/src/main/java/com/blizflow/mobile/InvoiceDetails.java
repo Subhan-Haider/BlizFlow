@@ -85,21 +85,13 @@ final class InvoiceDetails {
     }
 
     private static List<Item> readItems(WorkspaceApi.Record invoice) {
-        JSONObject array = invoice.field("lineItems").optJSONObject("arrayValue");
-        if (array == null) array = invoice.field("line_items").optJSONObject("arrayValue");
-        JSONArray values = array == null ? null : array.optJSONArray("values");
+        List<WorkspaceApi.Record> rows = invoice.records(invoice.fields.has("lineItems") ? "lineItems" : "line_items");
         List<Item> result = new ArrayList<>();
-        if (values == null) return result;
-        for (int index = 0; index < values.length(); index++) {
-            JSONObject value = values.optJSONObject(index);
-            JSONObject map = value == null ? null : value.optJSONObject("mapValue");
-            JSONObject fields = map == null ? null : map.optJSONObject("fields");
-            if (fields == null) continue;
-            WorkspaceApi.Record row = new WorkspaceApi.Record("",fields);
+        for (WorkspaceApi.Record row : rows) {
             BigDecimal quantity = decimal(first(row,"quantity"));
             BigDecimal price = decimal(first(row,"unitPrice","unit_price","price"));
             result.add(new Item(first(row,"description","name"),quantity,price,
-                    storedAmount(row,quantity.multiply(price),"total","subtotal"),fields));
+                    storedAmount(row,quantity.multiply(price),"total","subtotal"),row.fields));
         }
         return result;
     }

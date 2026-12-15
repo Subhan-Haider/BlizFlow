@@ -14,7 +14,7 @@ interface AdBlockerDetectorProps {
 
 export function AdBlockerDetector({ 
   onDetected, 
-  message = "Please turn off your ad blocker to support our free service. Ads help us keep BlizFlow free for everyone.",
+  message = "Please turn off your ad blocker to support our free service. Ads help us keep BizFlow free for everyone.",
   showMessage = true,
   onDismiss
 }: AdBlockerDetectorProps) {

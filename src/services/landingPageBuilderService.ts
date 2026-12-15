@@ -197,7 +197,7 @@ class LandingPageBuilderService {
           type: 'hero',
           order: 0,
           data: {
-            title: 'Welcome to BlizFlow',
+            title: 'Welcome to BizFlow',
             subtitle: 'Manage your business operations with ease',
             description: 'All-in-one invoicing, CRM, inventory, and reporting solution.',
             primaryButton: { text: 'Get Started', link: '/sign-up' },

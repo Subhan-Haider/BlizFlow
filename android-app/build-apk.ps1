@@ -1,7 +1,7 @@
 param(
     [string]$Sdk = $env:ANDROID_HOME,
     [string]$Jdk = $env:JAVA_HOME,
-    [string]$Server = 'https://blizflow.subhanh.com',
+    [string]$Server = 'https://bizflow.subhanh.com',
     [string]$DebugKeystore
 )
 
@@ -32,14 +32,20 @@ $classes = Join-Path $build 'classes'
 $dex = Join-Path $build 'dex'
 $output = Join-Path $PSScriptRoot 'build\outputs'
 New-Item -ItemType Directory -Force -Path $classes,$dex,$output | Out-Null
-$firebaseSource = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\src\firebase\index.ts')
-function Get-FirebaseDefault([string]$Name) {
-    $match = [Regex]::Match($firebaseSource, 'process\.env\.' + $Name + '\s*\|\|\s*"([^"]+)"')
-    if (-not $match.Success) { throw "Missing public Firebase default: $Name" }
-    $match.Groups[1].Value
+$localEnvPath = Join-Path $PSScriptRoot '..\.env.local'
+function Get-FirebaseValue([string]$Name, [string]$Pattern) {
+    $value = [Environment]::GetEnvironmentVariable($Name)
+    if (-not $value -and (Test-Path -LiteralPath $localEnvPath)) {
+        $line = Select-String -LiteralPath $localEnvPath -Pattern ('^\s*' + $Name + '\s*=') | Select-Object -First 1
+        if ($line) { $value = ($line.Line -split '=', 2)[1].Trim().Trim('"', "'") }
+    }
+    if (-not $value -or $value.Trim() -cnotmatch $Pattern) {
+        throw "Set $Name to a valid Firebase client value before building."
+    }
+    $value.Trim()
 }
-$apiKey = Get-FirebaseDefault 'NEXT_PUBLIC_FIREBASE_API_KEY'
-$project = Get-FirebaseDefault 'NEXT_PUBLIC_FIREBASE_PROJECT_ID'
+$apiKey = Get-FirebaseValue 'NEXT_PUBLIC_FIREBASE_API_KEY' '^[A-Za-z0-9_-]+$'
+$project = Get-FirebaseValue 'NEXT_PUBLIC_FIREBASE_PROJECT_ID' '^[a-z0-9-]+$'
 $buildConfig = Join-Path $build 'BuildConfig.java'
 @"
 package com.blizflow.mobile;
@@ -52,23 +58,46 @@ final class BuildConfig {
 $resourceZip = Join-Path $build 'resources.zip'
 $unsigned = Join-Path $build 'unsigned.apk'
 $aligned = Join-Path $build 'aligned.apk'
-$apk = Join-Path $output 'BlizFlow-Android-debug.apk'
+$apk = Join-Path $output 'BizFlow-Android-debug.apk'
 $source = Join-Path $PSScriptRoot 'src\main'
 $manifest = Join-Path $build 'AndroidManifest.xml'
-$manifestContent = Get-Content -Raw -LiteralPath (Join-Path $source 'AndroidManifest.xml')
-$manifestContent.Replace('<manifest ', '<manifest package="com.blizflow.mobile" ') | Set-Content -LiteralPath $manifest -Encoding utf8
+$manifestContent = [xml](Get-Content -Raw -LiteralPath (Join-Path $source 'AndroidManifest.xml'))
+$manifestContent.DocumentElement.SetAttribute('package', 'com.blizflow.mobile')
+$manifestContent.Save($manifest)
+$gradleConfig = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'build.gradle')
+$versionCode = [Regex]::Match($gradleConfig, '(?m)^\s*versionCode\s+(\d+)').Groups[1].Value
+$versionName = [Regex]::Match($gradleConfig, "(?m)^\s*versionName\s+['""]([^'""]+)").Groups[1].Value
+if (-not $versionCode -or -not $versionName) { throw 'Android version is missing from build.gradle.' }
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'aapt2.exe') @('compile','--dir',(Join-Path $source 'res'),'-o',$resourceZip)
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'aapt2.exe') @(
-    'link','-I',$androidJar,'--manifest',$manifest,
+    'link','-I',$androidJar,'--manifest',$manifest,'--java',$build,
     '--min-sdk-version','26','--target-sdk-version','36',
-    '--version-code','6','--version-name','1.5','-o',$unsigned,$resourceZip
+    '--version-code',$versionCode,'--version-name',$versionName,'-o',$unsigned,$resourceZip
 )
-$javaSources = @(Get-ChildItem -LiteralPath (Join-Path $source 'java') -Filter '*.java' -Recurse -File | Select-Object -ExpandProperty FullName)
-Invoke-AndroidBuildTool (Join-Path $javaBin 'javac.exe') (@('-encoding','UTF-8','-source','17','-target','17','-classpath',$androidJar,'-d',$classes,$buildConfig)+$javaSources)
+function Get-ScanAsset([string]$Url, [string]$Hash) {
+    $file = Join-Path $PSScriptRoot ('build\' + $Url.Split('/')[-1])
+    if (!(Test-Path -LiteralPath $file)) {
+        Invoke-WebRequest -Uri $Url -OutFile $file
+    }
+    if ((Get-FileHash -LiteralPath $file).Hash -ne $Hash) { throw "Invalid scanner dependency: $file" }
+    return $file
+}
+$barcode = Get-ScanAsset 'https://repo.maven.apache.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar' '8D8064C1636FDAEF7189DD9055C7D59950A8940A12F2293956446EC3C109FD82'
+$ocr = Get-ScanAsset 'https://repo.maven.apache.org/maven2/com/rmtheis/tess-two/9.1.0/tess-two-9.1.0.aar' '99F307367539699E3FDDD09E0F27F24AF14655C545B7B8CCEA29277266C10AD8'
+$english = Get-ScanAsset 'https://raw.githubusercontent.com/tesseract-ocr/tessdata/3.04.00/eng.traineddata' 'C0515C9F1E0C79E1069FCC05C2B2F6A6841FB5E1082D695DB160333C1154F06D'
+$scan = Join-Path $build 'scan'
+[IO.Compression.ZipFile]::ExtractToDirectory($ocr,$scan)
+Rename-Item -LiteralPath (Join-Path $scan 'jni') -NewName 'lib'
+$assets = New-Item -ItemType Directory -Path (Join-Path $scan 'assets')
+Copy-Item -LiteralPath $english -Destination $assets.FullName
+$ocrJar = Join-Path $scan 'classes.jar'
+$javaSources = @(Get-ChildItem -LiteralPath (Join-Path $source 'java') -Filter '*.java' -Recurse -File | Where-Object Name -ne 'BuildConfig.java' | Select-Object -ExpandProperty FullName)
+$resourcesSource = Join-Path $build 'com\blizflow\mobile\R.java'
+Invoke-AndroidBuildTool (Join-Path $javaBin 'javac.exe') (@('-encoding','UTF-8','-source','17','-target','17','-classpath',"$androidJar;$barcode;$ocrJar",'-d',$classes,$buildConfig,$resourcesSource)+$javaSources)
 $archive = Join-Path $build 'classes.jar'
 Invoke-AndroidBuildTool (Join-Path $javaBin 'jar.exe') @('--create','--file',$archive,'-C',$classes,'.')
-Invoke-AndroidBuildTool (Join-Path $toolsPath 'd8.bat') @('--min-api','26','--lib',$androidJar,'--output',$dex,$archive)
-Invoke-AndroidBuildTool (Join-Path $javaBin 'jar.exe') @('--update','--file',$unsigned,'-C',$dex,'classes.dex')
+Invoke-AndroidBuildTool (Join-Path $toolsPath 'd8.bat') @('--min-api','26','--lib',$androidJar,'--output',$dex,$archive,$barcode,$ocrJar)
+Invoke-AndroidBuildTool (Join-Path $javaBin 'jar.exe') @('--update','--file',$unsigned,'-C',$dex,'classes.dex','-C',$scan,'lib','-C',$scan,'assets')
 Invoke-AndroidBuildTool (Join-Path $toolsPath 'zipalign.exe') @('-f','4',$unsigned,$aligned)
 $key = $DebugKeystore
 if (-not $key) {

@@ -162,7 +162,7 @@ class PartialPaymentService {
                 amount: (invoiceData.total || 0).toFixed(2),
                 variables: {
                   name: invoiceData.clientName || 'Customer',
-                  companyName: invoiceData.companyName || 'BlizFlow',
+                  companyName: invoiceData.companyName || 'BizFlow',
                   invoiceId: invoiceId,
                   userId: userId,
                 },

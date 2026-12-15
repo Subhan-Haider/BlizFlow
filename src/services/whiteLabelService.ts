@@ -65,14 +65,14 @@ class WhiteLabelService {
     return {
       enabled: false,
       branding: {
-        companyName: 'BlizFlow',
+        companyName: 'BizFlow',
         primaryColor: '#047857',
         secondaryColor: '#115e59',
         accentColor: '#5eead4',
       },
       removeBranding: false,
       emailBranding: {
-        fromName: 'BlizFlow',
+        fromName: 'BizFlow',
         fromEmail: 'noreply@blizflow.online',
       },
       createdBy,

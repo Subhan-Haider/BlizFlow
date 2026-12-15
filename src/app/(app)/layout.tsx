@@ -186,6 +186,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const avatarUrl = avatar || user?.photoURL || '';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
 
   const [hasOwnerAccount, setHasOwnerAccount] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -269,34 +270,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [sidebarCollapsed]);
 
-  // Load sidebar customization and listen for changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const loadCustomization = () => {
-        setSidebarCustomization(getSidebarCustomization());
-      };
-
-      // Load on mount
-      loadCustomization();
-
-      // Listen for storage changes (when settings are updated in other tabs)
-      window.addEventListener('storage', loadCustomization);
-
-      // Listen for custom event (when settings are updated in same tab)
-      const handleCustomStorageChange = () => {
-        loadCustomization();
-      };
-      window.addEventListener('sidebarCustomizationUpdated', handleCustomStorageChange);
-
-      // Also check periodically (fallback for same-tab updates)
-      const interval = setInterval(loadCustomization, 1000);
-
-      return () => {
-        window.removeEventListener('storage', loadCustomization);
-        window.removeEventListener('sidebarCustomizationUpdated', handleCustomStorageChange);
-        clearInterval(interval);
-      };
-    }
+    const refresh = () => setSidebarCustomization(getSidebarCustomization());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'sidebarCustomization' || event.key === null) refresh();
+    };
+    refresh();
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('sidebarCustomizationUpdated', refresh);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('sidebarCustomizationUpdated', refresh);
+    };
   }, []);
 
   // Toggle dark mode
@@ -389,18 +374,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       }
     }
   }, [router]);
-
-  // Listen for sidebar customization updates
-  useEffect(() => {
-    const handleCustomizationUpdate = () => {
-      setSidebarCustomization(getSidebarCustomization());
-    };
-
-    window.addEventListener('sidebarCustomizationUpdated', handleCustomizationUpdate);
-    return () => {
-      window.removeEventListener('sidebarCustomizationUpdated', handleCustomizationUpdate);
-    };
-  }, []);
 
   // Check subscription, role restrictions, and email verification (skip for super admin)
   useEffect(() => {
@@ -736,6 +709,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(true)}
               className="grid size-11 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               aria-label="Open menu"
+              aria-haspopup="dialog"
+              aria-controls="workspace-navigation"
               aria-expanded={mobileMenuOpen}
             >
               <Menu className="h-5 w-5" />

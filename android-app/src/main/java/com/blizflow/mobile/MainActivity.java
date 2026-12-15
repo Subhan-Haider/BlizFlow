@@ -54,6 +54,7 @@ public final class MainActivity extends Activity {
     private String workspaceQuery = "";
     private final Map<Tab,List<WorkspaceApi.Record>> cache = new EnumMap<>(Tab.class);
     private final Map<Tab,List<WorkspaceApi.Record>> samples = new EnumMap<>(Tab.class);
+    private final Map<Tab,WorkspaceApi.RecordPage> collectionPages = new EnumMap<>(Tab.class);
     private SessionVault vault;
     private WorkspaceApi.Session session;
     private LinearLayout root, body, rows, navigationBar;
@@ -63,22 +64,264 @@ public final class MainActivity extends Activity {
     private Tab current = Tab.HOME;
     private InboxFilter inboxFilter=InboxFilter.INBOX;
 
+    private String cameraFile,scanOwner;
+    private boolean locked,offline;
+    private Tab widgetTarget;
+    private final Alerts alerts=new Alerts();
+    private android.os.CancellationSignal prompt;
+
+    private final Set<AlertDialog> dialogs=Collections.newSetFromMap(new WeakHashMap<>());
+    private class WorkspaceDialog extends AlertDialog.Builder {
+        WorkspaceDialog(android.content.Context context){super(context);}
+        @Override public AlertDialog create(){
+            AlertDialog dialog=super.create();
+            dialogs.add(dialog);
+            return dialog;
+        }
+    }
+
+    private boolean photoReady;
+    private void capture(int kind){
+        cameraFile=UUID.randomUUID()+".jpg";
+        scanOwner=demo?"demo":session.uid;
+        var uri=android.net.Uri.parse("content://"+getPackageName()+".invoice-pdf/scan/"+cameraFile);
+        var intent=new android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+                .putExtra(android.provider.MediaStore.EXTRA_OUTPUT,uri)
+                .addFlags(android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION|android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        intent.setClipData(android.content.ClipData.newRawUri("Scan",uri));
+        try{startActivityForResult(intent,kind);}
+        catch(android.content.ActivityNotFoundException missing){
+            discardPhoto();
+            Toast.makeText(this,"No camera app available.",Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state){
+        state.putString("photo",cameraFile);
+        state.putString("scanOwner",scanOwner);
+        state.putBoolean("photoReady",photoReady);
+        state.putBoolean("receipt",receiptPhoto);
+        super.onSaveInstanceState(state);
+    }
+
+    private boolean receiptPhoto;
+    @Override protected void onActivityResult(int request,int result,android.content.Intent data){
+        super.onActivityResult(request,result,data);
+        if(request!=80&&request!=81)return;
+        if(result!=RESULT_OK){discardPhoto();return;}
+        receiptPhoto=request==81;
+        photoReady=true;
+        processPhoto();
+    }
+
+    private void discardPhoto(){
+        if(cameraFile!=null)new java.io.File(getCacheDir(),cameraFile).delete();
+        cameraFile=null;
+        photoReady=false;
+    }
+
+    private void processPhoto(){
+        if(!photoReady||locked||cameraFile==null||(!demo&&(session==null||(!session.accessReady&&!offline))))return;
+        if(!(demo?"demo":session.uid).equals(scanOwner)){discardPhoto();return;}
+        var file=new java.io.File(getCacheDir(),cameraFile);
+        boolean receipt=receiptPhoto;
+        photoReady=false;
+        cameraFile=null;
+        Toast.makeText(this,receipt?"Reading receipt...":"Reading barcode...",Toast.LENGTH_SHORT).show();
+        runTask(()->{
+            try{
+                var image=PhotoScan.load(file);
+                try{
+                    if(receipt){
+                        var draft=ReceiptDraft.parse(PhotoScan.receipt(this,image));
+                        return ()->editor(Tab.EXPENSES,null,draft,"");
+                    }
+                    String code=PhotoScan.barcode(image);
+                    return ()->findBarcode(code);
+                }finally{image.recycle();}
+            }catch(LinkageError unavailable){throw new java.io.IOException(unavailable);}
+            finally{file.delete();}
+        },error->Toast.makeText(this,"Could not read this photo. Try again in brighter light.",Toast.LENGTH_LONG).show());
+    }
+
+    private void findBarcode(String code){
+        var records=displayedRecords(Tab.STOCK);
+        if(records!=null)for(var item:records){
+            if(code.equals(item.value("barcode"))||code.equals(item.value("sku"))){
+                openRecord(Tab.STOCK,item);
+                return;
+            }
+        }
+        var dialog=new WorkspaceDialog(this).setTitle("Barcode scanned").setMessage(code+"\nNo match in loaded inventory.").setNegativeButton("Close",null);
+        if(canWrite())dialog.setPositiveButton("Add item",(d,w)->editor(Tab.STOCK,null,null,code));
+        dialog.show();
+    }
+
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==83&&session!=null&&session.accessReady&&!locked){
+            setAlerts(results.length>0&&results[0]==0);
+            workspace();
+        }
+    }
+
+    private void setAlerts(boolean enabled){
+        Alerts.set(this,session.uid,enabled);
+        if(enabled){
+            OfflineSync.schedule(this,true);
+            startAlerts();
+        }else{
+            alerts.stop();
+            getSystemService(android.app.job.JobScheduler.class).cancel(901);
+        }
+    }
+
+    private Tab destination(android.content.Intent intent){
+        String name=intent.getStringExtra("destination");
+        if(name==null)return Tab.HOME;
+        return switch(name){
+            case "INVOICES"->Tab.INVOICES;
+            case "EXPENSES"->Tab.EXPENSES;
+            case "STOCK"->Tab.STOCK;
+            case "ORDERS"->Tab.ORDERS;
+            default->Tab.HOME;
+        };
+    }
+
+    @Override protected void onNewIntent(android.content.Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if(!locked&&session!=null&&session.accessReady)select(destination(intent));
+        else widgetTarget=destination(intent);
+    }
+
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         vault = new SessionVault(this);
         sampleData();
+        if(saved!=null){
+            cameraFile=saved.getString("photo");
+            photoReady=saved.getBoolean("photoReady");
+            receiptPhoto=saved.getBoolean("receipt");
+            scanOwner=saved.getString("scanOwner");
+        }
+        restore();
+    }
+
+    private void restore(){
+        generation++;
         frame();
-        add(body,text("BlizFlow",32,INK,true),20);
+        add(body,text("BizFlow",32,INK,true),20);
         add(body,text("Opening your workspace…",15,MOSS,false),8);
         runTask(() -> {
             WorkspaceApi.Session savedSession = vault.read();
             if (savedSession == null) return () -> signIn("", "");
-            WorkspaceApi.Challenge access = api.loadAccess(savedSession);
-            return () -> open(savedSession,access);
+            return ()->{
+                Runnable resume=()->resumeAccount(savedSession);
+                if(lockEnabled(savedSession.uid))unlock(resume);
+                else resume.run();
+            };
         }, failure -> signIn("", "Could not restore your session. Sign in again to continue."));
     }
 
+    private void resumeAccount(WorkspaceApi.Session account){
+        runTask(()->{
+            var access=api.loadAccess(account);
+            return ()->open(account,access,destination(getIntent()));
+        },failure->{
+            if(failure instanceof java.io.IOException&&!(failure instanceof WorkspaceApi.Failure)){
+                session=account;
+                offlineScreen();
+            }else signIn(account.email,friendly(failure));
+        });
+    }
+
+    private void offlineScreen(){
+        offline=true;
+        generation++;
+        frame();
+        add(body,text("Offline capture",26,INK,true),20);
+        add(body,text("New entries stay on this device until your account reconnects.",15,MOSS,false),8);
+        add(body,text(vault.pending(session.uid).size()+" waiting to sync",15,GREEN,true),12);
+        add(body,button("Scan receipt",true,()->capture(81)),12);
+        add(body,button("New expense",false,()->editor(Tab.EXPENSES,null)),8);
+        add(body,button("New note",false,()->editor(Tab.NOTES,null)),8);
+        add(body,button("Retry connection",false,this::restore),12);
+        processPhoto();
+        add(body,button("Sign out",false,this::signOut),8);
+    }
+
+    private boolean lockEnabled(String uid){
+        return android.os.Build.VERSION.SDK_INT>=28&&getPreferences(0).getBoolean("lock:"+uid,false);
+    }
+
+    private void unlock(Runnable success){
+        if(android.os.Build.VERSION.SDK_INT<28)return;
+        locked=true;
+        generation++;
+        frame();
+        add(body,text("BizFlow locked",26,INK,true),20);
+        Button retry=button("Unlock",true,()->unlock(success));
+        add(body,retry,10);
+        add(body,button("Sign in again",false,this::signOut),8);
+        prompt=new android.os.CancellationSignal();
+        var request=prompt;
+        var biometric=new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                .setTitle("Unlock BizFlow")
+                .setNegativeButton("Cancel",getMainExecutor(),(d,w)->retry.setEnabled(true)).build();
+        retry.setEnabled(false);
+        biometric.authenticate(request,getMainExecutor(),new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback(){
+            @Override public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result){
+                if(prompt!=request||isDestroyed())return;
+                prompt=null;
+                locked=false;
+                success.run();
+            }
+            @Override public void onAuthenticationError(int code,CharSequence message){
+                if(prompt!=request||isDestroyed())return;
+                retry.setEnabled(true);
+                Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    @Override protected void onStop(){
+        super.onStop();
+        alerts.stop();
+        if(session!=null&&!demo&&(session.accessReady||offline)&&lockEnabled(session.uid)&&!locked){
+            locked=true;
+            generation++;
+            cancelWorkspaceReads();
+            for(AlertDialog dialog:new ArrayList<>(dialogs))if(dialog.isShowing())dialog.dismiss();
+            getWindow().getDecorView().setVisibility(View.INVISIBLE);
+        }
+    }
+
+    @Override protected void onStart(){
+        super.onStart();
+        if(locked&&session!=null&&prompt==null){
+            unlock(()->{
+                if(offline)offlineScreen();
+                else{
+                    if(widgetTarget!=null&&allowed(widgetTarget))current=widgetTarget;
+                    widgetTarget=null;
+                    workspace();
+                }
+                startAlerts();
+                processPhoto();
+            });
+            getWindow().getDecorView().setVisibility(View.VISIBLE);
+        }else startAlerts();
+    }
+
+    private void startAlerts(){
+        if(!locked&&!demo&&session!=null&&session.accessReady&&Alerts.enabled(this,session.uid))
+            alerts.start(this,api,session);
+    }
+
     @Override protected void onDestroy() {
+        alerts.stop();
+        if(prompt!=null)prompt.cancel();
         generation++;
         worker.shutdownNow();
         workspaceReaders.shutdownNow();
@@ -206,7 +449,7 @@ public final class MainActivity extends Activity {
     }
 
     private void signIn(String address,String message) {
-        generation++; demo=false; session=null; cache.clear(); workspaceQuery=""; inboxFilter=InboxFilter.INBOX; cancelWorkspaceReads(); frame();
+        offline=false; generation++; demo=false; session=null; cache.clear(); collectionPages.clear(); workspaceQuery=""; inboxFilter=InboxFilter.INBOX; cancelWorkspaceReads(); frame();
         body.setFocusable(true);
         body.setFocusableInTouchMode(true);
 
@@ -214,7 +457,7 @@ public final class MainActivity extends Activity {
         View mark=brandMark();
         mark.setBackground(shape(LIME,0));
         hero.addView(mark,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        add(hero,text("BlizFlow",36,Color.WHITE,true),20);
+        add(hero,text("BizFlow",36,Color.WHITE,true),20);
         add(hero,text("Your business workspace",15,PALE,false),4);
         add(body,hero,4);
 
@@ -254,7 +497,8 @@ public final class MainActivity extends Activity {
         options.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         options.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button reset=button("Reset password",false,()->{
+        Button reset=button("Reset password",false,()->{});
+        reset.setOnClickListener(v->{
             String mail=value(email);
             if (!Patterns.EMAIL_ADDRESS.matcher(mail).matches()) {
                 status.setText("Enter your email address first.");
@@ -262,11 +506,18 @@ public final class MainActivity extends Activity {
                 return;
             }
             status.setText("Requesting a reset…");
+            reset.setEnabled(false);
             if (status.getParent() == null) add(body,status,6);
             runTask(()->{
                 api.resetPassword(mail);
-                return ()->status.setText("Check your email for a reset link.");
-            },error->status.setText(friendly(error)));
+                return ()->{
+                    reset.setEnabled(true);
+                    status.setText("If an account exists for that email, you’ll receive a reset link.");
+                };
+            },error->{
+                reset.setEnabled(true);
+                status.setText(friendly(error));
+            });
         });
         LinearLayout.LayoutParams p1=new LinearLayout.LayoutParams(0,-2,1.0f);
         p1.rightMargin=dp(4);
@@ -284,14 +535,27 @@ public final class MainActivity extends Activity {
     }
 
     private void open(WorkspaceApi.Session account,WorkspaceApi.Challenge access) {
-        session=account;
-        if (!access.ready) { challenge(access.method); return; }
-        if (remember) worker.execute(()->{try {vault.write(account);} catch (Exception ignored) {}});
-        else worker.execute(vault::clear);
-        current=Tab.HOME; workspace();
+        open(account,access,destination(getIntent()));
     }
 
-    private void challenge(String method) {
+    private void open(WorkspaceApi.Session account,WorkspaceApi.Challenge access,Tab destination) {
+        session=account;
+        offline=false;
+        if (!access.ready) { challenge(access.method,destination); return; }
+        if (remember) worker.execute(()->{
+            try {
+                vault.write(account);
+                if(!vault.pending(account.uid).isEmpty())OfflineSync.schedule(this,false);
+            }catch(Exception ignored){}
+        });
+        else worker.execute(vault::clear);
+        current=allowed(destination)?destination:Tab.HOME;
+        workspace();
+        if(remember)startAlerts();
+        processPhoto();
+    }
+
+    private void challenge(String method,Tab destination) {
         frame(); add(body,text("Verify your sign-in",28,INK,true),10);
         add(body,text("app".equals(method) ? "Enter the code from your authenticator app." :
             "Request a code at your account email address.",16,MOSS,false),8);
@@ -305,7 +569,7 @@ public final class MainActivity extends Activity {
             String entered=value(code);
             if (!entered.matches("[0-9]{6}")) {status.setText("Enter all six digits.");return;}
             verify.setEnabled(false);status.setText("Verifying…");
-            runTask(()->{WorkspaceApi.Challenge result=api.verifyCode(account,entered);return ()->open(account,result);},
+            runTask(()->{WorkspaceApi.Challenge result=api.verifyCode(account,entered);return ()->open(account,result,destination);},
               error->{verify.setEnabled(true);status.setText(friendly(error));});
         });
         add(body,verify,10);
@@ -321,9 +585,19 @@ public final class MainActivity extends Activity {
         add(body,button("Back to sign in",false,this::signOut),8);
     }
 
-    private void signOut() { worker.execute(vault::clear); signIn("", ""); }
+    private void signOut() {
+        alerts.stop();
+        if(session!=null)setAlerts(false);
+        if(prompt!=null)prompt.cancel();
+        prompt=null;
+        locked=false;
+        offline=false;
+        discardPhoto();
+        worker.execute(vault::clear);
+        signIn("", "");
+    }
     private static final Set<Tab> PRIMARY = EnumSet.of(Tab.HOME, Tab.INVOICES, Tab.CLIENTS, Tab.STOCK, Tab.MORE);
-    private static final Set<Tab> EDITABLE = EnumSet.of(Tab.NOTES, Tab.PROJECTS, Tab.CONTACTS, Tab.DEALS, Tab.STOCK);
+    private static final Set<Tab> EDITABLE = EnumSet.of(Tab.NOTES, Tab.PROJECTS, Tab.CLIENTS, Tab.CONTACTS, Tab.DEALS, Tab.STOCK, Tab.EXPENSES);
     private static final Set<Tab> ADDABLE = EnumSet.of(Tab.INVOICES, Tab.CLIENTS, Tab.STOCK, Tab.EXPENSES,
         Tab.NOTES, Tab.PROJECTS, Tab.CONTACTS, Tab.DEALS);
     private boolean allowed(Tab tab) {
@@ -350,7 +624,7 @@ public final class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(20),dp(5),dp(20),dp(7));
         header.addView(brandMark(),new LinearLayout.LayoutParams(dp(40),dp(40)));
-        TextView brand=text("BlizFlow",22,INK,true);
+        TextView brand=text("BizFlow",22,INK,true);
         brand.setPadding(dp(10),0,0,0);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         header.addView(iconAction(Tab.SEARCH,"Search workspace",()->select(Tab.SEARCH)));
@@ -515,7 +789,7 @@ public final class MainActivity extends Activity {
             if(counts.getChildCount()>0)add(summary,counts,7);
             if(stats!=null&&!stats.trends().isEmpty()){
                 Map<String,List<DashboardSummary.Month>> trends=stats.trends();
-                add(summary,button("View six-month revenue",false,()->showRevenue(trends)),9);
+                revenueCard(summary,trends);
             }
             if(invoices!=null&&!invoices.isEmpty()){
                 add(summary,text("Recent invoices",17,INK,true),16);
@@ -550,37 +824,79 @@ public final class MainActivity extends Activity {
         return String.join("\n",labels);
     }
 
-    private void showRevenue(Map<String,List<DashboardSummary.Month>> trends){
-        LinearLayout panel=vbox();
-        panel.setPadding(dp(19),dp(4),dp(19),dp(14));
-        add(panel,text("Paid invoices grouped by issue month, using the recent invoices on this device.",14,MOSS,false),8);
+    private void revenueCard(LinearLayout target,Map<String,List<DashboardSummary.Month>> trends) {
+        LinearLayout panel=card(Color.WHITE);
+        add(panel,text("Paid invoices by issue month",17,INK,true),0);
         List<String> currencies=new ArrayList<>(trends.keySet());
         Spinner units=new Spinner(this);
         units.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,currencies));
         units.setContentDescription("Revenue currency");
-        add(panel,units,7);
-        LinearLayout chart=vbox();add(panel,chart,5);
+        if(currencies.size()>1)add(panel,units,5);
+        TextView value=text("",22,GREEN,true);
+        value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(panel,value,9);
+        LinearLayout columns=new LinearLayout(this);
+        columns.setBaselineAligned(false);
+        add(panel,columns,10);
+        java.util.function.Consumer<String> draw=currency->{
+            columns.removeAllViews();
+            var points=trends.get(currency);
+            BigDecimal high=BigDecimal.ZERO,low=BigDecimal.ZERO;
+            for(var point:points){
+                high=high.max(point.paid());
+                low=low.min(point.paid());
+            }
+            BigDecimal range=high.subtract(low);
+            if(range.signum()==0)range=BigDecimal.ONE;
+            float baseline=ratio(high,range);
+            for(var point:points){
+                String full=point.month().format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy",Locale.getDefault()));
+                String shortName=point.month().format(java.time.format.DateTimeFormatter.ofPattern("MMM",Locale.getDefault()));
+                String amount=full+"  "+currency+" "+decimalCurrency(point.paid());
+                LinearLayout column=vbox();
+                column.setContentDescription(amount);
+                column.setFocusable(true);
+                float level=ratio(high.subtract(point.paid()),range);
+                View bar=new View(this){
+                    final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+                    @Override protected void onDraw(Canvas canvas){
+                        float width=getWidth(),height=getHeight()-dp(2);
+                        float base=baseline*height+dp(1),tip=level*height+dp(1);
+                        paint.setColor(LINE);
+                        canvas.drawRect(0,base-dp(1),width,base+dp(1),paint);
+                        paint.setColor(point.paid().signum()<0?0xffb65140:column.isSelected()?GREEN:0xff83b8a0);
+                        canvas.drawRoundRect(width*.21f,Math.min(base,tip),width*.79f,Math.max(base,tip),dp(4),dp(4),paint);
+                    }
+                };
+                column.addView(bar,new LinearLayout.LayoutParams(-1,dp(116)));
+                TextView label=text(shortName,12,INK,true);
+                label.setGravity(Gravity.CENTER);
+                add(column,label,6);
+                columns.addView(column,new LinearLayout.LayoutParams(0,-2,1));
+                column.setOnClickListener(v->{
+                    value.setText(amount);
+                    for(int i=0;i<columns.getChildCount();i++){
+                        LinearLayout child=(LinearLayout)columns.getChildAt(i);
+                        child.setSelected(child==column);
+                        child.setBackgroundColor(child==column?PALE:Color.TRANSPARENT);
+                        child.getChildAt(0).invalidate();
+                    }
+                });
+            }
+            columns.getChildAt(columns.getChildCount()-1).performClick();
+        };
+        draw.accept(currencies.get(0));
         units.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
             @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
-                chart.removeAllViews();
-                List<DashboardSummary.Month> data=trends.get(currencies.get(position));
-                BigDecimal peak=data.stream().map(point->point.paid().abs()).max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
-                for(var point:data){
-                    String month=point.month().format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy",Locale.getDefault()));
-                    add(chart,text(month+"  "+decimalCurrency(point.paid()),14,INK,true),11);
-                    ProgressBar bar=new ProgressBar(MainActivity.this,null,android.R.attr.progressBarStyleHorizontal);
-                    bar.setMax(1000);
-                    bar.setProgress(peak.signum()==0?0:point.paid().abs().multiply(BigDecimal.valueOf(1000))
-                            .divide(peak,0,java.math.RoundingMode.HALF_UP).intValue());
-                    bar.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
-                    bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                    add(chart,bar,3);
-                }
+                draw.accept(currencies.get(position));
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        ScrollView scroll=new ScrollView(this);scroll.addView(panel,new FrameLayout.LayoutParams(-1,-2));
-        new AlertDialog.Builder(this).setTitle("Revenue by issue month").setView(scroll).setPositiveButton("Done",null).show();
+        add(target,panel,10);
+    }
+
+    private static float ratio(BigDecimal amount,BigDecimal range){
+        return amount.divide(range,6,java.math.RoundingMode.HALF_UP).floatValue();
     }
 
     private void notificationInbox() {
@@ -654,7 +970,7 @@ public final class MainActivity extends Activity {
         if(date.length()>10)date=date.substring(0,10);
         String message=InvoiceDetails.first(record,"body","message");
         if(!date.isEmpty())message=date+"\n\n"+message;
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message)
+        new WorkspaceDialog(this).setTitle(title).setMessage(message)
             .setPositiveButton("Done",null)
             .setNeutralButton(record.flag("read")?"Mark unread":"Mark read",(d,w)->changeNotification(record,"read",!record.flag("read")))
             .setNegativeButton(record.flag("archived")?"Restore":"Archive",(d,w)->changeNotification(record,"archived",!record.flag("archived"))).show();
@@ -840,11 +1156,47 @@ public final class MainActivity extends Activity {
         LinearLayout panel=card(Color.WHITE);add(body,panel,13);
         add(panel,text("Sign-in email",13,MOSS,true),0);
         add(panel,text(account.email,17,INK,true),5);
+        if(android.os.Build.VERSION.SDK_INT>=28){
+            CheckBox lock=new CheckBox(this);
+            lock.setText("Fingerprint or face unlock");
+            lock.setChecked(lockEnabled(account.uid));
+            lock.setOnClickListener(v->{
+                boolean enable=lock.isChecked();
+                if(enable&&android.os.Build.VERSION.SDK_INT>=29&&
+                        getSystemService(android.hardware.biometrics.BiometricManager.class).canAuthenticate()!=0){
+                    lock.setChecked(false);
+                    Toast.makeText(this,"Set up a supported fingerprint or face in Android settings first.",Toast.LENGTH_LONG).show();
+                    return;
+                }
+                unlock(()->{
+                    getPreferences(0).edit().putBoolean("lock:"+account.uid,enable).apply();
+                    workspace();
+                });
+            });
+            add(panel,lock,10);
+        }
+        if(remember){
+            CheckBox notify=new CheckBox(this);
+            notify.setText("Payment and order alerts");
+            notify.setChecked(Alerts.enabled(this,account.uid));
+            notify.setOnClickListener(v->{
+                if(notify.isChecked()&&android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0){
+                    notify.setChecked(false);
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},83);
+                }else setAlerts(notify.isChecked());
+            });
+            add(panel,notify,5);
+            int count=vault.pending(account.uid).size();
+            add(panel,text(count+" waiting to sync",14,MOSS,false),8);
+            if(count>0)add(panel,button("Retry sync",false,()->OfflineSync.schedule(this,false)),6);
+        }
         TextView feedback=text("Loading profile...",14,MOSS,false);
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(body,feedback,12);
         LinearLayout form=vbox();add(body,form,2);
-        add(body,button("Sign out",false,()->new AlertDialog.Builder(this).setTitle("Sign out of BlizFlow?")
+        LinearLayout security=card(Color.WHITE);
+        add(body,security,12);
+        add(body,button("Sign out",false,()->new WorkspaceDialog(this).setTitle("Sign out of BizFlow?")
                 .setNegativeButton("Cancel",null).setPositiveButton("Sign out",(dialog,which)->signOut()).show()),12);
         runTask(()->{
             WorkspaceApi.Record record=api.loadProfile(account);
@@ -852,6 +1204,67 @@ public final class MainActivity extends Activity {
         },error->{
             feedback.setText(friendly(error));
             add(form,button("Retry profile",false,()->{generation++;workspace();}),5);
+        });
+        loadProfileSecurity(security,account);
+    }
+
+    private void loadProfileSecurity(LinearLayout panel, WorkspaceApi.Session account) {
+        panel.removeAllViews();
+        add(panel,text("Two-factor authentication",16,INK,true),0);
+        TextView status=text("Checking…",14,MOSS,false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(panel,status,5);
+        runTask(()->{
+            WorkspaceApi.TwoFactorStatus result=api.twoFactorStatus(account);
+            return ()->{
+                if (!result.enabled()) {
+                    status.setText("Off. You can set up 2FA under Settings → Security on the website.");
+                    return;
+                }
+                status.setText(switch(result.method()) {
+                    case "email" -> "On · Email codes";
+                    case "app" -> "On · Authenticator app";
+                    default -> "On";
+                });
+                if (result.verified()) {
+                    Button disable=button("Turn off 2FA",false,()->{});
+                    disable.setOnClickListener(view->new WorkspaceDialog(this)
+                            .setTitle("Turn off two-factor authentication?")
+                            .setMessage("BizFlow will stop asking for a verification code when you sign in.")
+                            .setNegativeButton("Cancel",null)
+                            .setPositiveButton("Turn off",(dialog,which)->disableProfileTwoFactor(panel,account,status,disable))
+                            .show());
+                    add(panel,disable,10);
+                } else if ("email".equals(result.method()) || "app".equals(result.method())) {
+                    add(panel,button("Verify sign-in",false,()->{
+                        generation++;
+                        cancelWorkspaceReads();
+                        challenge(result.method(),Tab.PROFILE);
+                    }),10);
+                }
+            };
+        },error->{
+            status.setText(friendly(error));
+            add(panel,button("Retry",false,()->loadProfileSecurity(panel,account)),10);
+        });
+    }
+
+    private void disableProfileTwoFactor(LinearLayout panel, WorkspaceApi.Session account, TextView status, Button disable) {
+        disable.setEnabled(false);
+        status.setText("Turning off 2FA…");
+        boolean saveSession=remember;
+        runTask(()->{
+            api.disableTwoFactor(account);
+            if (saveSession) try { vault.write(account); } catch (Exception ignored) {}
+            return ()->loadProfileSecurity(panel,account);
+        },error->{
+            status.setText(friendly(error));
+            if (error instanceof WorkspaceApi.Failure failure && failure.code==403) {
+                panel.removeView(disable);
+                add(panel,button("Check verification status",false,()->loadProfileSecurity(panel,account)),10);
+            } else {
+                disable.setEnabled(true);
+            }
         });
     }
 
@@ -895,9 +1308,13 @@ public final class MainActivity extends Activity {
 
     private void collection(Tab tab) {
         add(body,text(tab==Tab.STOCK ? "Inventory" : tab.label,29,INK,true),0);
-        add(body,text(demo ? "Sample records" : tab==Tab.ORDERS ? "Up to 50 matched orders" : "Latest 50 records",14,MOSS,false),4);
+        boolean paged=!demo&&!WorkspaceApi.usesWorkspaceQuery(tab.collection);
+        add(body,text(demo?"Sample records":paged?"Newest records first":"Recent records",14,MOSS,false),4);
+        Button older=button("Load older records",false,()->{});
+        older.setVisibility(View.GONE);
         EditText query=field("Search this list",InputType.TYPE_CLASS_TEXT);
         add(body,query,12);
+        older.setOnClickListener(v->load(tab,query,older,true));
         LinearLayout actions=new LinearLayout(this);
         if (tab==Tab.POS && allowed(Tab.REGISTER))
             actions.addView(button("Open cash register",true,()->select(Tab.REGISTER)),new LinearLayout.LayoutParams(0,-2,1));
@@ -905,32 +1322,65 @@ public final class MainActivity extends Activity {
             actions.addView(button("Add "+singular(tab),true,()->editor(tab, null)),new LinearLayout.LayoutParams(0,-2,1));
         if (!demo) {
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.leftMargin=dp(8);
-            actions.addView(button("Refresh",false,()->load(tab,query)),p);
+            actions.addView(button("Refresh",false,()->load(tab,query,older,false)),p);
         }
         add(body,actions,10);
+        if(tab==Tab.STOCK)add(body,button("Scan barcode",false,()->capture(80)),8);
+        if(tab==Tab.EXPENSES&&canWrite())add(body,button("Scan receipt",false,()->capture(81)),8);
         notice=text("",14,MOSS,false); notice.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(body,notice,9);
         rows=vbox();add(body,rows,1);
+        if(paged)add(body,older,8);
         query.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int a,int c,int f){}
             @Override public void afterTextChanged(Editable e){}
             @Override public void onTextChanged(CharSequence s,int a,int b,int c){
-                var records=(demo?samples:cache).get(tab);
+                var records=displayedRecords(tab);
                 if(records!=null)render(tab,records,s.toString());
             }
         });
-        var data=(demo?samples:cache).get(tab);
-        if(data!=null)render(tab,data,"");else load(tab,query);
+        var data=displayedRecords(tab);
+        var page=collectionPages.get(tab);
+        if(data!=null)render(tab,data,"");
+        if(paged&&page!=null)older.setVisibility(page.nextToken().isEmpty()?View.GONE:View.VISIBLE);
+        else if(data==null||paged)load(tab,query,older,false);
     }
 
-    private void load(Tab tab,EditText query) {
+    private List<WorkspaceApi.Record> displayedRecords(Tab tab) {
+        if(demo)return samples.get(tab);
+        WorkspaceApi.RecordPage page=collectionPages.get(tab);
+        return page==null?cache.get(tab):page.records();
+    }
+
+    private void load(Tab tab,EditText query,Button older,boolean append) {
+        WorkspaceApi.RecordPage previous=collectionPages.get(tab);
+        if(append&&(previous==null||previous.nextToken().isEmpty()))return;
         WorkspaceApi.Session account=session;
         generation++;
-        notice.setText("Loading "+tab.label.toLowerCase(Locale.ROOT)+"…");
+        older.setEnabled(false);
+        notice.setText("Loading "+tab.label.toLowerCase(Locale.ROOT)+".");
         runTask(()->{
-            var data=api.list(account,tab.collection);
-            return ()->{cache.put(tab,data);render(tab,data,value(query));};
-        },error->notice.setText(friendly(error)));
+            if(WorkspaceApi.usesWorkspaceQuery(tab.collection)){
+                var data=api.list(account,tab.collection);
+                return ()->{cache.put(tab,data);render(tab,data,value(query));};
+            }
+            var page=api.listPage(account,tab.collection,append?previous.nextToken():"");
+            List<WorkspaceApi.Record> data=page.records();
+            if(append){
+                Map<String,WorkspaceApi.Record> unique=new LinkedHashMap<>();
+                previous.records().forEach(record->unique.put(record.id,record));
+                page.records().forEach(record->unique.put(record.id,record));
+                data=new ArrayList<>(unique.values());
+            }
+            WorkspaceApi.RecordPage loaded=new WorkspaceApi.RecordPage(data,page.nextToken());
+            return ()->{
+                if(!append)cache.put(tab,loaded.records());
+                collectionPages.put(tab,loaded);
+                render(tab,loaded.records(),value(query));
+                older.setVisibility(loaded.nextToken().isEmpty()?View.GONE:View.VISIBLE);
+                older.setEnabled(true);
+            };
+        },error->{notice.setText(friendly(error));older.setEnabled(true);});
     }
 
     private void render(Tab tab,List<WorkspaceApi.Record> data,String search) {
@@ -1072,6 +1522,7 @@ public final class MainActivity extends Activity {
 
     private void openRecord(Tab tab,WorkspaceApi.Record record) {
         if(tab==Tab.INVOICES){invoiceDetails(record);return;}
+        if(tab==Tab.POS){receiptDetails(record);return;}
         if(tab==Tab.NOTIFICATIONS){showNotification(record);return;}
         List<String> lines=new ArrayList<>();
         String subtitle=recordSubtitle(tab,record);
@@ -1088,7 +1539,7 @@ public final class MainActivity extends Activity {
             String detail=record.value(key);
             if(!detail.trim().isEmpty()&&!lines.contains(detail))lines.add(detail);
         }
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(recordTitle(tab,record))
+        AlertDialog.Builder dialog=new WorkspaceDialog(this).setTitle(recordTitle(tab,record))
             .setMessage(String.join("\n\n",lines)).setPositiveButton("Done",null);
         if(canWrite()&&EDITABLE.contains(tab))dialog.setNeutralButton("Edit",(d,w)->editor(tab,record));
         if(canWrite()&&tab==Tab.ORDERS)dialog.setNeutralButton("Update status",(d,w)->orderStatus(record));
@@ -1119,9 +1570,14 @@ public final class MainActivity extends Activity {
     private static final String[] ORDER_STATES={"pending","confirmed","processing","shipped","delivered","cancelled"};
 
     private void editor(Tab tab, WorkspaceApi.Record record) {
+        editor(tab,record,null,"");
+    }
+
+    private void editor(Tab tab, WorkspaceApi.Record record,ReceiptDraft receipt,String code) {
         if(tab==Tab.INVOICES){invoiceEditor(record);return;}
         LinearLayout form=vbox(); form.setPadding(dp(18),0,dp(18),dp(12));
         boolean contact=tab==Tab.CLIENTS||tab==Tab.CONTACTS, inventory=tab==Tab.STOCK;
+        boolean expense=tab==Tab.EXPENSES;
         boolean longText=tab==Tab.NOTES||tab==Tab.PROJECTS;
         EditText name=field("",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         EditText value=field(contact?"name@example.com":longText?"":"0.00",contact?
@@ -1130,7 +1586,7 @@ public final class MainActivity extends Activity {
                 InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
         EditText extra=field("",inventory?InputType.TYPE_CLASS_NUMBER:tab==Tab.PROJECTS?
                 InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL:InputType.TYPE_CLASS_TEXT);
-        if(tab==Tab.INVOICES)extra.setText("USD");
+
         if(longText){
             value.setSingleLine(false); value.setMinLines(3); value.setGravity(Gravity.TOP|Gravity.START);
         }
@@ -1152,29 +1608,73 @@ public final class MainActivity extends Activity {
             status.setContentDescription(tab==Tab.DEALS?"Deal stage":"Project status");
             add(form,status,5);
         }
+        EditText phone=contact?field("",InputType.TYPE_CLASS_PHONE):null;
+        EditText address=contact?field("",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE):null;
+        EditText date=expense?field("YYYY-MM-DD",InputType.TYPE_CLASS_DATETIME|InputType.TYPE_DATETIME_VARIATION_DATE):null;
+        EditText notes=(contact||expense)?field("",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE):null;
+        if(contact){
+            labeled(form,"Phone (optional)",phone);
+            labeled(form,"Address (optional)",address);
+        }
+        if(expense){
+            date.setText(LocalDate.now().toString());
+            labeled(form,"Date",date);
+        }
+        if(notes!=null)labeled(form,"Notes (optional)",notes);
+        if(receipt!=null){
+            name.setText(receipt.vendor());
+            value.setText(receipt.total());
+            date.setText(receipt.date());
+            add(form,text("Review the scanned details and complete any missing fields.",14,MOSS,false),8);
+        }
+        EditText barcode=inventory?field("Barcode",InputType.TYPE_CLASS_TEXT):null;
         CheckBox sellable=new CheckBox(this);
         if(inventory){
+            barcode.setText(record==null?code:record.value("barcode"));
+            labeled(form,"Barcode (optional)",barcode);
             sellable.setText("Available at the cash register");
             sellable.setChecked(record==null || record.flag("sellInPOS"));
             add(form,sellable,7);
         }
         if(record!=null){
-            name.setText(record.value(tab==Tab.NOTES?"title":"name"));
-            value.setText(record.value(switch(tab){case NOTES->"content";case PROJECTS->"description";case DEALS->"value";case STOCK->"price";default->"email";}));
-            extra.setText(record.value(switch(tab){case PROJECTS->"budget";case STOCK->"quantity";default->"company";}));
+            name.setText(record.value(tab==Tab.NOTES?"title":expense?"description":"name"));
+            value.setText(record.value(switch(tab){case NOTES->"content";case PROJECTS->"description";case DEALS->"value";case STOCK->"price";case EXPENSES->"amount";default->"email";}));
+            extra.setText(record.value(switch(tab){case PROJECTS->"budget";case STOCK->"quantity";case EXPENSES->"category";default->"company";}));
+            if(contact){phone.setText(record.value("phone"));address.setText(record.value("address"));}
+            if(expense){
+                String savedDate=record.value("date");
+                if(!savedDate.isEmpty())date.setText(savedDate.split("T",2)[0]);
+            }
+            if(notes!=null)notes.setText(record.value("notes"));
             if(states!=null) status.setSelection(Math.max(0,Arrays.asList(states).indexOf(record.value(tab==Tab.DEALS?"stage":"status"))));
         }
         TextView error=text("",14,MOSS,false); add(form,error,8);
         ScrollView scroll=new ScrollView(this); scroll.addView(form,new FrameLayout.LayoutParams(-1,-2));
-        AlertDialog dialog=new AlertDialog.Builder(this)
+        AlertDialog dialog=new WorkspaceDialog(this)
             .setTitle(record!=null?"Edit "+singular(tab):tab==Tab.INVOICES?"New invoice draft":"Add "+singular(tab))
             .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(save->{
             JSONObject payload;
             try {
                 payload=fields(tab,value(name),value(value),value(extra));
+                if(contact){
+                    payload.put("phone",WorkspaceApi.stringValue(value(phone)))
+                            .put("address",WorkspaceApi.stringValue(value(address)));
+                }
+                if(expense){
+                    try {payload.put("date",WorkspaceApi.stringValue(LocalDate.parse(value(date)).toString()));}
+                    catch(java.time.format.DateTimeParseException invalid){
+                        throw new IllegalArgumentException("Enter a date in YYYY-MM-DD format.");
+                    }
+                    if(record!=null){payload.remove("status");payload.remove("createdBy");}
+                }
+                if(notes!=null){
+                    if(value(notes).length()>5000)throw new IllegalArgumentException("Keep notes under 5,000 characters.");
+                    payload.put("notes",WorkspaceApi.stringValue(value(notes)));
+                }
                 if(states!=null) payload.put(tab==Tab.DEALS?"stage":"status",WorkspaceApi.stringValue((String)status.getSelectedItem()));
                 if(inventory) {
+                    payload.put("barcode",WorkspaceApi.stringValue(value(barcode)));
                     payload.put("sellInPOS",WorkspaceApi.boolValue(sellable.isChecked()));
                     if(record!=null) for(String key:new String[]{"sku","category","visibleToCustomers","unit","createdBy"}) payload.remove(key);
                 }
@@ -1214,11 +1714,107 @@ public final class MainActivity extends Activity {
             add(sheet,text("Notes",15,INK,true),16);add(sheet,text(invoice.notes,14,MOSS,false),4);
         }
         ScrollView scroll=new ScrollView(this);scroll.addView(sheet,new FrameLayout.LayoutParams(-1,-2));
-        AlertDialog.Builder details=new AlertDialog.Builder(this)
+        AlertDialog.Builder details=new WorkspaceDialog(this)
                 .setTitle(invoice.number.isEmpty()?"Invoice":invoice.number).setView(scroll)
                 .setPositiveButton("Done",null).setNegativeButton("Share PDF",(d,w)->shareInvoice(invoice));
-        if(invoice.isDraft()&&canWrite())details.setNeutralButton("Edit draft",(d,w)->invoiceEditor(record));
-        details.show();
+        AlertDialog dialog=details.create();
+        if(canWrite()){
+            if(invoice.isDraft()){
+                add(sheet,button("Edit draft",false,()->{dialog.dismiss();invoiceEditor(record);}),12);
+                if(!invoice.items.isEmpty()&&!invoice.number.isEmpty())
+                    add(sheet,button("Mark as issued",false,()->{dialog.dismiss();invoiceStatus(record,"sent");}),6);
+            } else if(invoice.status.matches("(?i)sent|pending|overdue|viewed|paid|")){
+                boolean paid="paid".equalsIgnoreCase(invoice.status);
+                add(sheet,button(paid?"Mark unpaid":"Mark paid",false,
+                        ()->{dialog.dismiss();invoiceStatus(record,paid?"sent":"paid");}),12);
+            }
+            if(!demo&&!invoice.isDraft()&&!invoice.items.isEmpty()&&!invoice.number.isEmpty())
+                add(sheet,button("Email invoice",true,()->{dialog.dismiss();emailDocument(DocumentEmail.invoice(invoice));}),9);
+        }
+        dialog.show();
+    }
+
+    private void invoiceStatus(WorkspaceApi.Record record,String status) {
+        boolean issued="draft".equalsIgnoreCase(record.value("status"));
+        boolean paid="paid".equals(status);
+        String title=issued?"Mark as issued":paid?"Mark as paid":"Mark as unpaid";
+        LinearLayout form=vbox();
+        form.setPadding(dp(20),dp(8),dp(20),dp(14));
+        String message=issued?"Keep this invoice number and make the draft ready to email."
+                :paid?"Record a payment already received for this invoice.":"Reopen the invoice balance.";
+        add(form,text(message,15,INK,false),0);
+        TextView error=text("",14,MOSS,false);
+        add(form,error,7);
+        AlertDialog dialog=new WorkspaceDialog(this).setTitle(title).setView(form)
+                .setNegativeButton("Cancel",null).setPositiveButton("Confirm",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try {
+                JSONObject fields=new JSONObject().put("status",WorkspaceApi.stringValue(status));
+                if(!issued)fields.put("paidAt",paid?WorkspaceApi.stringValue(java.time.Instant.now().toString())
+                        :new JSONObject().put("nullValue",JSONObject.NULL));
+                saveRecord(Tab.INVOICES,record,fields,dialog,error);
+            } catch(Exception failure){error.setText(friendly(failure));}
+        }));
+        dialog.show();
+    }
+
+    private void receiptDetails(WorkspaceApi.Record record) {
+        DocumentEmail receipt=DocumentEmail.receipt(record);
+        LinearLayout content=vbox();
+        content.setPadding(dp(20),dp(8),dp(20),dp(14));
+        add(content,text(receipt.body(),15,INK,false),0);
+        ScrollView scroll=new ScrollView(this);
+        scroll.addView(content,new FrameLayout.LayoutParams(-1,-2));
+        AlertDialog.Builder dialog=new WorkspaceDialog(this).setTitle(receipt.subject()).setView(scroll)
+                .setPositiveButton("Done",null).setNegativeButton("Share",(d,w)->{
+                    var intent=new android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_SUBJECT,receipt.subject())
+                        .putExtra(android.content.Intent.EXTRA_TEXT,receipt.subject()+"\n\n"+receipt.body());
+                    try {startActivity(android.content.Intent.createChooser(intent,"Share receipt"));}
+                    catch(android.content.ActivityNotFoundException failure){
+                        Toast.makeText(this,"No receipt sharing app is available.",Toast.LENGTH_LONG).show();
+                    }
+                });
+        if(canWrite()&&!demo)dialog.setNeutralButton("Email",(d,w)->emailDocument(receipt));
+        dialog.show();
+    }
+
+    private void emailDocument(DocumentEmail document) {
+        LinearLayout form=vbox();
+        form.setPadding(dp(20),dp(8),dp(20),dp(14));
+        EditText recipient=field("name@example.com",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        recipient.setText(document.recipient());
+        labeled(form,"Recipient email",recipient);
+        TextView status=text("",14,MOSS,false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        add(form,status,8);
+        AlertDialog dialog=new WorkspaceDialog(this).setTitle("Email "+document.subject()).setView(form)
+                .setNegativeButton("Cancel",null).setPositiveButton("Send",null).create();
+        dialog.setOnShowListener(d->{
+            Button send=dialog.getButton(AlertDialog.BUTTON_POSITIVE), cancel=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+            send.setOnClickListener(v->{
+                String address=value(recipient);
+                if(!Patterns.EMAIL_ADDRESS.matcher(address).matches()){
+                    status.setText("Enter a valid recipient email address.");return;
+                }
+                send.setEnabled(false);cancel.setEnabled(false);recipient.setEnabled(false);dialog.setCancelable(false);
+                status.setText("Sending...");
+                WorkspaceApi.Session account=session;
+                runTask(()->{
+                    List<String> files=api.sendDocumentEmail(account,document,address);
+                    return ()->{
+                        dialog.dismiss();
+                        String message=files.isEmpty()?"Email accepted for delivery.":"Email accepted with "+String.join(", ",files);
+                        Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+                    };
+                },failure->{
+                    send.setEnabled(true);cancel.setEnabled(true);recipient.setEnabled(true);dialog.setCancelable(true);
+                    status.setText(failure instanceof java.net.SocketTimeoutException
+                            ?"Delivery could not be confirmed. Check with the recipient before sending again.":friendly(failure));
+                });
+            });
+        });
+        dialog.show();
     }
 
     private void shareInvoice(InvoiceDetails invoice) {
@@ -1319,7 +1915,7 @@ public final class MainActivity extends Activity {
             @Override public void onNothingSelected(AdapterView<?> p){}
         });
         ScrollView scroll=new ScrollView(this);scroll.addView(form,new FrameLayout.LayoutParams(-1,-2));
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(existing==null?"New invoice draft":"Edit invoice draft")
+        AlertDialog dialog=new WorkspaceDialog(this).setTitle(existing==null?"New invoice draft":"Edit invoice draft")
                 .setView(scroll).setNegativeButton("Cancel",null).setPositiveButton("Save draft",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{
@@ -1362,12 +1958,34 @@ public final class MainActivity extends Activity {
         save.setEnabled(false); dialog.setCancelable(false); dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(false);
         error.setText("Saving..."); WorkspaceApi.Session account=session;
         runTask(()->{
-            if(record==null) api.save(account,tab.collection,payload); else api.update(account,tab.collection,record,payload);
-            return ()->{cache.remove(tab);dialog.dismiss();workspace();};
+            if(record==null&&remember){
+                OfflineSync.enqueue(this,vault,account.uid,tab.collection,payload);
+                String id=payload.getJSONObject("mobileCreationId").getString("stringValue");
+                String key="pending:"+account.uid+":"+id;
+                try{
+                    if(offline)return ()->queued(dialog);
+                    api.syncCreation(account,tab.collection,id,payload);
+                    vault.remove(key);
+                }catch(WorkspaceApi.Failure failure){
+                    if(failure.code>=400&&failure.code<500&&failure.code!=429){
+                        vault.remove(key);
+                        throw failure;
+                    }
+                    return ()->queued(dialog);
+                }catch(java.io.IOException unavailable){return ()->queued(dialog);}
+            }else if(record==null) api.save(account,tab.collection,payload);
+            else api.update(account,tab.collection,record,payload);
+            return ()->{cache.remove(tab);collectionPages.remove(tab);dialog.dismiss();workspace();};
         },failure->{
             save.setEnabled(true);dialog.setCancelable(true);dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setEnabled(true);
             error.setText(friendly(failure));
         });
+    }
+
+    private void queued(AlertDialog dialog){
+        dialog.dismiss();
+        Toast.makeText(this,"Saved on this device. Sync pending.",Toast.LENGTH_LONG).show();
+        if(offline)offlineScreen();
     }
 
     private void orderStatus(WorkspaceApi.Record record) {
@@ -1378,7 +1996,7 @@ public final class MainActivity extends Activity {
         status.setSelection(Math.max(0,Arrays.asList(ORDER_STATES).indexOf(record.value("status"))));
         add(form,status,5);
         TextView error=text("",14,MOSS,false); add(form,error,8);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Update order status").setView(form)
+        AlertDialog dialog=new WorkspaceDialog(this).setTitle("Update order status").setView(form)
             .setNegativeButton("Cancel",null).setPositiveButton("Save",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try {
@@ -1549,7 +2167,7 @@ public final class MainActivity extends Activity {
                 long sub=WorkspaceApi.saleSubtotal(lines), charge=WorkspaceApi.saleTax(sub,parseAmount(value(tax)));
                 long received=parseAmount(value(cash)).movePointRight(2).longValueExact();
                 if(received<sub+charge)throw new IllegalArgumentException("Cash received must cover the total.");
-                new AlertDialog.Builder(this).setTitle("Record cash sale?")
+                new WorkspaceDialog(this).setTitle("Record cash sale?")
                     .setMessage("Total "+format((sub+charge)/100d)+"\nCash received "+format(received/100d))
                     .setNegativeButton("Cancel",null).setPositiveButton("Record",(d,w)->{
                         if(demo){
@@ -1567,7 +2185,7 @@ public final class MainActivity extends Activity {
                         WorkspaceApi.Session account=session;
                         runTask(()->{
                             api.recordCashSale(account,saleId,lines,charge,received);
-                            return ()->{cache.remove(Tab.POS);cache.remove(Tab.STOCK);select(Tab.POS);};
+                            return ()->{cache.remove(Tab.POS);cache.remove(Tab.STOCK);collectionPages.remove(Tab.STOCK);select(Tab.POS);};
                         },failure->{
                             record.setEnabled(true);addLine.setEnabled(true);tax.setEnabled(true);cash.setEnabled(true);
                             feedback.setText(friendly(failure));
@@ -1611,9 +2229,11 @@ public final class MainActivity extends Activity {
         target.removeAllViews();
         if(invoices!=null) {
             Map<String,BigDecimal> paid=new TreeMap<>();
+            Map<String,Integer> statuses=new TreeMap<>();
             int open=0;
             for(var invoice:invoices) {
-                String status=invoice.value("status");
+                String status=invoice.value("status").trim().toLowerCase(Locale.ROOT);
+                statuses.merge(status.isEmpty()?"unspecified":status,1,Integer::sum);
                 if("paid".equalsIgnoreCase(status)) {
                     String currency=invoice.value("currency");
                     paid.merge(currency.isEmpty()?"Unspecified currency":currency,BigDecimal.valueOf(invoice.number("total")),BigDecimal::add);
@@ -1621,15 +2241,23 @@ public final class MainActivity extends Activity {
             }
             reportCard(target,"Invoices",invoices.size()+" recent invoices · "+open+" open",
                 paid.isEmpty()?"No paid invoices in this window.":reportTotals(paid));
+            if(!statuses.isEmpty())statusChart(target,statuses,invoices.size());
         }
         if(expenses!=null) {
             Map<String,BigDecimal> amounts=new TreeMap<>();
+            Map<String,Map<String,BigDecimal>> categories=new TreeMap<>();
             for(var expense:expenses){
-                String currency=expense.value("currency");
-                amounts.merge(currency.isEmpty()?"Currency not recorded":currency,BigDecimal.valueOf(expense.number("amount")),BigDecimal::add);
+                String currency=expense.value("currency").trim().toUpperCase(Locale.ROOT);
+                if(currency.isEmpty())currency=DashboardSummary.UNKNOWN_CURRENCY;
+                String category=expense.value("category").trim();
+                BigDecimal amount=BigDecimal.valueOf(expense.number("amount"));
+                amounts.merge(currency,amount,BigDecimal::add);
+                categories.computeIfAbsent(currency,key->new TreeMap<>(String.CASE_INSENSITIVE_ORDER))
+                        .merge(category.isEmpty()?"Other":category,amount,BigDecimal::add);
             }
             reportCard(target,"Expenses",expenses.size()+" recent expenses",
                 amounts.isEmpty()?"No expenses in this window.":reportTotals(amounts));
+            categories.forEach((currency,values)->expenseChart(target,currency,values));
         }
         if(stock!=null) {
             long units=0;
@@ -1638,6 +2266,72 @@ public final class MainActivity extends Activity {
         }
         if(invoices==null&&expenses==null&&stock==null) add(target,text("Your role has no report sources available.",14,MOSS,false),7);
     }
+    private void statusChart(LinearLayout target,Map<String,Integer> counts,int total){
+        LinearLayout panel=card(Color.WHITE);
+        add(panel,text("Invoice status",17,INK,true),0);
+        int[] colors={GREEN,0xffda9841,0xff507caa,0xffa25b79,0xff62a594,0xff8174af,0xff8a796a};
+        FrameLayout ring=new FrameLayout(this);
+        View segments=new View(this){
+            final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dp(15));
+                float x=getWidth()/2f,y=getHeight()/2f,r=Math.min(x,y)-dp(9);
+                float angle=-90;
+                int index=0;
+                for(int count:counts.values()){
+                    float sweep=360f*count/total;
+                    paint.setColor(colors[index++%colors.length]);
+                    canvas.drawArc(x-r,y-r,x+r,y+r,angle,sweep,false,paint);
+                    angle+=sweep;
+                }
+            }
+        };
+        ring.addView(segments,new FrameLayout.LayoutParams(-1,-1));
+        TextView center=text(Integer.toString(total),25,INK,true);
+        center.setGravity(Gravity.CENTER);
+        center.setContentDescription(total+" invoices");
+        ring.addView(center,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,dp(128));
+        layout.topMargin=dp(14);
+        panel.addView(ring,layout);
+        int index=0;
+        for(var entry:counts.entrySet()){
+            LinearLayout row=new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            View key=new View(this);
+            key.setBackgroundColor(colors[index++%colors.length]);
+            row.addView(key,new LinearLayout.LayoutParams(dp(10),dp(10)));
+            String status=entry.getKey();
+            TextView label=text(Character.toUpperCase(status.charAt(0))+status.substring(1),14,INK,false);
+            label.setPadding(dp(9),0,dp(6),0);
+            row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(text(entry.getValue()+"   "+Math.round(100f*entry.getValue()/total)+"%",14,INK,true));
+            add(panel,row,10);
+        }
+        add(target,panel,9);
+    }
+
+    private void expenseChart(LinearLayout target,String currency,Map<String,BigDecimal> values){
+        LinearLayout panel=card(Color.WHITE);
+        add(panel,text("Expenses by category",17,INK,true),0);
+        add(panel,text(currency,14,MOSS,false),4);
+        var sorted=new ArrayList<>(values.entrySet());
+        sorted.sort((a,b)->b.getValue().abs().compareTo(a.getValue().abs()));
+        BigDecimal peak=sorted.get(0).getValue().abs();
+        for(var entry:sorted){
+            BigDecimal amount=entry.getValue();
+            add(panel,text(entry.getKey()+"   "+decimalCurrency(amount),14,INK,true),13);
+            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(1000);
+            bar.setProgress(peak.signum()==0?0:Math.round(1000*ratio(amount.abs(),peak)));
+            bar.setProgressTintList(ColorStateList.valueOf(amount.signum()<0?0xffb65140:GREEN));
+            bar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            add(panel,bar,4);
+        }
+        add(target,panel,9);
+    }
+
     private String reportTotals(Map<String,BigDecimal> amounts) {
         List<String> lines=new ArrayList<>();
         amounts.forEach((currency,amount)->lines.add(currency+"  "+format(amount.doubleValue())));
@@ -1725,6 +2419,19 @@ public final class MainActivity extends Activity {
             samples.get(Tab.EXPENSES).add(new WorkspaceApi.Record("expense",fields(Tab.EXPENSES,"Office supplies","42.50","Operations")));
             samples.get(Tab.INVOICES).add(new WorkspaceApi.Record("invoice",fields(Tab.INVOICES,"Northline Studio","350.00","CAD")
                 .put("invoiceNumber",WorkspaceApi.stringValue("INV-1001")).put("status",WorkspaceApi.stringValue("paid"))));
+            String[] demoTotals={"240","430","190","325","160","120","85"};
+            for(int i=0;i<demoTotals.length;i++){
+                LocalDate date=LocalDate.now().minusMonths(i<5?i+1:i==5?0:2);
+                samples.get(Tab.INVOICES).add(new WorkspaceApi.Record("demo-"+i,
+                        fields(Tab.INVOICES,"Northline Studio",demoTotals[i],"CAD")
+                        .put("invoiceNumber",WorkspaceApi.stringValue("INV-"+(1002+i)))
+                        .put("issueDate",WorkspaceApi.stringValue(date.toString()))
+                        .put("dueDate",WorkspaceApi.stringValue(date.plusDays(30).toString()))
+                        .put("status",WorkspaceApi.stringValue(i<5?"paid":i==5?"sent":"overdue"))));
+            }
+            samples.get(Tab.EXPENSES).add(new WorkspaceApi.Record("delivery",fields(Tab.EXPENSES,"Courier","19.75","Shipping")));
+            samples.get(Tab.EXPENSES).add(new WorkspaceApi.Record("tools",fields(Tab.EXPENSES,"Design tools","68.00","Software")));
+            for(var expense:samples.get(Tab.EXPENSES))expense.fields.put("currency",WorkspaceApi.stringValue("CAD"));
             samples.get(Tab.NOTES).add(new WorkspaceApi.Record("note",fields(Tab.NOTES,"Launch checklist","Confirm inventory and invoice schedule","")));
             samples.get(Tab.PROJECTS).add(new WorkspaceApi.Record("project",fields(Tab.PROJECTS,"Store launch","Prepare the storefront for spring","2500")));
             samples.get(Tab.CONTACTS).add(new WorkspaceApi.Record("contact",fields(Tab.CONTACTS,"Maya Chen","maya@example.com","Northline Studio")));
@@ -1750,7 +2457,7 @@ public final class MainActivity extends Activity {
                 default -> f.getMessage().length()<=180?f.getMessage():"Could not complete the request.";
             };
         }
-        if(failure instanceof java.io.IOException) return "Could not reach BlizFlow. Check your connection and try again.";
+        if(failure instanceof java.io.IOException) return "Could not reach BizFlow. Check your connection and try again.";
         return "Could not complete the request. Try again.";
     }
 }

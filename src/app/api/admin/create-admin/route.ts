@@ -31,16 +31,16 @@ try {
 async function sendAdminInvitationEmail(email: string, password: string, activationCode: string, db: any) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL;
 
-  const emailSubject = 'Welcome to BlizFlow - Admin Account Created';
+  const emailSubject = 'Welcome to BizFlow - Admin Account Created';
   const emailHTML = renderPremiumEmail(`
       <div class="container" style="${emailStyles.container}">
         <div class="header" style="${emailStyles.header}">
-          <h1 style="${emailStyles.heading}">🎉 Welcome to BlizFlow!</h1>
+          <h1 style="${emailStyles.heading}">🎉 Welcome to BizFlow!</h1>
           <p>Your Admin Account Has Been Created</p>
         </div>
         <div class="content" style="${emailStyles.content}">
           <p>Hello,</p>
-          <p>You have been invited to join BlizFlow as an administrator. Your account has been created and you can now access the admin panel.</p>
+          <p>You have been invited to join BizFlow as an administrator. Your account has been created and you can now access the admin panel.</p>
 
           <div class="credentials">
             <h3>Your Login Credentials:</h3>
@@ -60,7 +60,7 @@ async function sendAdminInvitationEmail(email: string, password: string, activat
             <li>Visit the login page: <a href="${appUrl}/sign-in">${appUrl}/sign-in</a></li>
             <li>Sign in with your credentials above</li>
             <li>Change your password in your profile settings</li>
-            <li>Start managing your business with BlizFlow!</li>
+            <li>Start managing your business with BizFlow!</li>
           </ol>
 
           <a href="${appUrl}/sign-in" class="button" style="${emailStyles.button}">Sign In Now</a>
@@ -68,7 +68,7 @@ async function sendAdminInvitationEmail(email: string, password: string, activat
           <p>If you have any questions, please contact the super admin who created your account.</p>
         </div>
         <div class="footer" style="${emailStyles.footer}">
-          <p>This is an automated email from BlizFlow. Please do not reply to this email.</p>
+          <p>This is an automated email from BizFlow. Please do not reply to this email.</p>
         </div>
       </div>
     `, `<style>
@@ -82,13 +82,13 @@ async function sendAdminInvitationEmail(email: string, password: string, activat
       </style>`);
 
   const emailText = `
-Welcome to BlizFlow!
+Welcome to BizFlow!
 
 Your Admin Account Has Been Created
 
 Hello,
 
-You have been invited to join BlizFlow as an administrator. Your account has been created and you can now access the admin panel.
+You have been invited to join BizFlow as an administrator. Your account has been created and you can now access the admin panel.
 
 Your Login Credentials:
 Email: ${email}
@@ -104,11 +104,11 @@ To get started:
 1. Visit the login page: ${appUrl}/sign-in
 2. Sign in with your credentials above
 3. Change your password in your profile settings
-4. Start managing your business with BlizFlow!
+4. Start managing your business with BizFlow!
 
 If you have any questions, please contact the super admin who created your account.
 
-This is an automated email from BlizFlow. Please do not reply to this email.
+This is an automated email from BizFlow. Please do not reply to this email.
   `;
 
   if (shouldUseMailHub()) {
@@ -197,7 +197,7 @@ This is an automated email from BlizFlow. Please do not reply to this email.
     await transporter.verify();
 
     await transporter.sendMail({
-      from: `"BlizFlow" <${smtpConfig.auth.user}>`,
+      from: `"BizFlow" <${smtpConfig.auth.user}>`,
       to: email,
       subject: emailSubject,
       html: emailHTML,

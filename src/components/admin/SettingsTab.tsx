@@ -26,7 +26,7 @@ export function SettingsTab({ user }: { user: any }) {
   const [announcementLoadFailed, setAnnouncementLoadFailed] = useState(false);
   const [settings, setSettings] = useState({
     // App Settings
-    appName: 'BlizFlow',
+    appName: 'BizFlow',
     appVersion: '1.0.0',
     maintenanceMode: false,
     allowSignups: true,
@@ -171,7 +171,7 @@ export function SettingsTab({ user }: { user: any }) {
                   <p id="landing-announcement-help" className="text-sm text-muted-foreground">
                     {announcementLoadFailed
                       ? 'Could not load this setting. Reload the page to try again.'
-                      : 'Show “BlizFlow is in testing” to visitors. Changes save automatically.'}
+                      : 'Show “BizFlow is in testing” to visitors. Changes save automatically.'}
                   </p>
                 </div>
                 <Switch

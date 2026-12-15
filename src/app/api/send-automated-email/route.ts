@@ -37,9 +37,9 @@ export async function POST(request: NextRequest) {
     // The email routing service will handle the actual sending
     const queueResult = await emailAutomationService.queueEmail({
       to: recipientEmail,
-      subject: variables.subject || 'Email from BlizFlow',
-      html: variables.html || '<p>Hello from BlizFlow</p>',
-      text: variables.text || 'Hello from BlizFlow',
+      subject: variables.subject || 'Email from BizFlow',
+      html: variables.html || '<p>Hello from BizFlow</p>',
+      text: variables.text || 'Hello from BizFlow',
       trigger: trigger as any,
       scheduledFor: new Date(),
     });
@@ -83,9 +83,9 @@ export async function POST(request: NextRequest) {
       {
         to: recipientEmail,
         from: variables.from || process.env.SMTP_USER || 'noreply@blizflow.online',
-        subject: variables.subject || 'Email from BlizFlow',
-        html: variables.html || '<p>Hello from BlizFlow</p>',
-        text: variables.text || 'Hello from BlizFlow',
+        subject: variables.subject || 'Email from BizFlow',
+        html: variables.html || '<p>Hello from BizFlow</p>',
+        text: variables.text || 'Hello from BizFlow',
       }
     );
 

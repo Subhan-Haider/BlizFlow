@@ -106,7 +106,7 @@ export async function getAIInsight(query: string, preset?: string): Promise<stri
   const messages: OpenRouterMessage[] = [
     {
       role: 'system',
-      content: 'You are a helpful business assistant for BlizFlow, a business management application. Provide concise, actionable insights.',
+      content: 'You are a helpful business assistant for BizFlow, a business management application. Provide concise, actionable insights.',
     },
     {
       role: 'user',

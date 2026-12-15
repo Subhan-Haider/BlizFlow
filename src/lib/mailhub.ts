@@ -50,7 +50,8 @@ export async function sendMailHubEmail({ to, subject, html, text, attachments }:
     if (!response.ok) throw new Error('MailHub rejected the email (HTTP ' + response.status + ')');
 
     const result = await response.json().catch(() => null);
-    if (result?.success === false) throw new Error('MailHub rejected the email');
+    if (!result || result.success === false || result.smtpAccepted === false ||
+        (result.success !== true && !result.messageId && !result.id)) throw new Error('MailHub rejected the email');
     if (typeof result?.messageId === 'string') messageId = result.messageId;
   }
   return { messageId };

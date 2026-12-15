@@ -40,6 +40,15 @@ interface Client {
 export default function NewInvoicePage() {
   const { user } = useUser();
   const router = useRouter();
+  const [setup, setSetup] = useState(false);
+  const [initialClient, setInitialClient] = useState('');
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('setup') === 'first') {
+      setSetup(true);
+      setInitialClient(params.get('client') || '');
+    }
+  }, []);
 
   // Fetch clients using useCollection hook (which internally uses useMemoFirebase)
   const { data: clients, loading: clientsLoading } = useCollection(
@@ -101,6 +110,15 @@ export default function NewInvoicePage() {
   );
 
   const [clientId, setClientId] = useState('');
+  useEffect(() => {
+    if (!initialClient || clientsLoading) return;
+    const client = clients?.find(entry => entry.id === initialClient);
+    if (!client) return;
+    setClientId(client.id);
+    setCustomerName(client.name);
+    setCustomerEmail(client.email);
+    setInitialClient('');
+  }, [initialClient, clientsLoading, clients]);
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [isGeneratingNumber, setIsGeneratingNumber] = useState(false);
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
@@ -475,7 +493,7 @@ export default function NewInvoicePage() {
             dueDate: dueDate,
             variables: {
               name: invoiceData.clientName || 'Customer',
-              companyName: companyName || 'BlizFlow',
+              companyName: companyName || 'BizFlow',
               invoiceId: invoiceId,
               userId: user.uid,
             },
@@ -486,7 +504,7 @@ export default function NewInvoicePage() {
         }
       }
 
-      router.push('/invoices');
+      router.push(setup ? '/dashboard' : '/invoices');
     } catch (error) {
       console.error('Error saving invoice:', error);
       toast.error('Failed to save invoice. Please try again.');
@@ -506,7 +524,10 @@ export default function NewInvoicePage() {
   return (
     <div className="mx-auto max-w-5xl py-3 sm:px-4 sm:py-8">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">Create New Invoice</h1>
+        <div>
+          <h1 className="text-3xl font-bold">Create New Invoice</h1>
+          {setup && <p className="mt-2 text-sm text-muted-foreground">Step 3 of 3 · Check the client, enter an item and its price, then review and save your invoice.</p>}
+        </div>
         <p className="text-muted-foreground mt-2">
           Fill in the details below to create a new invoice
         </p>

@@ -59,7 +59,7 @@ export async function generateSubscriptionReceiptHTML(receipt: SubscriptionRecei
     day: 'numeric'
   });
 
-  const companyName = receipt.companyName || 'BlizFlow';
+  const companyName = receipt.companyName || 'BizFlow';
   const companyEmail = receipt.companyEmail || 'hello@subhanh.com';
   const appUrl = DOMAIN_CONFIG.BASE_URL;
 

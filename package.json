@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Premium E-commerce Storefront, POS Management, and Supply Chain Automation System.",
   "main": "electron/main.js",
-  "author": "BlizFlow",
+  "author": "BizFlow",
   "license": "MIT",
   "private": true,
   "homepage": "https://bizflow.subhanh.com",

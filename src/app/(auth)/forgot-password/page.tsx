@@ -67,7 +67,7 @@ export default function ForgotPasswordPage() {
       <div className="relative w-full max-w-[460px]">
         <Link href="/" className="mx-auto mb-7 flex w-fit items-center gap-2.5 rounded-lg px-2 py-1 text-xl font-semibold tracking-tight focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
           <Image src="/logo.svg" alt="" width={32} height={32} />
-          BlizFlow
+          BizFlow
         </Link>
 
         <section aria-labelledby="recovery-title" className="overflow-hidden rounded-[28px] border border-[#d8e3db] bg-white shadow-[0_24px_60px_-30px_rgba(11,44,28,0.26)] dark:border-[#30483c] dark:bg-[#172720]">
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
               <>
                 <h1 id="recovery-title" className="text-[2rem] font-semibold leading-tight tracking-[-0.04em] sm:text-4xl">Forgot your password?</h1>
                 <p className="mt-3 text-sm leading-6 text-[#526459] dark:text-[#bbc9c0]">
-                  Enter the email address you use for BlizFlow and we’ll send you a reset link.
+                  Enter the email address you use for BizFlow and we’ll send you a reset link.
                 </p>
                 <form onSubmit={handleResetPassword} className="mt-7 space-y-5" aria-busy={loading} noValidate>
                   <div className="space-y-2">

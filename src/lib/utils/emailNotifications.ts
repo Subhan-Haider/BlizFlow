@@ -69,7 +69,7 @@ async function sendEmailNotification(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const variables = {
-      companyName: 'BlizFlow',
+      companyName: 'BizFlow',
       ...(data.variables || {})
     };
     const defaultSubject = getDefaultSubject(type);
@@ -142,7 +142,7 @@ function getDefaultSubject(type: EmailNotificationType): string {
     new_store_order: 'New Order Received! - {{orderNumber}}',
   };
 
-  return subjects[type] || 'Notification from BlizFlow';
+  return subjects[type] || 'Notification from BizFlow';
 }
 
 /**
@@ -151,7 +151,7 @@ function getDefaultSubject(type: EmailNotificationType): string {
 function getDefaultHtml(type: EmailNotificationType, variables: Record<string, any>): string {
   const appUrl = DOMAIN_CONFIG.BASE_URL;
 
-  const companyName = variables.companyName || 'BlizFlow';
+  const companyName = variables.companyName || 'BizFlow';
   const baseTemplate = renderPremiumEmail(`
       <div class="container" style="${emailStyles.container}">
         <div class="header" style="${emailStyles.header}">
@@ -357,7 +357,7 @@ function getNotificationContent(
         title: 'Welcome!',
         body: `
           <p>Hello ${name},</p>
-          <p>Welcome to ${variables.companyName || 'BlizFlow'}! Your account has been created.</p>
+          <p>Welcome to ${variables.companyName || 'BizFlow'}! Your account has been created.</p>
           <a href="${appUrl}" class="button">Access Your Account</a>
         `,
       };

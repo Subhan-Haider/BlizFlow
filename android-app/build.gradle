@@ -2,11 +2,17 @@ plugins {
     id 'com.android.application' version '8.8.0'
 }
 
-def webFirebase = file('../src/firebase/index.ts').getText('UTF-8')
-def firebaseDefault = { name ->
-    def value = webFirebase =~ /process\.env\.${name} \|\| "([^"]+)"/
-    if (!value.find()) throw new GradleException("Missing Firebase web configuration for ${name}")
-    value.group(1)
+def localEnv = file('../.env.local')
+def firebaseValue = { property, name, pattern ->
+    def value = providers.gradleProperty(property).orElse(providers.environmentVariable(name)).getOrNull()?.trim()
+    if (!value && localEnv.exists()) {
+        def setting = localEnv.readLines('UTF-8').find { it ==~ /\uFEFF?\s*${name}\s*=.*/ }
+        value = setting?.split('=', 2)?.last()?.trim()?.replaceFirst(/^(['"])(.*)\1$/, '$2')
+    }
+    if (!value || !(value ==~ pattern)) {
+        throw new GradleException("Set ${property} or ${name} to a valid Firebase client value")
+    }
+    value
 }
 def quote = { String value -> groovy.json.JsonOutput.toJson(value) }
 
@@ -18,13 +24,15 @@ android {
         applicationId 'com.blizflow.mobile'
         minSdk 26
         targetSdk 36
-        versionCode 10
-        versionName '1.5'
-        buildConfigField 'String', 'FIREBASE_API_KEY', quote(providers.gradleProperty('blizflowFirebaseApiKey').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_API_KEY')).get())
-        buildConfigField 'String', 'FIREBASE_PROJECT_ID', quote(providers.gradleProperty('blizflowFirebaseProjectId').orElse(firebaseDefault('NEXT_PUBLIC_FIREBASE_PROJECT_ID')).get())
-        buildConfigField 'String', 'APP_SERVER', quote(providers.gradleProperty('blizflowServer').orElse('https://blizflow.subhanh.com').get())
+        versionCode 14
+        versionName '1.9'
+        buildConfigField 'String', 'FIREBASE_API_KEY', quote(firebaseValue('blizflowFirebaseApiKey', 'NEXT_PUBLIC_FIREBASE_API_KEY', /[A-Za-z0-9_-]+/))
+        buildConfigField 'String', 'FIREBASE_PROJECT_ID', quote(firebaseValue('blizflowFirebaseProjectId', 'NEXT_PUBLIC_FIREBASE_PROJECT_ID', /[a-z0-9-]+/))
+        buildConfigField 'String', 'APP_SERVER', quote(providers.gradleProperty('blizflowServer').orElse('https://bizflow.subhanh.com').get())
     }
 
+    sourceSets.main.java.exclude '**/BuildConfig.java'
+    sourceSets.main.assets.srcDir 'build/scan-assets'
     buildFeatures {
         buildConfig true
     }
@@ -34,3 +42,26 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.rmtheis:tess-two:9.1.0'
+}
+
+tasks.register('prepareEnglishOcr') {
+    def model = file('build/scan-assets/eng.traineddata')
+    outputs.file(model)
+    doLast {
+        model.parentFile.mkdirs()
+        def cached = file('build/eng.traineddata')
+        if (!cached.exists()) {
+            new URL('https://raw.githubusercontent.com/tesseract-ocr/tessdata/3.04.00/eng.traineddata').withInputStream { input ->
+                cached.withOutputStream { it << input }
+            }
+        }
+        def hash = java.security.MessageDigest.getInstance('SHA-256').digest(cached.bytes).encodeHex().toString()
+        if (hash != 'c0515c9f1e0c79e1069fcc05c2b2f6a6841fb5e1082d695db160333c1154f06d') throw new GradleException('Invalid English model')
+        model.bytes = cached.bytes
+    }
+}
+preBuild.dependsOn prepareEnglishOcr

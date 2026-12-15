@@ -52,6 +52,19 @@ final class WorkspaceApi {
             try { return Double.parseDouble(value(name)); } catch (NumberFormatException ignored) { return 0; }
         }
 
+        List<Record> records(String name) {
+            JSONObject array = field(name).optJSONObject("arrayValue");
+            JSONArray rows = array == null ? null : array.optJSONArray("values");
+            List<Record> records = new ArrayList<>();
+            for (int i = 0; rows != null && i < rows.length(); i++) {
+                JSONObject row = rows.optJSONObject(i);
+                JSONObject map = row == null ? null : row.optJSONObject("mapValue");
+                JSONObject fields = map == null ? null : map.optJSONObject("fields");
+                if (fields != null) records.add(new Record("", fields));
+            }
+            return records;
+        }
+
         boolean flag(String name) { return field(name).optBoolean("booleanValue"); }
 
         boolean includes(String name, String value) {
@@ -71,6 +84,8 @@ final class WorkspaceApi {
         final String method;
         Challenge(boolean ready, String method) { this.ready = ready; this.method = method; }
     }
+
+    record TwoFactorStatus(boolean enabled, boolean verified, String method) {}
 
     record SaleItem(String id, String name, long priceCents, long stock, boolean inventory, String updateTime) {}
     record SaleLine(SaleItem item, int quantity) {}
@@ -99,12 +114,11 @@ final class WorkspaceApi {
     }
 
     void resetPassword(String email) throws Exception {
-        JSONObject payload = new JSONObject().put("requestType", "PASSWORD_RESET").put("email", email);
-        try {
-            request("https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=" +
-                BuildConfig.FIREBASE_API_KEY, "POST", "application/json", payload.toString(), null, false);
-        } catch (Failure failure) {
-            if (!"EMAIL_NOT_FOUND".equals(failure.getMessage())) throw failure;
+        JSONObject payload = new JSONObject().put("email", email);
+        JSONObject result = request(BuildConfig.APP_SERVER + "/api/reset-password", "POST",
+                "application/json", payload.toString(), null, false);
+        if (!result.optBoolean("success")) {
+            throw new Failure(503, "Could not request a reset link. Try again later.");
         }
     }
 
@@ -124,7 +138,7 @@ final class WorkspaceApi {
         s.expiresAt = System.currentTimeMillis() + lifetime * 1000L - 60_000;
     }
 
-    private void ensureToken(Session session) throws Exception {
+    void ensureToken(Session session) throws Exception {
         synchronized (session) {
             if (session.idToken == null || System.currentTimeMillis() >= session.expiresAt) refresh(session);
         }
@@ -138,7 +152,7 @@ final class WorkspaceApi {
         session.profile = profile == null ? new JSONObject() : profile.fields;
         Record settings = readOptional(session, "systemSettings/security");
         if (settings != null && !"false".equals(settings.value("requireEmailVerification")) && !emailVerified(session.idToken)) {
-            throw new Failure(403, "Verify your email address before opening BlizFlow.");
+            throw new Failure(403, "Verify your email address before opening BizFlow.");
         }
         boolean enabled = security == null ? profile != null && profile.flag("twoFactorEnabled") : security.flag("enabled");
         if (enabled) {
@@ -230,6 +244,22 @@ final class WorkspaceApi {
 
     void sendCode(Session session) throws Exception { secondFactor(session, "send", null); }
 
+    TwoFactorStatus twoFactorStatus(Session session) throws Exception {
+        JSONObject status = secondFactor(session, "status", null);
+        if (!status.has("required") || !status.has("verified")) {
+            throw new Failure(503, "Two-factor status is unavailable. Try again later.");
+        }
+        return new TwoFactorStatus(status.getBoolean("required"), status.getBoolean("verified"),
+                status.optString("method"));
+    }
+
+    void disableTwoFactor(Session session) throws Exception {
+        if (!secondFactor(session, "disable", null).optBoolean("success")) {
+            throw new Failure(503, "Could not turn off two-factor authentication.");
+        }
+        session.proof = null;
+    }
+
     Challenge verifyCode(Session session, String code) throws Exception {
         if (!secondFactor(session, "verify", code).optBoolean("verified")) {
             throw new Failure(400, "Could not verify the code.");
@@ -245,7 +275,7 @@ final class WorkspaceApi {
             return request(BuildConfig.APP_SERVER + "/api/auth/two-factor", "POST", "application/json", payload.toString(), session, true);
         } catch (Failure failure) {
             if (failure.code == 404 || failure.code >= 500) {
-                throw new Failure(failure.code, "BlizFlow’s two-factor service is unavailable. Try again later.");
+                throw new Failure(failure.code, "BizFlow’s two-factor service is unavailable. Try again later.");
             }
             throw failure;
         }
@@ -268,17 +298,28 @@ final class WorkspaceApi {
     }
 
     List<Record> list(Session session, String name) throws Exception {
+        if (!usesWorkspaceQuery(name)) return listPage(session, name, "").records();
         if (!canRead(session, name)) throw new Failure(403, "Your workspace role can’t open this section.");
         ensureToken(session);
-        if ("orders".equals(name) || "posTransactions".equals(name) || "pushNotifications".equals(name)) {
-            return listWorkspaceRecords(session, name);
-        }
-        JSONObject result = request(collectionUrl(session, name) + "?pageSize=50&orderBy=" + encode("createdAt desc"),
-                "GET", null, null, session, false);
+        return listWorkspaceRecords(session, name);
+    }
+
+    static boolean usesWorkspaceQuery(String name) {
+        return "orders".equals(name) || "posTransactions".equals(name) || "pushNotifications".equals(name);
+    }
+
+    record RecordPage(List<Record> records, String nextToken) {}
+
+    RecordPage listPage(Session session, String name, String token) throws Exception {
+        if (!canRead(session, name) || usesWorkspaceQuery(name)) throw new Failure(403, "Your workspace role can't open this section.");
+        ensureToken(session);
+        String path = collectionUrl(session, name) + "?pageSize=50&orderBy=" + encode("createdAt desc");
+        if (!token.isEmpty()) path += "&pageToken=" + encode(token);
+        JSONObject result = request(path, "GET", null, null, session, false);
         JSONArray entries = result.optJSONArray("documents");
         List<Record> records = new ArrayList<>();
         if (entries != null) for (int i = 0; i < entries.length(); i++) records.add(parseRecord(entries.getJSONObject(i)));
-        return records;
+        return new RecordPage(records, result.optString("nextPageToken", ""));
     }
 
     private List<Record> listWorkspaceRecords(Session session, String name) throws Exception {
@@ -409,6 +450,33 @@ final class WorkspaceApi {
         return result.getJSONArray("rows");
     }
 
+    List<String> sendDocumentEmail(Session session, DocumentEmail document, String recipient) throws Exception {
+        String collection = document.invoice() != null ? "invoices" : "posTransactions";
+        if (!canRead(session, collection) || isStaff(session)) throw new Failure(403, "Your workspace role can't send this email.");
+        ensureToken(session);
+        JSONObject result = request(BuildConfig.APP_SERVER + document.endpoint(), "POST", "application/json",
+                document.payload(recipient).toString(), session, false);
+        if (!result.optBoolean("success")) throw new Failure(502, "The email service did not confirm delivery.");
+        JSONArray files = result.optJSONArray("attachmentFiles");
+        List<String> names = new ArrayList<>();
+        for (int i = 0; files != null && i < files.length(); i++) names.add(files.getString(i));
+        return names;
+    }
+
+    void syncCreation(Session account,String collection,String id,JSONObject fields) throws Exception {
+        if(!canRead(account,collection)||isStaff(account)||!id.matches("[a-f0-9-]{36}"))
+            throw new Failure(403,"Access required to sync.");
+        ensureToken(account);
+        try{
+            request(collectionUrl(account,collection)+"?documentId="+id,"POST","application/json",
+                    new JSONObject().put("fields",fields).toString(),account,false);
+        }catch(Failure failure){
+            if(failure.code!=409)throw failure;
+            Record existing=readOptional(account,"users/"+encode(account.uid)+"/"+collection+"/"+id);
+            if(existing==null||!id.equals(existing.value("mobileCreationId")))throw failure;
+        }
+    }
+
     void save(Session session, String name, JSONObject fields) throws Exception {
         if (!canRead(session, name) || isStaff(session)) throw new Failure(403, "Your workspace role can’t add records here.");
         ensureToken(session);
@@ -502,7 +570,9 @@ final class WorkspaceApi {
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod(verb);
         connection.setConnectTimeout(9_000);
-        connection.setReadTimeout(12_000);
+        boolean mail = address.equals(BuildConfig.APP_SERVER + "/api/send-invoice-email")
+                || address.equals(BuildConfig.APP_SERVER + "/api/email/send-automated");
+        connection.setReadTimeout(mail ? 30_000 : 12_000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json");
         if (session != null) connection.setRequestProperty("Authorization", "Bearer " + session.idToken);

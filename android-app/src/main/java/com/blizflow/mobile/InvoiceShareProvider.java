@@ -25,11 +25,21 @@ public final class InvoiceShareProvider extends ContentProvider {
         return file;
     }
 
+    private boolean isPhoto(Uri uri){
+        return getContext()!=null&&(getContext().getPackageName()+".invoice-pdf").equals(uri.getAuthority())
+                &&uri.getPath()!=null&&uri.getPath().matches("/scan/[0-9a-f-]{36}\\.jpg");
+    }
+
     @Override public String getType(Uri uri){
+        if(isPhoto(uri))return "image/jpeg";
         try { resolve(uri);return "application/pdf"; } catch(FileNotFoundException invalid){return null;}
     }
 
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
+        if(isPhoto(uri)){
+            File photo=new File(getContext().getCacheDir(),uri.getLastPathSegment());
+            return ParcelFileDescriptor.open(photo,ParcelFileDescriptor.parseMode(mode));
+        }
         if(!"r".equals(mode))throw new FileNotFoundException();
         return ParcelFileDescriptor.open(resolve(uri),ParcelFileDescriptor.MODE_READ_ONLY);
     }

@@ -36,6 +36,10 @@ final class SessionVault {
         if (!session.accessReady) throw new IllegalStateException("Session has not been verified");
         JSONObject record = new JSONObject().put("uid", session.uid).put("email", session.email)
                 .put("refresh", session.refreshToken).put("proof", session.proof);
+        put("session",record);
+    }
+
+    synchronized void put(String name,JSONObject record) throws Exception {
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.ENCRYPT_MODE, key());
         byte[] iv = cipher.getIV();
@@ -43,17 +47,22 @@ final class SessionVault {
         byte[] envelope = new byte[iv.length + encrypted.length];
         System.arraycopy(iv, 0, envelope, 0, iv.length);
         System.arraycopy(encrypted, 0, envelope, iv.length, encrypted.length);
-        preferences.edit().putString("session", Base64.encodeToString(envelope, Base64.NO_WRAP)).apply();
+        if(!preferences.edit().putString(name,Base64.encodeToString(envelope,Base64.NO_WRAP)).commit())throw new java.io.IOException("Storage unavailable");
     }
 
-    synchronized WorkspaceApi.Session read() throws Exception {
-        String encoded = preferences.getString("session", null);
+    synchronized JSONObject get(String name) throws Exception {
+        String encoded = preferences.getString(name, null);
         if (encoded == null) return null;
         byte[] envelope = Base64.decode(encoded, Base64.NO_WRAP);
         if (envelope.length <= 12) throw new IllegalStateException("Invalid saved session");
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Arrays.copyOf(envelope, 12)));
-        JSONObject record = new JSONObject(new String(cipher.doFinal(envelope, 12, envelope.length - 12), StandardCharsets.UTF_8));
+        return new JSONObject(new String(cipher.doFinal(envelope, 12, envelope.length - 12), StandardCharsets.UTF_8));
+    }
+
+    synchronized WorkspaceApi.Session read() throws Exception {
+        JSONObject record=get("session");
+        if(record==null)return null;
         WorkspaceApi.Session session = new WorkspaceApi.Session();
         session.uid = record.getString("uid");
         session.email = record.getString("email");
@@ -61,6 +70,14 @@ final class SessionVault {
         session.proof = record.optString("proof", null);
         return session;
     }
+
+    synchronized java.util.List<String> pending(String uid){
+        java.util.List<String> names=new java.util.ArrayList<>();
+        for(String name:preferences.getAll().keySet())if(name.startsWith("pending:"+uid+":"))names.add(name);
+        return names;
+    }
+
+    synchronized void remove(String name){preferences.edit().remove(name).commit();}
 
     synchronized void clear() { preferences.edit().remove("session").apply(); }
 }

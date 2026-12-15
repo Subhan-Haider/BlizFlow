@@ -169,7 +169,7 @@ function SidebarContent({
       {/* Header */}
       <div className={`relative flex min-h-[72px] shrink-0 items-center border-b border-border/70 py-3 ${isCollapsed ? 'justify-center' : 'gap-2 px-4 pr-12'}`}>
         <BrandLogo size="sm" href={user ? "/dashboard" : "/"} animate={false} link={true} />
-        {!isCollapsed && <span className="truncate text-lg font-semibold tracking-tight text-foreground">BlizFlow</span>}
+        {!isCollapsed && <span className="truncate text-lg font-semibold tracking-tight text-foreground">BizFlow</span>}
 
         {/* Mobile Close Button */}
         <div className="lg:hidden absolute right-2">
@@ -247,10 +247,22 @@ export function Sidebar({
 
   // State for expanded categories (accordion style)
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core', 'business']));
-  const [prefetchHref, setPrefetchHref] = useState<string | null>(null);
 
   // Scroll position preservation
   const navRef = useRef<HTMLElement>(null);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const mobileNav = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const panel = drawer.current;
+    if (!panel) return;
+    if (!isMobileOpen) { if (panel.open) panel.close(); return; }
+    panel.showModal();
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const closeOnResize = () => { if (desktop.matches) panel.close(); };
+    desktop.addEventListener('change', closeOnResize);
+    return () => desktop.removeEventListener('change', closeOnResize);
+  }, [isMobileOpen]);
 
   // Restore scroll position on mount or when categories change
   useEffect(() => {
@@ -472,7 +484,7 @@ export function Sidebar({
     const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
     const isDraggable = !collapsed && customization.enableDragAndDrop;
     const preload = () => {
-      if (!isActive && !draggedItem) setPrefetchHref(item.href);
+      if (!isActive && !draggedItem) router.prefetch(item.href);
     };
 
     if (collapsed) {
@@ -480,8 +492,9 @@ export function Sidebar({
         <Link
           key={item.href}
           href={item.href}
-          prefetch={prefetchHref === item.href ? true : null}
+          prefetch={false}
           onMouseEnter={preload}
+          onTouchStart={preload}
           onFocus={preload}
           aria-current={isActive ? 'page' : undefined}
           onClick={onMobileClose}
@@ -503,8 +516,9 @@ export function Sidebar({
       <Link
         key={item.href}
         href={item.href}
-        prefetch={prefetchHref === item.href ? true : null}
+        prefetch={false}
         onMouseEnter={preload}
+        onTouchStart={preload}
         onFocus={preload}
         aria-current={isActive ? 'page' : undefined}
         onClick={(e) => {
@@ -573,30 +587,20 @@ export function Sidebar({
 
   return (
     <>
-      {/* Mobile Drawer */}
-      <AnimatePresence>
+      <dialog
+        ref={drawer}
+        id="workspace-navigation"
+        aria-label="Workspace navigation"
+        onClose={onMobileClose}
+        onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}
+        className="mobile-navigation m-0 h-dvh max-h-none w-[min(18rem,calc(100%_-_2.75rem))] max-w-none bg-background p-0 text-foreground shadow-xl backdrop:bg-black/50"
+      >
         {isMobileOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-              onClick={onMobileClose}
-            />
-            <motion.div
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className="safe-top safe-bottom fixed inset-y-0 left-0 z-50 w-[min(18rem,calc(100%_-_2.75rem))] bg-background shadow-xl lg:hidden"
-            >
-              <SidebarContent {...sidebarContentProps} isCollapsed={false} renderCategory={category => renderCategory(category, false)} />
-            </motion.div>
-          </>
+          <div className="safe-top safe-bottom h-full">
+            <SidebarContent {...sidebarContentProps} navRef={mobileNav} onMobileClose={() => drawer.current?.close()} isCollapsed={false} renderCategory={category => renderCategory(category, false)} />
+          </div>
         )}
-      </AnimatePresence>
+      </dialog>
 
       {/* Desktop Sidebar */}
       <aside

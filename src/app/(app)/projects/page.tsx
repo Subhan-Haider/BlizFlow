@@ -82,7 +82,7 @@ function ProjectsContent() {
               description: description || '',
               variables: {
                 name: client.name || 'Client',
-                companyName: 'BlizFlow',
+                companyName: 'BizFlow',
               },
             });
           } catch (emailError) {

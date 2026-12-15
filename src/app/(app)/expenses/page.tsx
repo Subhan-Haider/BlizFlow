@@ -116,7 +116,7 @@ function ExpensesContent() {
                 name: ownerData.name || 'Owner',
                 employeeName: user.displayName || user.email || 'Staff Member',
                 category: category,
-                companyName: 'BlizFlow',
+                companyName: 'BizFlow',
               },
             });
           }
@@ -183,7 +183,7 @@ function ExpensesContent() {
                 category: expense.category || '',
                 variables: {
                   name: submitterData.name || 'User',
-                  companyName: 'BlizFlow',
+                  companyName: 'BizFlow',
                 },
               });
             }
@@ -236,7 +236,7 @@ function ExpensesContent() {
                 category: expense.category || '',
                 variables: {
                   name: submitterData.name || 'User',
-                  companyName: 'BlizFlow',
+                  companyName: 'BizFlow',
                 },
               });
             }

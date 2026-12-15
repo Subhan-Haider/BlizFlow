@@ -41,7 +41,7 @@ function generateThemeHTML(
       ${buttonText && buttonUrl ? `<a href="${buttonUrl}" class="button" style="${emailStyles.button}">${buttonText}</a>` : ''}
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow. All rights reserved.</p>
+      <p>© 2024 BizFlow. All rights reserved.</p>
       <p>This is an automated email. Please do not reply.</p>
     </div>
   </div>
@@ -58,7 +58,7 @@ function generateThemeHTML(
       .container { width: 100% !important; }
       .content { padding: 20px !important; }
     }
-  </style>`, 'BlizFlow', THEME_MASTHEADS[style]);
+  </style>`, 'BizFlow', THEME_MASTHEADS[style]);
 }
 
 // Generate all themes
@@ -93,25 +93,25 @@ export function generateAllThemes(): EmailTheme[] {
       trigger: 'user_signup',
       html: generateThemeHTML(
         theme.style,
-        `<h1>Welcome to BlizFlow, {{name}}! ${theme.emoji}</h1>`,
+        `<h1>Welcome to BizFlow, {{name}}! ${theme.emoji}</h1>`,
         `
         <p>Hello {{name}},</p>
-        <p>We're thrilled to have you join our community! You're now part of thousands of businesses using BlizFlow to streamline their operations.</p>
+        <p>We're thrilled to have you join our community! You're now part of thousands of businesses using BizFlow to streamline their operations.</p>
         <p>Get started by exploring your dashboard and creating your first invoice.</p>
         <p>If you have any questions, our support team is here to help.</p>
-        <p>Best regards,<br>The BlizFlow Team</p>
+        <p>Best regards,<br>The BizFlow Team</p>
         `,
         'Go to Dashboard',
         '{{appUrl}}/dashboard'
       ),
-      text: `Welcome to BlizFlow, {{name}}!
+      text: `Welcome to BizFlow, {{name}}!
 
-We're thrilled to have you join our community! You're now part of thousands of businesses using BlizFlow to streamline their operations.
+We're thrilled to have you join our community! You're now part of thousands of businesses using BizFlow to streamline their operations.
 
 Get started: {{appUrl}}/dashboard
 
 Best regards,
-The BlizFlow Team`,
+The BizFlow Team`,
       variables: ['name', 'email', 'appUrl'],
     });
   });
@@ -207,7 +207,7 @@ Thank you for your business!`,
         <div class="success-box">
           <p>You now have access to all premium features. Start exploring!</p>
         </div>
-        <p>Thank you for choosing BlizFlow!</p>
+        <p>Thank you for choosing BizFlow!</p>
         `,
         'Go to Dashboard',
         '{{appUrl}}/dashboard'
@@ -220,7 +220,7 @@ Your {{plan}} subscription status has been updated.
 
 You now have access to all premium features.
 
-Thank you for choosing BlizFlow!`,
+Thank you for choosing BizFlow!`,
       variables: ['name', 'plan', 'appUrl'],
     });
   });
@@ -319,7 +319,7 @@ This offer expires on {{expiryDate}}.`,
         <div class="info-box">
           <p>{{message}}</p>
         </div>
-        <p>Best regards,<br>BlizFlow Team</p>
+        <p>Best regards,<br>BizFlow Team</p>
         `
       ),
       text: `Notification: {{title}}
@@ -327,7 +327,7 @@ This offer expires on {{expiryDate}}.`,
 {{message}}
 
 Best regards,
-BlizFlow Team`,
+BizFlow Team`,
       variables: ['title', 'message'],
     });
   });

@@ -5,8 +5,8 @@ import { Footer } from '@/components/Footer';
 import { PublicHeader } from '@/components/PublicHeader';
 
 export const metadata: Metadata = {
-  title: 'Features | BlizFlow',
-  description: 'Explore invoicing, client management, inventory, expenses, point of sale, and reporting in BlizFlow.',
+  title: 'Features | BizFlow',
+  description: 'Explore invoicing, client management, inventory, expenses, point of sale, and reporting in BizFlow.',
   alternates: { canonical: '/features' },
 };
 
@@ -26,7 +26,7 @@ export default function FeaturesPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-16 sm:px-8 sm:pb-20">
         <section aria-labelledby="features-title" className="py-14 sm:py-20">
           <h1 id="features-title" className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
-            BlizFlow features
+            BizFlow features
           </h1>
           <p className="mt-4 max-w-xl leading-relaxed text-stone-600 sm:text-lg">
             Manage the work behind each sale, from your first invoice to your end-of-month reports.

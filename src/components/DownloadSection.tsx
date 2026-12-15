@@ -104,7 +104,7 @@ export default function DownloadSection() {
             Software without <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-600 to-emerald-600 italic">boundaries.</span>
           </h2>
           <p className="text-xl md:text-2xl text-slate-500 font-medium max-w-2xl mx-auto leading-relaxed">
-            Experience the full power of BlizFlow natively on your Desktop, Mobile, or directly in your browser.
+            Experience the full power of BizFlow natively on your Desktop, Mobile, or directly in your browser.
           </p>
         </motion.div>
 

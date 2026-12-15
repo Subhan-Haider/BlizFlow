@@ -156,7 +156,7 @@ class SendGridService {
         }
       }
 
-      const subject = options.subject || `Invoice ${options.invoiceNumber} from BlizFlow`;
+      const subject = options.subject || `Invoice ${options.invoiceNumber} from BizFlow`;
       const html = options.html || this.generateInvoiceEmailHTML(options.invoice, options.invoiceNumber);
       const text = options.text || html.replace(/<[^>]*>/g, '');
 
@@ -196,7 +196,7 @@ class SendGridService {
             </div>
             <div class="footer" style="${emailStyles.footer}">
               <p>Thank you for your business!</p>
-              <p>BlizFlow</p>
+              <p>BizFlow</p>
             </div>
           </div>
         `, `<style>

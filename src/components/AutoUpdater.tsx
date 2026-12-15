@@ -51,7 +51,7 @@ export function AutoUpdater() {
             <DialogHeader>
               <DialogTitle>Update Available</DialogTitle>
               <DialogDescription>
-                A new version of BlizFlow Desktop is available. Downloading...
+                A new version of BizFlow Desktop is available. Downloading...
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">

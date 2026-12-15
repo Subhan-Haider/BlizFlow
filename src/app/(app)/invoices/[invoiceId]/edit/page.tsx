@@ -458,7 +458,7 @@ export default function EditInvoicePage() {
             dueDate: invoiceData.dueDate || '',
             variables: {
               name: invoiceData.customerName || 'Customer',
-              companyName: invoiceData.companyName || 'BlizFlow',
+              companyName: invoiceData.companyName || 'BizFlow',
               invoiceId: invoiceId,
               userId: user.uid,
             },

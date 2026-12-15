@@ -127,11 +127,11 @@ export function generateInvoiceEmailHTML(invoice: InvoiceData): string {
 
     <p style="margin-top: 30px;">Thank you for your business!</p>
 
-    <p>Best regards,<br>BlizFlow Team</p>
+    <p>Best regards,<br>BizFlow Team</p>
   </div>
 
   <div style="text-align: center; margin-top: 20px; color: #7f8c8d; font-size: 12px;">
-    <p>This is an automated email from BlizFlow Business Management System.</p>
+    <p>This is an automated email from BizFlow Business Management System.</p>
   </div>
 `);
 }
@@ -161,7 +161,7 @@ ${invoice.notes ? `Notes: ${invoice.notes}\n` : ''}
 Thank you for your business!
 
 Best regards,
-BlizFlow Team
+BizFlow Team
   `.trim();
 }
 
@@ -175,7 +175,7 @@ export async function sendInvoiceEmail(invoice: InvoiceData): Promise<string[]> 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       to: invoice.clientEmail,
-      subject: `Invoice ${invoice.invoiceNumber} from BlizFlow`,
+      subject: `Invoice ${invoice.invoiceNumber} from BizFlow`,
       html: generateInvoiceEmailHTML(invoice),
       text: generateInvoiceEmailText(invoice),
       invoice,

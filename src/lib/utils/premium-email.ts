@@ -17,7 +17,7 @@ export function escapeEmailText(text: string): string {
   }[char] ?? char));
 }
 
-export function renderPremiumEmail(content: string, styles = '', brand = 'BlizFlow', mastheadColor = '#102923'): string {
+export function renderPremiumEmail(content: string, styles = '', brand = 'BizFlow', mastheadColor = '#102923'): string {
   return `<!doctype html>
 <html lang="en">
 <head>

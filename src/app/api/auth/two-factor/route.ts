@@ -37,7 +37,7 @@ function hasVerifiedSession(
 }
 
 async function sendCode(to: string, code: string) {
-  const subject = 'Your BlizFlow sign-in code';
+  const subject = 'Your BizFlow sign-in code';
   const text = `Your sign-in code is ${code}. It expires in 10 minutes. If you did not try to sign in, you can ignore this email.`;
   const message = { to, subject, text, html: renderPlainTextEmail(subject, text) };
   if (shouldUseMailHub()) {

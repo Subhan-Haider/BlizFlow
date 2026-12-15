@@ -215,7 +215,7 @@ class EmailRoutingService {
   async sendEmail(purpose: EmailPurpose, options: EmailOptions, retryCount: number = 0): Promise<{ success: boolean; messageId?: string; error?: string }> {
     if (shouldUseMailHub()) {
       if (options.attachments?.length) {
-        return { success: false, error: 'MailHub email does not support file attachments in BlizFlow.' };
+        return { success: false, error: 'MailHub email does not support file attachments in BizFlow.' };
       }
       try {
         const { to, subject, html, text } = options;
@@ -414,7 +414,7 @@ class EmailRoutingService {
       });
 
       const mailOptions: any = {
-        from: `"BlizFlow" <${options.from || account.username}>`,
+        from: `"BizFlow" <${options.from || account.username}>`,
         to: Array.isArray(options.to) ? options.to.join(', ') : options.to,
         subject: options.subject,
         html: options.html,
@@ -542,7 +542,7 @@ class EmailRoutingService {
       });
 
       const mailOptions: any = {
-        from: `"BlizFlow" <${options.from || account.username}>`,
+        from: `"BizFlow" <${options.from || account.username}>`,
         to: Array.isArray(options.to) ? options.to.join(', ') : options.to,
         subject: options.subject,
         html: options.html,

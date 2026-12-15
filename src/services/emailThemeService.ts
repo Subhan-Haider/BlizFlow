@@ -63,7 +63,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #10b981; margin: 20px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#154744'),
+          </style>`, data.storeName || 'BizFlow', '#154744'),
   },
   {
     id: 'modern-blue',
@@ -100,7 +100,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #10b981; margin: 20px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#37416b'),
+          </style>`, data.storeName || 'BizFlow', '#37416b'),
   },
   {
     id: 'modern-green',
@@ -137,7 +137,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #059669; margin: 20px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#733a52'),
+          </style>`, data.storeName || 'BizFlow', '#733a52'),
   },
   {
     id: 'modern-pink',
@@ -174,7 +174,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #db2777; margin: 20px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#493657'),
+          </style>`, data.storeName || 'BizFlow', '#493657'),
   },
   {
     id: 'modern-orange',
@@ -211,7 +211,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #ea580c; margin: 20px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#66452b'),
+          </style>`, data.storeName || 'BizFlow', '#66452b'),
   },
 
   // Classic Themes (6-10)
@@ -250,7 +250,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 42px; font-weight: bold; color: #059669; margin: 25px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f3f4f6; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; border-top: 1px solid #e5e7eb; }
-          </style>`, data.storeName || 'BlizFlow', '#2b3638'),
+          </style>`, data.storeName || 'BizFlow', '#2b3638'),
   },
 
   // Elegant Themes (11-15)
@@ -289,7 +289,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 52px; font-weight: bold; color: #b45309; margin: 25px 0; }
             .barcode-section { margin: 35px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#79432b'),
+          </style>`, data.storeName || 'BizFlow', '#79432b'),
   },
 
   // Bold Themes (16-20)
@@ -328,7 +328,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 56px; font-weight: 900; color: #b91c1c; margin: 25px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#572c42'),
+          </style>`, data.storeName || 'BizFlow', '#572c42'),
   },
 
   // Minimal Themes (21-25)
@@ -367,7 +367,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 36px; font-weight: 300; color: #10b981; margin: 30px 0; }
             .barcode-section { margin: 40px 0; text-align: center; }
             .footer { padding: 30px; text-align: center; color: #9ca3af; font-size: 11px; border-top: 1px solid #e5e7eb; }
-          </style>`, data.storeName || 'BlizFlow', '#2c405f'),
+          </style>`, data.storeName || 'BizFlow', '#2c405f'),
   },
 
   // Festive Themes (26-30)
@@ -406,7 +406,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 48px; font-weight: bold; color: #16a34a; margin: 25px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#2b4e57'),
+          </style>`, data.storeName || 'BizFlow', '#2b4e57'),
   },
 
   // Corporate Themes (31-35)
@@ -445,7 +445,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 40px; font-weight: 600; color: #059669; margin: 25px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f3f4f6; padding: 25px; text-align: center; color: #6b7280; font-size: 11px; }
-          </style>`, data.storeName || 'BlizFlow', '#3c3b6c'),
+          </style>`, data.storeName || 'BizFlow', '#3c3b6c'),
   },
 
   // Creative Themes (36-40)
@@ -484,7 +484,7 @@ const emailThemes: EmailTheme[] = [
             .value { font-size: 50px; font-weight: bold; color: #10b981; margin: 25px 0; }
             .barcode-section { margin: 30px 0; text-align: center; }
             .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 12px; }
-          </style>`, data.storeName || 'BlizFlow', '#6c3945'),
+          </style>`, data.storeName || 'BizFlow', '#6c3945'),
   },
 ];
 

@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { adminDb } from '@/lib/firebase-admin';
 
-const WEBHOOK_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY || '11431KlCFhb63iPKOg6XHxfKI1rAXjjRH4WCMGVxhzA';
+const WEBHOOK_SIGNING_KEY = process.env.CALENDLY_WEBHOOK_SIGNING_KEY?.trim();
 
 export async function POST(req: NextRequest) {
+    if (!WEBHOOK_SIGNING_KEY) {
+        return NextResponse.json({ error: 'Calendly webhook is not configured' }, { status: 503 });
+    }
     try {
         const body = await req.text();
         const signature = req.headers.get('calendly-webhook-signature');

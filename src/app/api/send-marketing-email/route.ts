@@ -128,7 +128,7 @@ export async function POST(request: NextRequest) {
     // Send emails to all recipients
     const sendPromises = emailRecipients.map((recipient: string) =>
       transporter.sendMail({
-        from: `"BlizFlow" <${smtpConfig.auth.user}>`,
+        from: `"BizFlow" <${smtpConfig.auth.user}>`,
         to: recipient,
         subject,
         html,

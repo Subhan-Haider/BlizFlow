@@ -12,7 +12,7 @@ export default function DynamicBranding() {
             if (appName && !document.title.includes(appName)) {
                 // If the title is static (e.g. "Pricing"), we might want to append and keep the original
                 // But for now, let's at least ensure the app name is reflected if it's the default
-                if (document.title === "BlizFlow" || document.title.includes("Professional Business Management")) {
+                if (document.title === "BizFlow" || document.title.includes("Professional Business Management")) {
                     document.title = `${appName} - Business Management`;
                 }
             }

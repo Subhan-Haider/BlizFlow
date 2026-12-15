@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { recipients, subject, html, text, emailPurpose, variables, from, attachments } = body;
     if (shouldUseMailHub() && attachments?.length) {
-      return NextResponse.json({ success: false, error: 'MailHub email does not support file attachments in BlizFlow.' }, { status: 422 });
+      return NextResponse.json({ success: false, error: 'MailHub email does not support file attachments in BizFlow.' }, { status: 422 });
     }
 
     if (!recipients || !Array.isArray(recipients) || recipients.length === 0) {

@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
     try {
       const emailHtml = renderPremiumEmail(`
           <h1 style="${emailStyles.heading}">Verify your email</h1>
-          <p>Thank you for choosing <strong>BlizFlow</strong>. To finish setting up your account, please verify your email address below.</p>
+          <p>Thank you for choosing <strong>BizFlow</strong>. To finish setting up your account, please verify your email address below.</p>
           <p><a href="${link}" class="button" style="${emailStyles.button}">Verify Email Address</a></p>
           <p>Or paste this link: ${link}</p>
         `, `<style>
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
       const emailResult = await emailRoutingService.sendEmail('emailVerification', {
         to: user.email,
         from: fromEmail,
-        subject: 'Verify Your Email Address - BlizFlow',
+        subject: 'Verify Your Email Address - BizFlow',
         html: emailHtml,
         text: `Please verify your email address by clicking this link: ${link}`,
       });

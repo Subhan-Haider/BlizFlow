@@ -21,7 +21,7 @@ class TwoFactorService {
 
       // Generate QR code URL for authenticator apps
       const email = (await getDoc(doc(db, 'users', userId))).data()?.email || 'user@example.com';
-      const qrCode = `otpauth://totp/BlizFlow:${encodeURIComponent(email)}?secret=${secret}&issuer=BlizFlow`;
+      const qrCode = `otpauth://totp/BizFlow:${encodeURIComponent(email)}?secret=${secret}&issuer=BizFlow`;
 
       return { secret, qrCode };
     } catch (error: any) {

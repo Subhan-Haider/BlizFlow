@@ -504,7 +504,7 @@ export default function SecuritySettingsPage() {
         <DialogContent role="dialog" aria-modal="true" aria-labelledby="disable-2fa-title">
           <DialogHeader>
             <DialogTitle id="disable-2fa-title">Turn off two-factor authentication?</DialogTitle>
-            <DialogDescription>BlizFlow will stop asking for a verification code when you sign in.</DialogDescription>
+            <DialogDescription>BizFlow will stop asking for a verification code when you sign in.</DialogDescription>
           </DialogHeader>
           {disableError && <p role="alert" className="text-sm text-destructive">{disableError}</p>}
           <DialogFooter>

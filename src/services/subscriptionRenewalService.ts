@@ -149,7 +149,7 @@ class SubscriptionRenewalService {
                 variables: {
                   name: userData.name || 'User',
                   plan: subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1),
-                  companyName: 'BlizFlow',
+                  companyName: 'BizFlow',
                 },
               });
             }
@@ -195,7 +195,7 @@ class SubscriptionRenewalService {
                 variables: {
                   name: userData.name || 'User',
                   plan: subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1),
-                  companyName: 'BlizFlow',
+                  companyName: 'BizFlow',
                 },
               });
             }
@@ -258,7 +258,7 @@ class SubscriptionRenewalService {
               paymentDate: new Date().toISOString(),
               paymentMethod: 'Automatic Renewal',
               status: 'paid' as const,
-              companyName: userData.companyName || 'BlizFlow',
+              companyName: userData.companyName || 'BizFlow',
               companyAddress: userData.companyAddress,
               companyPhone: userData.companyPhone,
               companyEmail: userData.companyEmail || process.env.SMTP_USER || 'noreply@blizflow.online',
@@ -310,7 +310,7 @@ class SubscriptionRenewalService {
                 subscriptionId: subscription.id || '',
                 receiptId,
                 invoiceNumber,
-                companyName: 'BlizFlow',
+                companyName: 'BizFlow',
               },
               attachments,
             });
@@ -483,7 +483,7 @@ class SubscriptionRenewalService {
       // await addDoc(collection(db, 'users', userId, 'transactions'), {
       //   type: 'renewal',
       //   subscriptionId,
-      //   subject: 'Renewal Reminder: Your BlizFlow Subscription',
+      //   subject: 'Renewal Reminder: Your BizFlow Subscription',
       //   amount,
       //   transactionId,
       //   status: 'completed',

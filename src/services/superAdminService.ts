@@ -1,7 +1,7 @@
 import { signInWithEmailAndPassword, getAuth } from 'firebase/auth';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { doc, setDoc, getDoc, collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
-import { auth, db } from '@/firebase';
+import { auth, db, firebaseConfig } from '@/firebase';
 
 const DEFAULT_SUPER_ADMIN_EMAIL = 'info@santabox.shop';
 
@@ -37,15 +37,6 @@ class SuperAdminService {
       // Try to sign in to check if account exists in Auth
       // Use a temporary secondary Firebase app for admin activation
       // to avoid affecting the main authentication state
-      const firebaseConfig = {
-        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU",
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "invoicing-system-1889d.firebaseapp.com",
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "invoicing-system-1889d",
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "invoicing-system-1889d.firebasestorage.app",
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "395808219706",
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:395808219706:web:babdc911a85ab9e308cb03",
-      };
-
       const secondaryAppName = `TempAdminApp_${Date.now()}`;
       let secondaryApp;
 

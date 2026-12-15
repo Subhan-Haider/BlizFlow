@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PolicyLayout } from '@/components/PolicyLayout';
 
-export const metadata: Metadata = { title: 'Privacy Policy | BlizFlow' };
+export const metadata: Metadata = { title: 'Privacy Policy | BizFlow' };
 
 const sections = [
   ["introduction","Introduction"],
@@ -22,7 +22,7 @@ export default function PrivacyPolicyPage() {
           <div>
             <h2>1. Introduction</h2>
             <p>
-              BlizFlow ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service. Please read this policy carefully. If you do not agree with these terms, please do not access the Service.
+              BizFlow ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service. Please read this policy carefully. If you do not agree with these terms, please do not access the Service.
             </p>
           </div>
         </div>

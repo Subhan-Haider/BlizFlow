@@ -133,7 +133,7 @@ async function sendAdminNotification(
                 <div class="message-box" style="${emailStyles.panel}">${message.replace(/\n/g, '<br>')}</div>
               </div>
               <div class="footer" style="${emailStyles.footer}">
-                <p>This message was sent from the BlizFlow contact form.</p>
+                <p>This message was sent from the BizFlow contact form.</p>
                 <p>You can reply directly to: <a href="mailto:${email}">${email}</a></p>
               </div>
             </div>
@@ -160,7 +160,7 @@ Message:
 ${message}
 
 ---
-This message was sent from the BlizFlow contact form.
+This message was sent from the BizFlow contact form.
 Reply to: ${email}
     `;
 
@@ -230,7 +230,7 @@ Reply to: ${email}
     // Send to all admin emails
     const emailPromises = adminEmails.map(adminEmail =>
       transporter.sendMail({
-        from: `"BlizFlow Contact Form" <${smtpConfig.auth.user}>`,
+        from: `"BizFlow Contact Form" <${smtpConfig.auth.user}>`,
         to: adminEmail,
         replyTo: email,
         subject: emailSubject,

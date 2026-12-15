@@ -34,11 +34,11 @@ export default function RegisterHardware() {
       total: 0,
       paymentMethod: 'other',
       status: 'completed',
-    }, 'BlizFlow · Printer test');
+    }, 'BizFlow · Printer test');
 
     setPrintStatus(opened
       ? 'Select your receipt printer in the print dialog.'
-      : 'Allow pop-ups for BlizFlow, then try again.');
+      : 'Allow pop-ups for BizFlow, then try again.');
   }
 
   return (
@@ -73,7 +73,7 @@ export default function RegisterHardware() {
         </section>
         <section className="space-y-2 rounded-xl border bg-card p-4">
           <h3 className="flex items-center gap-2 font-semibold"><CreditCard size={18} aria-hidden="true" /> Payment terminal</h3>
-          <p className="text-sm text-muted-foreground">Take the card payment on your standalone terminal. After it approves the amount, confirm and record it in BlizFlow.</p>
+          <p className="text-sm text-muted-foreground">Take the card payment on your standalone terminal. After it approves the amount, confirm and record it in BizFlow.</p>
         </section>
       </div>
     </section>

@@ -1239,11 +1239,11 @@ export default function POSPage() {
 
           <TabsContent value="sales">
             <fieldset disabled={completingSale} className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)]">
-              <section aria-labelledby="pos-products" className="min-w-0 rounded-xl border bg-card">
+              <section aria-labelledby="pos-products" className="relative min-w-0 rounded-xl border bg-card">
                 <div className="space-y-3 border-b p-4">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <h2 id="pos-products" className="text-lg font-semibold">Products</h2>
+                      <h2 id="pos-products" tabIndex={-1} className="scroll-mt-4 text-lg font-semibold">Products</h2>
                       <Link href="/inventory" className="text-xs font-medium text-muted-foreground hover:underline">Manage inventory</Link>
                     </div>
                     <a href="#pos-sale" className="inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-emerald-700 hover:underline dark:text-emerald-300 lg:hidden">
@@ -1315,12 +1315,21 @@ export default function POSPage() {
                       </ul>
                     )}
                 </div>
+                {itemCount > 0 && (
+                  <div className="sticky bottom-0 z-10 rounded-b-xl bg-card p-2 lg:hidden">
+                    <a href="#pos-sale" className="flex min-h-12 items-center justify-between gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white">
+                      <span>View sale ({itemCount})</span>
+                      <span className="break-all tabular-nums">{money(amountDue)}</span>
+                    </a>
+                  </div>
+                )}
               </section>
 
               <section aria-labelledby="pos-sale" className="min-w-0 rounded-xl border bg-card lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-                <header className="flex items-center justify-between gap-2 border-b p-4">
+                <a href="#pos-products" className="inline-flex min-h-11 items-center px-4 text-sm font-semibold text-emerald-700 dark:text-emerald-300 lg:hidden">← Back to products</a>
+                <header className="flex flex-wrap items-center justify-between gap-2 border-b p-4">
                   <div>
-                    <h2 id="pos-sale" className="scroll-mt-24 text-lg font-semibold">Current sale</h2>
+                    <h2 id="pos-sale" tabIndex={-1} className="scroll-mt-4 text-lg font-semibold">Current sale</h2>
                     <p className="text-xs text-muted-foreground">{itemCount} {itemCount === 1 ? 'item' : 'items'}</p>
                   </div>
                   {itemCount > 0 && <Button type="button" variant="ghost" size="sm" onClick={clearCart}>Clear sale</Button>}
@@ -1336,11 +1345,11 @@ export default function POSPage() {
                         <p className="text-right text-sm font-semibold tabular-nums">{money(item.price * item.quantity)}</p>
                         <div className="col-span-2 flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={'Decrease ' + item.name} onClick={() => updateQuantity(item.id!, -1)}><Minus className="h-3.5 w-3.5" /></Button>
+                            <Button type="button" variant="outline" size="icon" className="size-11 lg:size-8" aria-label={'Decrease ' + item.name} onClick={() => updateQuantity(item.id!, -1)}><Minus className="h-3.5 w-3.5" /></Button>
                             <span className="min-w-5 text-center text-sm tabular-nums">{item.quantity}</span>
-                            <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label={'Increase ' + item.name} disabled={(products.find(product => product.id === item.id)?.stock ?? Infinity) <= item.quantity} onClick={() => updateQuantity(item.id!, 1)}><Plus className="h-3.5 w-3.5" /></Button>
+                            <Button type="button" variant="outline" size="icon" className="size-11 lg:size-8" aria-label={'Increase ' + item.name} disabled={(products.find(product => product.id === item.id)?.stock ?? Infinity) <= item.quantity} onClick={() => updateQuantity(item.id!, 1)}><Plus className="h-3.5 w-3.5" /></Button>
                           </div>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label={'Remove ' + item.name} onClick={() => removeFromCart(item.id!)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                          <Button type="button" variant="ghost" size="icon" className="size-11 lg:size-8" aria-label={'Remove ' + item.name} onClick={() => removeFromCart(item.id!)}><Trash2 className="h-3.5 w-3.5" /></Button>
                         </div>
                       </li>
                     ))}
@@ -1349,9 +1358,9 @@ export default function POSPage() {
                 <div className="space-y-4 border-t p-4">
                   <details className="rounded-lg border px-3 py-2">
                     <summary className="cursor-pointer text-sm font-medium">Sale options</summary>
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <label className="space-y-1 text-xs">Tax rate (%)<Input type="number" min="0" max="100" step="0.01" value={Math.round(taxRate * 10000) / 100} onChange={event => setSaleTaxRate(Math.min(100, Math.max(0, Number(event.target.value) || 0)) / 100)} /></label>
-                      <label className="space-y-1 text-xs">Discount ($)<Input type="number" min="0" step="0.01" disabled={Boolean(appliedCoupon)} value={discount || ''} onChange={event => setDiscount(Math.max(0, Number(event.target.value) || 0))} /></label>
+                    <div className="mt-3 grid gap-2 min-[400px]:grid-cols-2">
+                      <label className="space-y-1 text-xs">Tax rate (%)<Input type="number" inputMode="decimal" min="0" max="100" step="0.01" value={Math.round(taxRate * 10000) / 100} onChange={event => setSaleTaxRate(Math.min(100, Math.max(0, Number(event.target.value) || 0)) / 100)} /></label>
+                      <label className="space-y-1 text-xs">Discount ($)<Input type="number" inputMode="decimal" min="0" step="0.01" disabled={Boolean(appliedCoupon)} value={discount || ''} onChange={event => setDiscount(Math.max(0, Number(event.target.value) || 0))} /></label>
                     </div>
                     <div className="mt-3 space-y-2">
                       {/* Coupon Section */}
@@ -1368,12 +1377,12 @@ export default function POSPage() {
                                 {appliedCoupon.discountType === 'percentage' ? `${appliedCoupon.discountValue}% OFF` : `$${appliedCoupon.discountValue.toFixed(2)} OFF`}
                               </div>
                             </div>
-                            <Button size="icon" variant="ghost" onClick={removeCoupon} className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"><X className="h-3 w-3" /></Button>
+                            <Button size="icon" variant="ghost" onClick={removeCoupon} aria-label="Remove coupon" className="size-11 sm:size-6 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"><X className="h-3 w-3" /></Button>
                           </div>
                         ) : (
                           <div className="flex gap-2">
-                            <Input placeholder="Enter code" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && applyCoupon()} className="h-8 border-emerald-100 rounded-lg text-xs placeholder:text-emerald-300" />
-                            <Button size="sm" onClick={() => applyCoupon()} className="h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold uppercase tracking-wider">Apply</Button>
+                            <Input aria-label="Coupon code" placeholder="Enter code" value={couponCode} onChange={(e) => setCouponCode(e.target.value)} onKeyPress={(e) => e.key === 'Enter' && applyCoupon()} className="h-8 border-emerald-100 rounded-lg text-xs placeholder:text-emerald-300" />
+                            <Button size="sm" onClick={() => applyCoupon()} className="h-11 sm:h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold uppercase tracking-wider">Apply</Button>
                           </div>
                         )}
                       </div>
@@ -1391,16 +1400,16 @@ export default function POSPage() {
                                 <div className="font-bold text-[10px] text-pink-700 uppercase">{appliedGiftCard.cardNumber}</div>
                                 <div className="text-[9px] text-pink-500 font-bold">Bal: ${appliedGiftCard.balance.toFixed(2)}</div>
                               </div>
-                              <Button size="icon" variant="ghost" onClick={removeGiftCard} className="h-6 w-6 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"><X className="h-3 w-3" /></Button>
+                              <Button size="icon" variant="ghost" onClick={removeGiftCard} aria-label="Remove gift card" className="size-11 sm:size-6 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"><X className="h-3 w-3" /></Button>
                             </div>
-                            <Input type="number" step="0.01" placeholder="Use amount" value={giftCardAmount || ''} onChange={(e) => setGiftCardAmount(Math.min(parseFloat(e.target.value) || 0, appliedGiftCard.balance, totals.total))} className="h-8 border-pink-100 rounded-lg text-xs" />
+                            <Input type="number" step="0.01" aria-label="Gift card amount" inputMode="decimal" placeholder="Use amount" value={giftCardAmount || ''} onChange={(e) => setGiftCardAmount(Math.min(parseFloat(e.target.value) || 0, appliedGiftCard.balance, totals.total))} className="h-8 border-pink-100 rounded-lg text-xs" />
                           </div>
                         ) : (
                           <div className="space-y-2">
-                            <Input placeholder="Card #" value={giftCardNumber} onChange={(e) => setGiftCardNumber(e.target.value)} className="h-8 border-pink-100 rounded-lg text-xs" />
+                            <Input aria-label="Gift card number" placeholder="Card #" value={giftCardNumber} onChange={(e) => setGiftCardNumber(e.target.value)} className="h-8 border-pink-100 rounded-lg text-xs" />
                             <div className="flex gap-2">
-                              <Input type="password" placeholder="PIN" value={giftCardPIN} onChange={(e) => setGiftCardPIN(e.target.value)} className="flex-1 h-8 border-pink-100 rounded-lg text-xs" />
-                              <Button size="sm" onClick={applyGiftCard} className="h-8 bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-bold uppercase tracking-wider">Apply</Button>
+                              <Input type="password" aria-label="Gift card PIN" placeholder="PIN" value={giftCardPIN} onChange={(e) => setGiftCardPIN(e.target.value)} className="flex-1 h-8 border-pink-100 rounded-lg text-xs" />
+                              <Button size="sm" onClick={applyGiftCard} className="h-11 sm:h-8 bg-pink-600 hover:bg-pink-700 text-white text-[10px] font-bold uppercase tracking-wider">Apply</Button>
                             </div>
                           </div>
                         )}
@@ -1412,9 +1421,9 @@ export default function POSPage() {
                           <Building2 className="h-3 w-3" />
                           Customer
                         </Label>
-                        <Input placeholder="Customer Name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="h-9 border-slate-200 rounded-lg text-xs" />
+                        <Input aria-label="Customer name" autoComplete="name" placeholder="Customer Name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="h-9 border-slate-200 rounded-lg text-xs" />
                         <div className="space-y-2">
-                          <Input placeholder="Email Address" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="h-9 border-slate-200 rounded-lg text-xs" />
+                          <Input aria-label="Customer email" autoComplete="email" inputMode="email" placeholder="Email Address" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className="h-9 border-slate-200 rounded-lg text-xs" />
                           {customerEmail && (
                             <div className="flex items-center gap-2 px-1">
                               <Switch id="email-receipt" checked={sendEmailReceipt} onCheckedChange={setSendEmailReceipt} className="scale-75 origin-left" />
@@ -1482,7 +1491,7 @@ export default function POSPage() {
                           {paymentMethod === 'cash' ? (
                             <div className="space-y-3">
                               <Label htmlFor="pos-cash">Cash received</Label>
-                              <Input id="pos-cash" autoFocus className="h-12 text-lg tabular-nums" inputMode="decimal" type="number" min="0" step="0.01" value={cashReceived} onChange={event => setCashReceived(event.target.value)} placeholder="0.00" />
+                              <Input id="pos-cash" autoFocus className="h-12 text-lg tabular-nums" type="number" inputMode="decimal" min="0" step="0.01" value={cashReceived} onChange={event => setCashReceived(event.target.value)} placeholder="0.00" />
                               <div className="flex flex-wrap gap-2">
                                 <Button type="button" variant="outline" onClick={() => setCashReceived(amountDue.toFixed(2))}>Exact cash</Button>
                                 {cashPresets.map(value => (
@@ -1781,7 +1790,7 @@ export default function POSPage() {
                     ] as const).map(([field, label, type]) => (
                       <div key={field} className="space-y-1.5">
                         <Label htmlFor={'pos-' + field}>{label}</Label>
-                        <Input id={'pos-' + field} type={type} placeholder={field === 'storeName' ? 'BlizFlow' : undefined} value={field === 'storeName' && receiptSettings?.storeName === 'Your Store Name' ? '' : receiptSettings?.[field] ?? ''} onChange={event => {
+                        <Input id={'pos-' + field} type={type} placeholder={field === 'storeName' ? 'BizFlow' : undefined} value={field === 'storeName' && receiptSettings?.storeName === 'Your Store Name' ? '' : receiptSettings?.[field] ?? ''} onChange={event => {
                           const value = event.target.value;
                           setReceiptSettings(current => current ? { ...current, [field]: value } : current);
                         }} />
@@ -1789,7 +1798,7 @@ export default function POSPage() {
                     ))}
                     <div className="space-y-1.5">
                       <Label htmlFor="pos-default-tax">Default tax rate (%)</Label>
-                      <Input id="pos-default-tax" type="number" min="0" max="100" step="0.01" value={defaultTaxPercent} onChange={event => setDefaultTaxPercent(event.target.value)} />
+                      <Input id="pos-default-tax" type="number" inputMode="decimal" min="0" max="100" step="0.01" value={defaultTaxPercent} onChange={event => setDefaultTaxPercent(event.target.value)} />
                     </div>
                   </div>
                   <details className="mt-4 border-t pt-3">
@@ -1890,7 +1899,7 @@ export default function POSPage() {
                 <ReceiptTemplate
                   preview
                   transaction={sampleReceipt}
-                  storeName="BlizFlow"
+                  storeName="BizFlow"
                   printerSize={receiptSize}
                   receiptSettings={{
                     ...receiptSettings,

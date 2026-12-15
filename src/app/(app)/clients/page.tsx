@@ -8,7 +8,8 @@ const handleGenerateClientNotes = async (m: any) => {};
 
 import { renderPlainTextEmail } from '@/lib/utils/premium-email';
 import { emailRequest } from '@/lib/email-request';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { addDoc, collection, deleteDoc, doc } from 'firebase/firestore';
@@ -36,6 +37,8 @@ export default function ClientsPage() {
 }
 
 function ClientsContent() {
+  const router = useRouter();
+  const [setup, setSetup] = useState(false);
   const { user } = useUser();
   const { data: clients, loading } = useCollection(
     user ? `users/${user.uid}/clients` : null,
@@ -47,6 +50,12 @@ function ClientsContent() {
   );
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('setup') === 'first') {
+      setSetup(true);
+      setIsDialogOpen(true);
+    }
+  }, []);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -92,7 +101,7 @@ function ClientsContent() {
 
     setIsSaving(true);
     try {
-      await addDoc(collection(db, `users/${user.uid}/clients`), {
+      const created = await addDoc(collection(db, `users/${user.uid}/clients`), {
         name,
         email,
         phone: phone || null,
@@ -103,6 +112,7 @@ function ClientsContent() {
       });
 
       toast.success('Client added successfully!');
+      if (setup) router.replace('/invoices/new?setup=first&client=' + encodeURIComponent(created.id));
       setIsDialogOpen(false);
       setName('');
       setEmail('');
@@ -228,7 +238,7 @@ function ClientsContent() {
               <DialogContent aria-labelledby="add-client-title" className="max-h-[85dvh] max-w-xl gap-0 bg-card p-0 text-card-foreground shadow-xl backdrop-blur-none">
                 <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-12">
                   <DialogTitle id="add-client-title">Add client</DialogTitle>
-                  <DialogDescription>Name and email are required.</DialogDescription>
+                  <DialogDescription>{setup ? 'Step 2 of 3 · Save this client to open your first invoice.' : 'Name and email are required.'}</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={(event) => { event.preventDefault(); if (!isSaving) void handleAddClient(); }}>
                   <div className="grid gap-4 p-5 sm:grid-cols-2 sm:px-6">

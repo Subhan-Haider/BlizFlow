@@ -1,6 +1,6 @@
-# BlizFlow
+# BizFlow
 
-BlizFlow is a business management app for invoicing, client records, inventory, and point of sale. It also brings expenses, projects, reports, and team access into one workspace.
+BizFlow is a business management app for invoicing, client records, inventory, and point of sale. It also brings expenses, projects, reports, and team access into one workspace.
 
 ## Features
 
@@ -32,6 +32,8 @@ NEXT_PUBLIC_FIREBASE_APP_ID=
 
 For server features that use Firebase Admin, set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`. Keep Admin credentials and email provider keys in server-only environment variables. See the [security documentation](SECURITY.md#8-environment-variables) for more details.
 
+Set the Firebase web configuration in your hosting environment before building for production. These client settings are included in the built app. Keep private provider credentials and service account keys server-side.
+
 ```bash
 npm run dev
 ```
@@ -40,7 +42,7 @@ Open [http://localhost:3000](http://localhost:3000). The development server uses
 
 ### Email delivery with MailAPI
 
-BlizFlow uses MailAPI to send invoice emails, POS receipts, password reset links, and email verification codes. [MailAPI on GitHub](https://github.com/Subhan-Haider/MailAPI)
+BizFlow uses MailAPI to send invoice emails, POS receipts, password reset links, and email verification codes. [MailAPI on GitHub](https://github.com/Subhan-Haider/MailAPI)
 
 Set `MAILHUB_API_KEY` in `.env.local` for local testing and in the server environment for production. Keep the key out of client-side code and source control.
 
@@ -50,9 +52,13 @@ Set `MAILHUB_API_KEY` in `.env.local` for local testing and in the server enviro
 
 Open `android-app` in Android Studio. The app uses Android UI controls, with Firebase for account sign-in and workspace data. The demo works without an account.
 
+Android builds read `NEXT_PUBLIC_FIREBASE_API_KEY` and `NEXT_PUBLIC_FIREBASE_PROJECT_ID` from the environment or the repository root’s ignored `.env.local`. Gradle also accepts `blizflowFirebaseApiKey` and `blizflowFirebaseProjectId` as Gradle properties.
+
 The native workspace includes invoice drafts, clients, inventory, expenses, orders, POS cash sales and history, CRM contacts and deals, notes, projects, notifications, reports, and a Profit Split calculator. You can view invoice details, edit draft line items and totals, and share a PDF from Android. The Android register records cash received and updates stock. Online card checkout and workspace administration are available on the web.
 
 Use **Search** to find pages and recent records across the sections your account can access. Use **Account** to change your workspace name, phone, company, address, or bio.
+
+**Profile** shows whether two-factor authentication is on. If your sign-in is verified, you can turn it off after confirming. The Android sign-in screen requests password reset emails through the same endpoint as the website.
 
 **Home** shows recent invoice and client totals and six months of paid invoices grouped by currency. **Notifications** lets you filter, mark messages read or unread, and archive or restore them. The notification inbox syncs with the web workspace. Android system push delivery is not yet included.
 
@@ -62,7 +68,7 @@ On Windows, with Android SDK 36, build tools 36.0.0, and a JDK installed, you ca
 & .\android-app\build-apk.ps1
 ```
 
-The APK is written to `android-app/build/outputs/BlizFlow-Android-debug.apk`. Accounts with two-factor authentication require the BlizFlow server to have its two-factor endpoint deployed. The default server is the current BlizFlow host. Use `-Server` on the script, or `-PblizflowServer` with Gradle, to build for another deployed BlizFlow origin.
+The APK is written to `android-app/build/outputs/BizFlow-Android-debug.apk`. Accounts with two-factor authentication require the BizFlow server to have its two-factor endpoint deployed. The default server is the current BizFlow host. Use `-Server` on the script, or `-PblizflowServer` with Gradle, to build for another deployed BizFlow origin.
 
 | Command | Purpose |
 | --- | --- |

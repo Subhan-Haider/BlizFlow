@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { PolicyLayout } from '@/components/PolicyLayout';
 
-export const metadata: Metadata = { title: 'Terms of Service | BlizFlow' };
+export const metadata: Metadata = { title: 'Terms of Service | BizFlow' };
 
 const sections = [
   ["acceptance", "Acceptance"],
@@ -23,7 +23,7 @@ export default function TermsOfServicePage() {
           1. Acceptance
         </h2>
         <p>
-          By accessing and using BlizFlow ("the Service"), you accept and agree to be bound by the terms and provisions of this agreement. Our platform is designed to provide high-end business tools, and your usage constitutes a professional agreement with our standards.
+          By accessing and using BizFlow ("the Service"), you accept and agree to be bound by the terms and provisions of this agreement. Our platform is designed to provide high-end business tools, and your usage constitutes a professional agreement with our standards.
         </p>
       </section>
 
@@ -96,7 +96,7 @@ export default function TermsOfServicePage() {
         <section id="proprietary">
           <h2>Proprietary Rights</h2>
           <p>
-            The Service and its original content, features, and functionality are owned by BlizFlow and are protected by international copyright and intellectual property laws. All trademarks and logos are reserved.
+            The Service and its original content, features, and functionality are owned by BizFlow and are protected by international copyright and intellectual property laws. All trademarks and logos are reserved.
           </p>
         </section>
         <section id="liability">

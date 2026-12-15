@@ -63,7 +63,7 @@ function VerifyEmailContent() {
         }
 
         setStatus('success');
-        setMessage('Your email has been successfully verified! You can now access all features of BlizFlow.');
+        setMessage('Your email has been successfully verified! You can now access all features of BizFlow.');
         toast.success('Email verified successfully!');
 
         // Redirect to dashboard after 3 seconds
@@ -222,7 +222,7 @@ function VerifyEmailContent() {
             transition={{ delay: 0.2 }}
             className="text-3xl font-black text-white tracking-tight"
           >
-            Bliz<span className="text-blue-500">Flow</span>
+            Biz<span className="text-blue-500">Flow</span>
           </motion.h1>
         </div>
 
@@ -408,7 +408,7 @@ function VerifyEmailContent() {
           transition={{ delay: 0.5 }}
           className="mt-8 text-center text-[11px] font-bold text-slate-600 tracking-[0.2em] uppercase"
         >
-          &copy; {new Date().getFullYear()} BlizFlow Intelligence Systems
+          &copy; {new Date().getFullYear()} BizFlow Intelligence Systems
         </motion.p>
       </motion.div>
     </div>
@@ -421,7 +421,7 @@ export default function VerifyEmailPage() {
       <div className="flex items-center justify-center min-h-screen bg-[#0a0a0b]">
         <div className="text-center">
           <Loader2 className="h-10 w-10 animate-spin text-blue-500 mx-auto mb-4" />
-          <p className="text-white font-black tracking-widest text-xs uppercase">Loading BlizFlow Environment</p>
+          <p className="text-white font-black tracking-widest text-xs uppercase">Loading BizFlow Environment</p>
         </div>
       </div>
     }>

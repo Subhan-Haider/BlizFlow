@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
           },
         ],
         application_context: {
-          brand_name: 'BlizFlow',
+          brand_name: 'BizFlow',
           landing_page: 'BILLING',
           user_action: 'PAY_NOW',
           return_url: `${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/checkout/success?payment_method=paypal`,

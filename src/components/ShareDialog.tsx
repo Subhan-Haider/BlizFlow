@@ -224,7 +224,7 @@ export function ShareDialog({
                   <p>If you didn't expect this ${resourceType}, you can safely ignore this email.</p>
                 </div>
                 <div class="footer" style="${emailStyles.footer}">
-                  <p>This is an automated email from BlizFlow.</p>
+                  <p>This is an automated email from BizFlow.</p>
                 </div>
               </div>
             `, `<style>

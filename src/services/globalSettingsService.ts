@@ -23,7 +23,7 @@ export interface GlobalSettings {
 }
 
 const DEFAULT_BRANDING: GlobalBranding = {
-    appName: 'BlizFlow',
+    appName: 'BizFlow',
     logoUrl: '/logo.svg',
     faviconUrl: '/favicon.ico',
     primaryColor: '#3b82f6',

@@ -2,37 +2,25 @@ import { initializeApp, getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore, enableIndexedDbPersistence, setLogLevel } from "firebase/firestore";
 import { getMessaging, isSupported } from "firebase/messaging";
-// Firebase Configuration - Use environment variables with fallbacks for development
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "invoicing-system-1889d.firebaseapp.com",
-  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL || "https://invoicing-system-1889d-default-rtdb.firebaseio.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "invoicing-system-1889d",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "invoicing-system-1889d.firebasestorage.app",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "395808219706",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:395808219706:web:babdc911a85ab9e308cb03",
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID || "G-53NHX8R9VM",
+// Firebase client configuration is supplied by the environment.
+export const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Validate required Firebase config in production only
-const requiredFields: (keyof typeof firebaseConfig)[] = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
-const missingFields = requiredFields.filter(field => !firebaseConfig[field]);
-
-if (missingFields.length > 0) {
-  const isProduction = process.env.NODE_ENV === 'production';
-  const isDevelopment = process.env.NODE_ENV === 'development';
-
-  if (isProduction) {
-    throw new Error(
-      `Missing required Firebase configuration fields: ${missingFields.join(', ')}. ` +
-      'Please check your environment variables and ensure all NEXT_PUBLIC_FIREBASE_* variables are set.'
-    );
-  } else if (isDevelopment) {
-    console.warn(
-      `⚠️  Missing Firebase environment variables: ${missingFields.join(', ')}. ` +
-      'Using fallback values for development. Please set NEXT_PUBLIC_FIREBASE_* variables in .env.local for production.'
-    );
-  }
+// Check required configuration before initializing the client SDK.
+const requiredFields = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'] as const;
+const missingFields = requiredFields.filter(field => !firebaseConfig[field]?.trim());
+if (missingFields.length) {
+  throw new Error(
+    `Missing Firebase client configuration: ${missingFields.join(', ')}. Set the corresponding NEXT_PUBLIC_FIREBASE_* variables.`,
+  );
 }
 
 // Reduce Firestore log level to suppress connection warnings (they're normal)

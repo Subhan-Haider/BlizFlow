@@ -171,7 +171,7 @@ export async function POST(request: NextRequest) {
         });
 
         await transporter.sendMail({
-          from: `"BlizFlow" <${smtpConfig.auth.user}>`,
+          from: `"BizFlow" <${smtpConfig.auth.user}>`,
           to: email,
           subject: finalSubject,
           html: finalHtml,

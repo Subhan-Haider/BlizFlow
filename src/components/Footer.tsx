@@ -14,7 +14,7 @@ export function Footer() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-5 text-sm sm:px-8">
         <Link href="/" className="inline-flex shrink-0 items-center gap-2 font-semibold text-stone-950">
           <Image src="/logo.svg?v=emerald" alt="" width={28} height={28} unoptimized />
-          BlizFlow
+          BizFlow
         </Link>
         <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-5 gap-y-2">
           {links.map(({ href, label }) => (

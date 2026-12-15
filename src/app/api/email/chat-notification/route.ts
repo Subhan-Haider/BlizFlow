@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
                 <p><strong>${escapeEmailText(senderName)}</strong> sent a new message:</p>
                 <div style="${emailStyles.panel}">${escapeEmailText(messagePreview)}</div>
                 <p><a href="${escapeEmailText(supportLink)}" style="${emailStyles.button}">View Conversation</a></p>
-                <p style="${emailStyles.footer}">This is an automated notification from BlizFlow Support System.</p>
+                <p style="${emailStyles.footer}">This is an automated notification from BizFlow Support System.</p>
               `)
         });
 

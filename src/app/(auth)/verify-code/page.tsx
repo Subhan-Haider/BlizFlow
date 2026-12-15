@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { signInDestination, twoFactorDestination } from '@/firebase/auth/two-factor';
 import { toast } from 'sonner';
 import { Mail, ArrowLeft, RefreshCw, Shield, CheckCircle } from 'lucide-react';
 
@@ -28,9 +29,13 @@ function VerifyCodeContent() {
   const email = searchParams.get('email') || '';
   const type = searchParams.get('type') || 'email'; // email, phone, etc.
   const action = searchParams.get('action') || 'verify'; // verify, reset, etc.
-  const redirectTo = searchParams.get('redirect') || '/dashboard';
+  const redirectTo = signInDestination(searchParams.get('redirect'));
 
   useEffect(() => {
+    if (action === 'reset' || action === '2fa') {
+      router.replace(action === 'reset' ? '/forgot-password' : twoFactorDestination(redirectTo));
+      return;
+    }
     if (!email) {
       toast.error('Required information missing. Please try again.');
       router.push('/sign-in');
@@ -49,7 +54,7 @@ function VerifyCodeContent() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [email, router]);
+  }, [action, redirectTo, email, router]);
 
   const handleCodeChange = (index: number, value: string) => {
     if (value.length > 1) return; // Only allow single character
@@ -109,14 +114,6 @@ function VerifyCodeContent() {
           endpoint = '/api/auth/verify-code';
           body = { email, code: codeToVerify, type };
           break;
-        case 'reset':
-          endpoint = '/api/auth/reset-password-verify';
-          body = { email, code: codeToVerify };
-          break;
-        case '2fa':
-          endpoint = '/api/auth/verify-2fa';
-          body = { email, code: codeToVerify };
-          break;
         default:
           endpoint = '/api/auth/verify-code';
           body = { email, code: codeToVerify, type };
@@ -136,11 +133,7 @@ function VerifyCodeContent() {
 
         // Redirect after success
         setTimeout(() => {
-          if (action === 'reset') {
-            router.push(`/reset-password?token=${data.resetToken || ''}&email=${encodeURIComponent(email)}`);
-          } else {
-            router.push(redirectTo);
-          }
+          router.push(redirectTo);
         }, 2000);
       } else {
         setError(data.message || 'Invalid verification code');

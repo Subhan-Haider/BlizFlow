@@ -194,7 +194,7 @@ class HeaderFooterBuilderService {
     return {
       logo: {
         src: '/logo.svg',
-        alt: 'BlizFlow',
+        alt: 'BizFlow',
         width: 120,
         height: 40,
         link: '/',
@@ -264,7 +264,7 @@ class HeaderFooterBuilderService {
       ],
       bottomBar: {
         enabled: true,
-        leftText: '© 2024 BlizFlow. All rights reserved.',
+        leftText: '© 2024 BizFlow. All rights reserved.',
         rightText: '',
         centerText: '',
       },

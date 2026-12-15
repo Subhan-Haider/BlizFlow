@@ -16,10 +16,13 @@ import { useMemo, useState, useEffect } from 'react';
 import { useUser } from '@/firebase/auth/use-user';
 import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 import { useCollection } from '@/firebase/firestore/use-collection';
+import { FirstInvoiceGuide } from '@/components/FirstInvoiceGuide';
+import { useDashboardRecords } from './use-dashboard-records';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, Users, DollarSign, AlertCircle, TrendingUp, ArrowRight, Activity, Box, Package, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { SimpleChart } from '@/components/dashboard/simple-chart';
@@ -44,7 +47,13 @@ const getRecharts = async () => {
   return rechartsModule;
 };
 
+function invoiceTime(invoice: any) {
+  const date = invoice.createdAt ?? invoice.issueDate;
+  return date?.toMillis?.() ?? (new Date(date).getTime() || 0);
+}
+
 export default function DashboardPage() {
+  const router = useRouter();
   const { user } = useUser();
   const account = useWorkspaceAccount();
   const [rechartsLoaded, setRechartsLoaded] = useState(false);
@@ -57,14 +66,11 @@ export default function DashboardPage() {
   const checkingAccess = account.loading || (!account.isSuperAdmin && !canOpenDashboard);
 
   // Always call hooks - don't conditionally return before hooks
-  const { data: invoices, loading: invoicesLoading } = useCollection(
-    user && !checkingAccess ? `users/${user.uid}/invoices` : null,
-    { limitCount: 20 } // Reduced to 20 for 60-80% less data loaded
-  );
-  const { data: clients, loading: clientsLoading } = useCollection(
-    user && !checkingAccess ? `users/${user.uid}/clients` : null,
-    { limitCount: 50 } // Reduced to 50 for better performance
-  );
+  const base = user && !checkingAccess ? `users/${user.uid}` : null;
+  const invoiceRecords = useDashboardRecords(base && `${base}/invoices`);
+  const clientRecords = useDashboardRecords(base && `${base}/clients`);
+  const { data: invoices, loading: invoicesLoading } = invoiceRecords;
+  const { data: clients, loading: clientsLoading } = clientRecords;
   const { data: globalStatsArr } = useCollection(
     user && !checkingAccess ? `users/${user.uid}/stats` : null,
     { limitCount: 1 }
@@ -81,115 +87,61 @@ export default function DashboardPage() {
     }
   );
 
-  // Memoize expensive calculations - MUST be called before any conditional returns
   const metrics = useMemo(() => {
-    if (!invoices || invoices.length === 0) {
-      return {
-        totalRevenue: 0,
-        outstandingInvoices: 0,
-        overdueAmount: 0,
-        overdueCount: 0,
-        recentInvoices: [],
-        revenueChange: 0,
-        clientsChange: 0,
-        outstandingChange: 0,
-        overdueChange: 0,
-        monthlyRevenue: [],
-      };
-    }
-
     const now = new Date();
-    const currentMonth = now.getMonth();
-    const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-    const currentYear = now.getFullYear();
-    const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
+    const month = now.getFullYear() * 12 + now.getMonth();
+    const buckets = Array<number>(6).fill(0);
+    let totalRevenue = 0;
+    let outstandingInvoices = 0;
+    let overdueAmount = 0;
+    let overdueCount = 0;
 
-    // Calculate current month revenue
-    const currentMonthRevenue = invoices
-      .filter((inv: any) => {
-        const invDate = new Date(inv.issueDate);
-        return inv.status === 'paid' &&
-          invDate.getMonth() === currentMonth &&
-          invDate.getFullYear() === currentYear;
-      })
-      .reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
+    // Keep only the newest rows sorted, even for large invoice histories.
+    const recent: { time: number; invoice: (typeof invoices)[number] }[] = [];
+    for (const invoice of invoices) {
+      const amount = Number(invoice.total) || 0;
+      if (invoice.status === 'paid') {
+        totalRevenue += amount;
+        const date = invoice.issueDate?.toDate?.() ?? new Date(invoice.issueDate);
+        const age = month - (date.getFullYear() * 12 + date.getMonth());
+        if (age >= 0 && age < 6) buckets[5 - age] += amount;
+      } else if (invoice.status === 'sent') {
+        outstandingInvoices += amount;
+      } else if (invoice.status === 'overdue') {
+        overdueAmount += amount;
+        overdueCount++;
+      }
 
-    // Calculate last month revenue
-    const lastMonthRevenue = invoices
-      .filter((inv: any) => {
-        const invDate = new Date(inv.issueDate);
-        return inv.status === 'paid' &&
-          invDate.getMonth() === lastMonth &&
-          invDate.getFullYear() === lastMonthYear;
-      })
-      .reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
-
-    // Calculate total revenue
-    const totalRevenue = invoices
-      .filter((inv: any) => inv.status === 'paid')
-      .reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
-
-    // Calculate revenue change percentage
-    const revenueChange = lastMonthRevenue > 0
-      ? ((currentMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100
-      : currentMonthRevenue > 0 ? 100 : 0;
-
-    // Outstanding invoices
-    const outstandingInvoices = invoices
-      .filter((inv: any) => inv.status === 'sent')
-      .reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
-
-    // Overdue
-    const overdueInvoices = invoices.filter((inv: any) => inv.status === 'overdue');
-    const overdueAmount = overdueInvoices.reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
-    const overdueCount = overdueInvoices.length;
-
-    // Calculate monthly revenue for last 6 months
-    const monthlyRevenueData: { month: string; revenue: number }[] = [];
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-    for (let i = 5; i >= 0; i--) {
-      const date = new Date(currentYear, currentMonth - i, 1);
-      const monthKey = monthNames[date.getMonth()];
-      const monthRevenue = invoices
-        .filter((inv: any) => {
-          const invDate = new Date(inv.issueDate);
-          return inv.status === 'paid' &&
-            invDate.getMonth() === date.getMonth() &&
-            invDate.getFullYear() === date.getFullYear();
-        })
-        .reduce((sum: number, inv: any) => sum + (inv.total || 0), 0);
-
-      monthlyRevenueData.push({
-        month: monthKey,
-        revenue: monthRevenue / 1000, // Convert to thousands
-      });
+      const time = invoiceTime(invoice);
+      if (recent.length === 20 && time <= recent[19].time) continue;
+      let index = recent.length;
+      while (index > 0 && recent[index - 1].time < time) index--;
+      recent.splice(index, 0, { time, invoice });
+      if (recent.length > 20) recent.pop();
     }
 
-    // Calculate changes (simplified - comparing with previous period)
-    const clientsChange = 0; // Can be calculated if we track client creation dates
-    const outstandingChange = 0; // Can be calculated with historical data
-    const overdueChange = overdueCount; // Count of overdue invoices
-
-    const recentInvoices = invoices
-      .map((inv: any) => ({
-        ...inv,
-        clientEmail: clients?.find((c: any) => c.id === inv.clientId)?.email || '',
-      }));
+    const monthlyRevenue = buckets.map((value, index) => ({
+      month: new Date(now.getFullYear(), now.getMonth() + index - 5, 1)
+        .toLocaleString('en-US', { month: 'short' }),
+      revenue: value / 1000,
+    }));
+    const revenueChange = buckets[4] > 0
+      ? ((buckets[5] - buckets[4]) / buckets[4]) * 100
+      : buckets[5] > 0 ? 100 : 0;
 
     return {
-      totalRevenue,
-      outstandingInvoices,
-      overdueAmount,
-      overdueCount,
-      recentInvoices,
-      revenueChange,
-      clientsChange,
-      outstandingChange,
-      overdueChange,
-      monthlyRevenue: monthlyRevenueData,
+      totalRevenue, outstandingInvoices, overdueAmount, overdueCount,
+      revenueChange, monthlyRevenue, recent,
     };
-  }, [invoices, clients]);
+  }, [invoices]);
+
+  const recentInvoices = useMemo(() => {
+    const emails = new Map(clients.map(client => [client.id, client.email]));
+    return metrics.recent.map(({ invoice }) => ({
+      ...invoice,
+      clientEmail: emails.get(invoice.clientId) || '',
+    }));
+  }, [metrics.recent, clients]);
 
   const hasRevenue = !invoicesLoading && metrics.monthlyRevenue.some(({ revenue }) => revenue !== 0);
   useEffect(() => {
@@ -214,6 +166,10 @@ export default function DashboardPage() {
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  if (invoiceRecords.failed || clientRecords.failed) {
+    return <p role="alert">Unable to load dashboard totals. Refresh the page to try again.</p>;
   }
 
   const handleGenerateAISummary = async () => {
@@ -263,6 +219,9 @@ export default function DashboardPage() {
   return (
     <div className="min-w-0">
       <div className="mx-auto w-full max-w-[100rem] space-y-6 py-3 sm:py-5">
+        {(invoiceRecords.cached || clientRecords.cached) && (
+          <p role="status">Showing cached data. Totals may be incomplete until sync finishes.</p>
+        )}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">Dashboard</h1>
@@ -284,6 +243,11 @@ export default function DashboardPage() {
           </Link>
         </header>
 
+        {user && account.role === 'owner' && !invoicesLoading && !clientsLoading &&
+          !invoiceRecords.cached && !clientRecords.cached && invoices.length === 0 && (
+            <FirstInvoiceGuide key={user.uid} uid={user.uid} hasClient={clients.length > 0} />
+          )}
+
         {/* Metric Cards */}
         <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 xl:grid-cols-4 xl:gap-4">
           {invoicesLoading || clientsLoading ? (
@@ -296,7 +260,7 @@ export default function DashboardPage() {
                 icon={DollarSign}
                 iconColor="text-green-600 dark:text-green-400"
                 trend={metrics.revenueChange >= 0 ? 'up' : 'down'}
-                change={{ value: Math.abs(metrics.revenueChange), label: 'from last month' }}
+                change={{ value: Number(Math.abs(metrics.revenueChange).toFixed(1)), label: 'from last month' }}
                 description="All-time revenue"
               />
               <StatCard
@@ -304,8 +268,6 @@ export default function DashboardPage() {
                 value={activeClients}
                 icon={Users}
                 iconColor="text-blue-600 dark:text-blue-400"
-                trend={metrics.clientsChange >= 0 ? 'up' : 'down'}
-                change={{ value: Math.abs(metrics.clientsChange), label: 'from last month' }}
                 description="Total clients"
               />
               <StatCard
@@ -313,8 +275,6 @@ export default function DashboardPage() {
                 value={`$${metrics.outstandingInvoices.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                 icon={FileText}
                 iconColor="text-orange-600 dark:text-orange-400"
-                trend={metrics.outstandingChange >= 0 ? 'down' : 'up'}
-                change={{ value: Math.abs(metrics.outstandingChange), label: 'from last month' }}
                 description="Awaiting payment"
               />
               <StatCard
@@ -397,7 +357,7 @@ export default function DashboardPage() {
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     <span className="ml-2 text-muted-foreground">Loading invoices...</span>
                   </div>
-                ) : metrics.recentInvoices.length === 0 ? (
+                ) : recentInvoices.length === 0 ? (
                   <div className="p-8">
                     <EmptyState
                       icon={FileText}
@@ -405,7 +365,7 @@ export default function DashboardPage() {
                       description="Get started by creating your first invoice to track your revenue."
                       action={{
                         label: 'Create Invoice',
-                        onClick: () => window.location.href = '/invoices/new',
+                        onClick: () => router.push('/invoices/new'),
                       }}
                     />
                   </div>
@@ -418,7 +378,7 @@ export default function DashboardPage() {
                     }}
                   >
                     <div className="min-w-full">
-                      <table className="w-full table-auto">
+                      <table className="mobile-records w-full table-auto">
                         <thead className="bg-muted/50 backdrop-blur-sm sticky top-0 z-10">
                           <tr>
                             <th className="text-left py-3 px-3 sm:px-4 text-xs font-bold text-muted-foreground uppercase tracking-wider min-w-[140px]">Client</th>
@@ -428,12 +388,12 @@ export default function DashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                          {metrics.recentInvoices.map((invoice: any, index: number) => (
+                          {recentInvoices.map((invoice: any, index: number) => (
                             <tr
                               key={invoice.id}
                               className="hover:bg-blue-50/50 dark:hover:bg-gray-700/50 transition-colors"
                             >
-                              <td className="py-2 px-3 sm:px-4">
+                              <td data-label="Client" className="py-2 px-3 sm:px-4">
                                 <div>
                                   <p className="font-semibold text-xs sm:text-sm text-gray-900 dark:text-gray-100">
                                     {invoice.clientName || 'Unknown Client'}
@@ -445,7 +405,7 @@ export default function DashboardPage() {
                                   )}
                                 </div>
                               </td>
-                              <td className="py-2 px-3 sm:px-4 whitespace-nowrap">
+                              <td data-label="Status" className="py-2 px-3 sm:px-4 whitespace-nowrap">
                                 <span
                                   className={`inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full ${invoice.status === 'paid'
                                     ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
@@ -457,13 +417,13 @@ export default function DashboardPage() {
                                   {invoice.status === 'paid' ? 'Paid' : invoice.status === 'overdue' ? 'Overdue' : 'Sent'}
                                 </span>
                               </td>
-                              <td className="py-2 px-3 sm:px-4 whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
+                              <td data-label="Date" className="py-2 px-3 sm:px-4 whitespace-nowrap text-xs text-gray-600 dark:text-gray-400">
                                 {invoice.issueDate ? new Date(invoice.issueDate).toLocaleDateString('en-US', {
                                   month: 'short',
                                   day: 'numeric'
                                 }) : 'N/A'}
                               </td>
-                              <td className="py-2 px-3 sm:px-4 whitespace-nowrap text-right">
+                              <td data-label="Amount" className="py-2 px-3 sm:px-4 whitespace-nowrap text-right">
                                 <span className="font-bold text-xs sm:text-sm text-gray-900 dark:text-gray-100">
                                   ${invoice.total?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) || '0.00'}
                                 </span>

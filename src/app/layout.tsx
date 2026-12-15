@@ -24,7 +24,7 @@ const metadataBase = (() => {
 })();
 
 export const metadata: Metadata = {
-  title: "BlizFlow - Professional Business Management & Invoice System",
+  title: "BizFlow - Professional Business Management & Invoice System",
   description: "Streamline business operations with invoice management, CRM, inventory tracking, and analytics. Trusted by thousands of businesses worldwide.",
   keywords: ["invoice management", "business management", "CRM", "inventory management", "accounting software", "small business tools", "invoice generator", "business analytics"],
   authors: [{ name: "Subhan Haider" }],
@@ -43,21 +43,21 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     url: metadataBase.href,
-    title: 'BlizFlow - Professional Business Management System',
+    title: 'BizFlow - Professional Business Management System',
     description: 'Streamline your business operations with comprehensive invoice management, CRM, inventory tracking, and more.',
-    siteName: 'BlizFlow',
+    siteName: 'BizFlow',
     images: [
       {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'BlizFlow Business Management',
+        alt: 'BizFlow Business Management',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'BlizFlow - Professional Business Management System',
+    title: 'BizFlow - Professional Business Management System',
     description: 'Streamline your business operations with comprehensive invoice management and CRM.',
     images: ['/og-image.png'],
   },
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'BlizFlow',
+    title: 'BizFlow',
   },
   icons: {
     icon: [

@@ -470,7 +470,7 @@ export default function SignInContent() {
             Already have an account? Sign in
           </button>
         ) : (
-          <>New to BlizFlow? <Link href="/sign-up" prefetch={false} className="font-semibold text-emerald-800 hover:underline">Create an account</Link></>
+          <>New to BizFlow? <Link href="/sign-up" prefetch={false} className="font-semibold text-emerald-800 hover:underline">Create an account</Link></>
         )}
       </div>
     </AuthShell>

@@ -579,7 +579,7 @@ export default function AdminInvoicesPage() {
               <div className="text-center py-8 text-gray-500">No invoices found</div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full">
+                <table className="mobile-records w-full">
                   <thead>
                     <tr className="border-b">
                       <th className="text-left p-2">Invoice #</th>
@@ -594,23 +594,22 @@ export default function AdminInvoicesPage() {
                   <tbody>
                     {invoices.map((invoice) => (
                       <tr key={invoice.id} className="border-b hover:bg-gray-50">
-                        <td className="p-2 font-mono text-sm">{invoice.invoiceNumber}</td>
-                        <td className="p-2">{invoice.customerName || 'N/A'}</td>
-                        <td className="p-2 text-sm text-gray-600">{invoice.userEmail || 'N/A'}</td>
-                        <td className="p-2 font-semibold">${invoice.total?.toFixed(2) || '0.00'}</td>
-                        <td className="p-2">
+                        <td data-label="Invoice #" className="p-2 font-mono text-sm">{invoice.invoiceNumber}</td>
+                        <td data-label="Customer" className="p-2">{invoice.customerName || 'N/A'}</td>
+                        <td data-label="User email" className="p-2 text-sm text-gray-600">{invoice.userEmail || 'N/A'}</td>
+                        <td data-label="Amount" className="p-2 font-semibold">${invoice.total?.toFixed(2) || '0.00'}</td>
+                        <td data-label="Status" className="p-2">
                           <span className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${getStatusColor(invoice.status)}`}>
                             {getStatusIcon(invoice.status)}
                             {invoice.status}
                           </span>
                         </td>
-                        <td className="p-2 text-sm">
+                        <td data-label="Due date" className="p-2 text-sm">
                           {invoice.dueDate?.toDate?.()?.toLocaleDateString() || 'N/A'}
                         </td>
-                        <td className="p-2">
+                        <td data-label="Actions" className="p-2">
                           <div className="flex gap-1">
-                            <Button
-                              variant="outline"
+                            <Button aria-label="Edit invoice" variant="outline"
                               size="sm"
                               onClick={() => {
                                 setEditingId(invoice.id);
@@ -632,22 +631,19 @@ export default function AdminInvoicesPage() {
                             >
                               <Edit className="h-3 w-3" />
                             </Button>
-                            <Button
-                              variant="outline"
+                            <Button aria-label="Download invoice" variant="outline"
                               size="sm"
                               onClick={() => downloadPDF(invoice)}
                             >
                               <Download className="h-3 w-3" />
                             </Button>
-                            <Button
-                              variant="outline"
+                            <Button aria-label="Email invoice" variant="outline"
                               size="sm"
                               onClick={() => sendInvoiceEmail(invoice)}
                             >
                               <Mail className="h-3 w-3" />
                             </Button>
-                            <Button
-                              variant="outline"
+                            <Button aria-label="Delete invoice" variant="outline"
                               size="sm"
                               onClick={() => handleDelete(invoice.id)}
                             >

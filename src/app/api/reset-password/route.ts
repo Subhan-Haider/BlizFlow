@@ -2,8 +2,8 @@ import { emailStyles, renderPremiumEmail } from '@/lib/utils/premium-email';
 import { allowPublicMailRequest, shouldUseMailHub, sendMailHubEmail } from '@/lib/mailhub';
 import { NextRequest, NextResponse } from 'next/server';
 import { adminAuth } from '@/lib/firebase-admin';
-import { doc, getDoc, setDoc, Timestamp } from 'firebase/firestore';
-import { db } from '@/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
+import { auth } from '@/firebase';
 import DOMAIN_CONFIG from '@/config/domain';
 
 // Dynamically import nodemailer
@@ -14,65 +14,34 @@ try {
   nodemailer = null;
 }
 
-/**
- * API Route to send password reset email using Gmail SMTP only
- */
 export async function POST(request: NextRequest) {
   try {
-    const { email } = await request.json();
-
-    if (!email) {
-      return NextResponse.json(
-        { error: 'Email is required' },
-        { status: 400 }
-      );
+    const body = await request.json().catch(() => null);
+    const email = typeof body?.email === 'string' ? body.email.trim() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
+    }
+    if (!allowPublicMailRequest('reset-password', email)) {
+      return NextResponse.json({ error: 'Try again later.' }, { status: 429 });
     }
 
-    if (shouldUseMailHub() && (typeof email !== 'string' || !allowPublicMailRequest('reset-password', email))) {
-      return NextResponse.json({ success: false, error: 'Too many email requests. Try again later.' }, { status: 429 });
-    }
-
-    // Note: Firebase Admin SDK not configured, skipping OAuth provider checks
-    // In a production setup, you would check if the user has password-based auth
-    // For now, we'll allow password reset for all email addresses
-
-    // Generate password reset token using manual token creation
-    // (Firebase Admin SDK not properly configured, using fallback method)
-    let resetToken = '';
-    let resetLink = '';
-
+    // Only Firebase issues and consumes password reset codes.
+    const accepted = () => NextResponse.json({ success: true });
+    let resetLink: string;
     try {
-      // Always use manual token creation for now
-      const crypto = await import('crypto');
-      resetToken = crypto.randomBytes(32).toString('hex');
-
-      // Store token in Firestore
-      await setDoc(doc(db, 'passwordResetTokens', resetToken), {
-        email,
-        createdAt: Timestamp.now(),
-        expiresAt: Timestamp.fromDate(new Date(Date.now() + 3600000)), // 1 hour
-        used: false,
-      });
-
-      // Create reset link
-      resetLink = `${process.env.NEXT_PUBLIC_APP_URL || DOMAIN_CONFIG.BASE_URL}/reset-password?token=${resetToken}`;
-
-      console.log('Password reset token created for:', email);
+      if (!adminAuth || (!shouldUseMailHub() && (!nodemailer || !process.env.SMTP_PASS))) {
+        await sendPasswordResetEmail(auth, email);
+        return accepted();
+      }
+      const action = new URL(await adminAuth.generatePasswordResetLink(email));
+      const code = action.searchParams.get('oobCode');
+      if (!code) throw new Error('Missing reset code');
+      const destination = new URL('/reset-password', DOMAIN_CONFIG.BASE_URL);
+      destination.searchParams.set('oobCode', code);
+      resetLink = destination.href;
     } catch (error: any) {
-      console.error('Error creating password reset token:', error);
-      // If user doesn't exist or other error, still return success for security
-      return NextResponse.json({
-        success: true,
-        message: 'If an account exists with this email, a password reset link has been sent.',
-      });
-    }
-
-    // Use Gmail SMTP only (no SendGrid)
-    if (!shouldUseMailHub() && !nodemailer) {
-      return NextResponse.json(
-        { error: 'Email service not configured. Please contact support.' },
-        { status: 500 }
-      );
+      if (error.code === 'auth/user-not-found' || error.code === 'auth/user-disabled') return accepted();
+      return NextResponse.json({ error: 'Unable to request a reset link.' }, { status: 503 });
     }
 
     const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -98,9 +67,9 @@ export async function POST(request: NextRequest) {
     });
 
     const mailOptions = {
-      from: `"BlizFlow" <${smtpUser}>`,
+      from: `"BizFlow" <${smtpUser}>`,
       to: email,
-      subject: '🔐 Secure Password Reset - BlizFlow',
+      subject: '🔐 Secure Password Reset - BizFlow',
       html: renderPremiumEmail(`
           <div class="email-wrapper" style="${emailStyles.container}">
             <!-- Content -->
@@ -108,7 +77,7 @@ export async function POST(request: NextRequest) {
               <h1 class="greeting" style="${emailStyles.heading}">Reset Your Password</h1>
 
               <p class="message">
-                We received a request to reset your password for your BlizFlow account.
+                We received a request to reset your password for your BizFlow account.
                 Don't worry, we've got you covered! Click the button below to create a new secure password.
               </p>
 
@@ -171,7 +140,7 @@ export async function POST(request: NextRequest) {
               </div>
 
               <p class="copyright">
-                © ${new Date().getFullYear()} BlizFlow Intelligence Systems. All rights reserved.<br>
+                © ${new Date().getFullYear()} BizFlow Intelligence Systems. All rights reserved.<br>
                 This is an automated message. Please do not reply to this email.
               </p>
             </div>
@@ -453,11 +422,11 @@ export async function POST(request: NextRequest) {
             }
           </style>`),
       text: `
-BlizFlow - Reset Your Password
+BizFlow - Reset Your Password
 
 Hello,
 
-  We received a request to reset your password for your BlizFlow account.
+  We received a request to reset your password for your BizFlow account.
 
 To reset your password, please click the link below:
 ${resetLink}
@@ -469,32 +438,17 @@ Your account is still secure and no changes have been made.
 
 Need help ? Contact our support team.
 
-© ${new Date().getFullYear()} BlizFlow Intelligence Systems
+© ${new Date().getFullYear()} BizFlow Intelligence Systems
 
 ---
-  This is an automated message.Please do not reply to this email.
+  This is an automated message. Please do not reply to this email.
       `.trim(),
     };
 
-    try {
-      if (transporter) await transporter.sendMail(mailOptions);
-      else await sendMailHubEmail(mailOptions);
-      return NextResponse.json({
-        success: true,
-        message: 'Password reset email sent',
-      });
-    } catch (error: any) {
-      console.error('Error sending password reset email:', error);
-      return NextResponse.json(
-        { error: `Failed to send email: ${error.message} ` },
-        { status: 500 }
-      );
-    }
-  } catch (error: any) {
-    console.error('Error in reset-password route:', error);
-    return NextResponse.json(
-      { error: error.message || 'Failed to process password reset request' },
-      { status: 500 }
-    );
+    if (transporter) await transporter.sendMail(mailOptions);
+    else await sendMailHubEmail(mailOptions);
+    return accepted();
+  } catch {
+    return NextResponse.json({ error: 'Unable to send a reset link.' }, { status: 503 });
   }
 }

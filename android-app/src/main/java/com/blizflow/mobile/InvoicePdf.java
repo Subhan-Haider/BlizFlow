@@ -47,7 +47,7 @@ final class InvoicePdf implements AutoCloseable {
         String number=invoice.number.replaceAll("[^a-zA-Z0-9_.-]","-");
         if(number.length()>60)number=number.substring(0,60);
         return new Uri.Builder().scheme("content").authority(context.getPackageName()+".invoice-pdf")
-                .appendPath(token).appendPath(number.isEmpty()?"BlizFlow-Invoice.pdf":"Invoice-"+number+".pdf").build();
+                .appendPath(token).appendPath(number.isEmpty()?"BizFlow-Invoice.pdf":"Invoice-"+number+".pdf").build();
     }
 
     private void startPage() {
@@ -61,7 +61,7 @@ final class InvoicePdf implements AutoCloseable {
         String caption=invoice.number+"  |  "+(invoice.status.isEmpty()?"Invoice":invoice.status.toUpperCase(java.util.Locale.ROOT));
         int visible=paint.breakText(caption,true,PAGE_WIDTH-2*MARGIN,null);
         canvas.drawText(caption,0,visible,MARGIN,82,paint);
-        configure(9,false,MUTED);canvas.drawText("BlizFlow  |  Page "+index,MARGIN,816,paint);
+        configure(9,false,MUTED);canvas.drawText("BizFlow  |  Page "+index,MARGIN,816,paint);
         y=141;
     }
 

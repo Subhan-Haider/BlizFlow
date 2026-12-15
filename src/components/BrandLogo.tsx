@@ -61,7 +61,7 @@ export function BrandLogo({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
                 src={logoUrl}
-                alt={settings.branding.appName || 'BlizFlow'}
+                alt={settings.branding.appName || 'BizFlow'}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
         </motion.div>

@@ -27,18 +27,18 @@ export const EMAIL_THEMES: Record<string, EmailTheme[]> = {
       html: renderPremiumEmail(`
   <div class="container" style="${emailStyles.container}">
     <div class="header" style="${emailStyles.header}">
-      <h1 style="${emailStyles.heading}">Welcome to BlizFlow, {{name}}! 🎉</h1>
+      <h1 style="${emailStyles.heading}">Welcome to BizFlow, {{name}}! 🎉</h1>
     </div>
     <div class="content" style="${emailStyles.content}">
       <p>Hello {{name}},</p>
-      <p>We're thrilled to have you join our community! You're now part of thousands of businesses using BlizFlow to streamline their operations.</p>
+      <p>We're thrilled to have you join our community! You're now part of thousands of businesses using BizFlow to streamline their operations.</p>
       <p>Get started by exploring your dashboard and creating your first invoice.</p>
       <a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Go to Dashboard</a>
       <p>If you have any questions, our support team is here to help.</p>
-      <p>Best regards,<br>The BlizFlow Team</p>
+      <p>Best regards,<br>The BizFlow Team</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow. All rights reserved.</p>
+      <p>© 2024 BizFlow. All rights reserved.</p>
     </div>
   </div>
 `, `<style>
@@ -49,16 +49,16 @@ export const EMAIL_THEMES: Record<string, EmailTheme[]> = {
     .button { display: inline-block; padding: 14px 30px; background: #047857; color: white; text-decoration: none; border-radius: 5px; margin: 20px 0; }
     .footer { background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px; }
   </style>`),
-      text: `Welcome to BlizFlow, {{name}}!
+      text: `Welcome to BizFlow, {{name}}!
 
-We're thrilled to have you join our community! You're now part of thousands of businesses using BlizFlow to streamline their operations.
+We're thrilled to have you join our community! You're now part of thousands of businesses using BizFlow to streamline their operations.
 
 Get started by exploring your dashboard: {{appUrl}}/dashboard
 
 If you have any questions, our support team is here to help.
 
 Best regards,
-The BlizFlow Team`,
+The BizFlow Team`,
       variables: ['name', 'email', 'appUrl'],
     },
     {
@@ -73,7 +73,7 @@ The BlizFlow Team`,
     </div>
     <div class="content" style="${emailStyles.content}">
       <p>Dear {{name}},</p>
-      <p>Thank you for choosing BlizFlow. We're committed to helping your business succeed.</p>
+      <p>Thank you for choosing BizFlow. We're committed to helping your business succeed.</p>
       <p>Your account is ready. Here's what you can do next:</p>
       <ul>
         <li>Set up your business profile</li>
@@ -81,10 +81,10 @@ The BlizFlow Team`,
         <li>Create your first invoice</li>
       </ul>
       <a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Get Started</a>
-      <p>Sincerely,<br>BlizFlow Team</p>
+      <p>Sincerely,<br>BizFlow Team</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -97,12 +97,12 @@ The BlizFlow Team`,
   </style>`),
       text: `Welcome, {{name}}
 
-Thank you for choosing BlizFlow. We're committed to helping your business succeed.
+Thank you for choosing BizFlow. We're committed to helping your business succeed.
 
 Your account is ready. Get started: {{appUrl}}/dashboard
 
 Sincerely,
-BlizFlow Team`,
+BizFlow Team`,
       variables: ['name', 'email', 'appUrl'],
     },
     // Add 8 more welcome themes...
@@ -132,7 +132,7 @@ BlizFlow Team`,
       <p>Thank you for your business!</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -179,10 +179,10 @@ Thank you for your business!`,
       <p>Great news! Your {{plan}} subscription is now active.</p>
       <p>You now have access to all premium features. Start exploring!</p>
       <a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Go to Dashboard</a>
-      <p>Thank you for choosing BlizFlow!</p>
+      <p>Thank you for choosing BizFlow!</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -201,7 +201,7 @@ Great news! Your {{plan}} subscription is now active.
 
 You now have access to all premium features. Start exploring: {{appUrl}}/dashboard
 
-Thank you for choosing BlizFlow!`,
+Thank you for choosing BizFlow!`,
       variables: ['name', 'plan', 'appUrl'],
     },
     // Add 11 more subscription themes...
@@ -228,7 +228,7 @@ Thank you for choosing BlizFlow!`,
       <p>This offer expires on {{expiryDate}}.</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -270,10 +270,10 @@ This offer expires on {{expiryDate}}.`,
       <div class="alert" style="${emailStyles.warning}">
         <p>{{message}}</p>
       </div>
-      <p>Best regards,<br>BlizFlow Team</p>
+      <p>Best regards,<br>BizFlow Team</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -288,7 +288,7 @@ This offer expires on {{expiryDate}}.`,
 {{message}}
 
 Best regards,
-BlizFlow Team`,
+BizFlow Team`,
       variables: ['title', 'message'],
     },
     // Add 14 more notification themes...
@@ -316,7 +316,7 @@ BlizFlow Team`,
       <a href="{{appUrl}}/settings/security" class="button" style="${emailStyles.button}">Secure Account</a>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -365,7 +365,7 @@ If this wasn't you, please secure your account: {{appUrl}}/settings/security`,
       <p>Our team will respond within 24 hours.</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>
@@ -413,7 +413,7 @@ Our team will respond within 24 hours.`,
       <p>Wishing you a wonderful year ahead!</p>
     </div>
     <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BlizFlow</p>
+      <p>© 2024 BizFlow</p>
     </div>
   </div>
 `, `<style>

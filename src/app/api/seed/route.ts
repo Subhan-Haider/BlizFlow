@@ -190,7 +190,7 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
   const settings = [
     {
       id: 'general',
-      appName: 'BlizFlow',
+      appName: 'BizFlow',
       appUrl: DOMAIN_CONFIG.BASE_URL,
       supportEmail: 'hello@subhanh.com',
       timezone: 'UTC',
@@ -226,7 +226,7 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
     },
     {
       id: 'emailSettings',
-      fromName: 'BlizFlow',
+      fromName: 'BizFlow',
       fromEmail: 'noreply@blizflow.online',
       replyTo: 'hello@subhanh.com',
     },
@@ -573,7 +573,7 @@ async function seedHelpArticles(db: FirebaseFirestore.Firestore) {
       id: 'getting-started',
       title: 'Getting Started',
       category: 'basics',
-      content: 'Welcome to BlizFlow! This guide will help you set up your account and start using the platform.',
+      content: 'Welcome to BizFlow! This guide will help you set up your account and start using the platform.',
       order: 1,
     },
     {

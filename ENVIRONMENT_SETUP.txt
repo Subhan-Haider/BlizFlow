@@ -2,14 +2,14 @@
 # Create .env.local in the repository root.
 
 # Firebase Configuration
-NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSyAeNtTbMxVB8bXEnVEhAqVgAXT-TkyxSGU
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=invoicing-system-1889d.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://invoicing-system-1889d-default-rtdb.firebaseio.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=invoicing-system-1889d
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=invoicing-system-1889d.firebasestorage.app
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=395808219706
-NEXT_PUBLIC_FIREBASE_APP_ID=1:395808219706:web:babdc911a85ab9e308cb03
-NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=G-53NHX8R9VM
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_DATABASE_URL=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=
 
 # Firebase Admin SDK (Server-side only - REQUIRED for password reset, user management)
 # Get these from: Firebase Console → Project Settings → Service Accounts → Generate Private Key
@@ -62,6 +62,7 @@ Other routes that support local SMTP use it only in development when no MailHub 
 # Optional server-side integrations
 CALENDLY_CLIENT_ID=
 CALENDLY_CLIENT_SECRET=
+CALENDLY_WEBHOOK_SIGNING_KEY=
 OPENROUTER_API_KEY=
 HF_API_KEY=
 STRIPE_SECRET_KEY=

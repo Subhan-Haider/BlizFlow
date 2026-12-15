@@ -65,12 +65,12 @@ export function generateSurveyEmailTemplate(data: SurveyEmailData): string {
     <!-- Footer -->
     <div class="footer" style="${emailStyles.footer}">
       <p class="footer-text">
-        This survey was sent by BlizFlow
+        This survey was sent by BizFlow
       </p>
       <p class="footer-text">
         If you have any questions, please contact us.
       </p>
-      <div class="branding">BlizFlow</div>
+      <div class="branding">BizFlow</div>
     </div>
   </div>
 `, `<style>
@@ -229,7 +229,7 @@ export function generateSurveyEmailText(data: SurveyEmailData): string {
     text += `\nTake Survey: ${data.surveyLink}\n\n`;
     text += `Your feedback is valuable to us and will help us improve our services. Thank you for your time!\n\n`;
     text += `---\n`;
-    text += `This survey was sent by BlizFlow\n`;
+    text += `This survey was sent by BizFlow\n`;
 
     return text;
 }
