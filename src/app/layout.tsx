@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { Toaster } from "sonner";
@@ -10,7 +10,6 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { ClientOnlyComponents } from "@/components/ClientOnlyComponents";
 
 const inter = Inter({ subsets: ["latin"], variable: '--font-inter' });
-const outfit = Outfit({ subsets: ["latin"], variable: '--font-outfit' });
 
 const defaultAppUrl = PRODUCTION_ORIGIN;
 const metadataBase = (() => {
@@ -114,15 +113,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        {/* Preconnect to external domains for faster loading */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         {/* DNS prefetch for Firebase */}
         <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
         <link rel="dns-prefetch" href="https://firebase.googleapis.com" />
-        {/* Preconnect to Google AdSense for faster loading */}
-        <link rel="preconnect" href="https://pagead2.googlesyndication.com" />
-        <link rel="dns-prefetch" href="https://pagead2.googlesyndication.com" />
       </head>
       <body className={`${inter.className}`} suppressHydrationWarning={true}>
         <ErrorBoundary>
@@ -137,7 +130,7 @@ export default function RootLayout({
         {/* Google AdSense Script */}
         <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5218159472041173"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
           crossOrigin="anonymous"
           async
         />

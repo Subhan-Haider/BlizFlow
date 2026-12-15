@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { auth } from '@/firebase';
+import { auth } from '@/firebase/client';
 
 const initialState: { user: User | null; loading: boolean } = { user: null, loading: true };
 let currentState = initialState;

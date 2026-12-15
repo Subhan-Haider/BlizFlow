@@ -9,7 +9,7 @@ const CookieConsentWrapper = dynamic(() => import("@/components/CookieConsentWra
 });
 
 import PWARegister from "@/components/PWARegister";
-import DynamicBranding from "@/components/DynamicBranding";
+const DynamicBranding = dynamic(() => import('./DynamicBranding'), { ssr: false });
 
 export function ClientOnlyComponents() {
   return (

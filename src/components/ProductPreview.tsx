@@ -29,7 +29,7 @@ export function ProductPreview() {
       </figcaption>
       <button type="button" aria-label={'Enlarge ' + screen.name + ' screenshot'} onClick={() => dialog.current?.showModal()}
         className="group relative block w-full cursor-zoom-in overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg shadow-stone-900/5">
-        <Image src={screen.src} width={1320} height={820} sizes="(max-width: 1024px) 100vw, 960px" alt={screen.alt} className="h-auto w-full" />
+        <Image priority={index === 0} src={screen.src} width={1320} height={820} sizes="(max-width: 1024px) 100vw, 960px" alt={screen.alt} className="h-auto w-full" />
         <span className="absolute bottom-3 right-3 rounded-lg border bg-white p-2 shadow-sm group-hover:bg-emerald-50"><Maximize2 size={18} /></span>
       </button>
       <p aria-live="polite" className="mt-4 text-sm text-stone-600">{screen.caption}</p>

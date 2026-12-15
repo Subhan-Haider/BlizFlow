@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
 import globalSettingsService, { GlobalSettings } from '@/services/globalSettingsService';
 
 interface BrandLogoProps {
@@ -52,10 +51,9 @@ export function BrandLogo({
     const logoUrl = rawUrl.startsWith('/') ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}v=${LOGO_VERSION}` : rawUrl;
 
     const LogoIcon = (
-        <motion.div
-            className={`relative flex items-center justify-center overflow-hidden select-none shrink-0`}
+        <div
+            className={`relative flex items-center justify-center overflow-hidden select-none shrink-0 ${animate ? 'motion-safe:transition-transform motion-safe:hover:scale-105 motion-safe:active:scale-95' : ''}`}
             style={{ height: iconSize, width: iconSize }}
-            {...(animate ? { whileHover: { scale: 1.05 }, whileTap: { scale: 0.95 } } : {})}
         >
             {/* Standard img tag to bypass Next.js image optimizer cache */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -64,7 +62,7 @@ export function BrandLogo({
                 alt={settings.branding.appName || 'BizFlow'}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
             />
-        </motion.div>
+        </div>
     );
 
     if (clickableLogo || link) {

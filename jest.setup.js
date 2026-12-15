@@ -23,6 +23,7 @@ jest.mock('next/navigation', () => ({
 }))
 
 // Mock Firebase
+jest.mock('@/firebase/client', () => jest.requireMock('@/firebase'))
 jest.mock('@/firebase', () => ({
   auth: {
     currentUser: null,

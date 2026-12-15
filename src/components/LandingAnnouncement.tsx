@@ -1,12 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { watchLandingAnnouncement } from '@/lib/landing-announcement';
 
 export function LandingAnnouncement() {
   const [enabled, setEnabled] = useState(false);
 
-  useEffect(() => watchLandingAnnouncement(setEnabled, () => setEnabled(false)), []);
+  useEffect(() => {
+    let active = true;
+    let stop: (() => void) | undefined;
+    import('@/lib/landing-announcement').then(({ watchLandingAnnouncement }) => {
+      if (active) stop = watchLandingAnnouncement(setEnabled, () => setEnabled(false));
+    }).catch(() => {
+      if (active) setEnabled(false);
+    });
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, []);
 
   if (!enabled) return null;
 

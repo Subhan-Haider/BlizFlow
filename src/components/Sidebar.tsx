@@ -17,7 +17,6 @@ import { Button } from '@/components/ui/button';
 import { signOut } from 'firebase/auth';
 import { auth } from '@/firebase';
 import { BrandLogo } from './BrandLogo';
-import { motion, AnimatePresence } from 'framer-motion';
 
 // --- Interfaces & Helpers (Preserved & Enhanced) ---
 
@@ -460,21 +459,11 @@ export function Sidebar({
           {isExpanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </button>
 
-        <AnimatePresence initial={false}>
-          {isExpanded && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
-            >
-              <div className="space-y-0.5 mt-1">
-                {category.items.map(item => renderItem(item, category.id, false))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {isExpanded && (
+          <div className="space-y-0.5 mt-1 motion-safe:animate-in motion-safe:fade-in duration-200">
+            {category.items.map(item => renderItem(item, category.id, false))}
+          </div>
+        )}
       </div>
     );
   };

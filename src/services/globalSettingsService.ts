@@ -66,6 +66,10 @@ class GlobalSettingsService {
                 } as GlobalSettings;
                 this.initialized = true;
                 this.notifyListeners();
+            } else {
+                this.settings = DEFAULT_SETTINGS;
+                this.initialized = true;
+                this.notifyListeners();
             }
         }, (error) => {
             console.error('Error listening to global settings:', error);
