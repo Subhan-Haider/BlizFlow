@@ -1,5 +1,7 @@
 'use client';
 
+import { InvoiceDesigner } from '@/components/InvoiceDesigner';
+import { readDesign } from '@/lib/invoice-design';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
@@ -94,7 +96,7 @@ export default function NewInvoicePage() {
           const data = invoiceSnap.data();
           if (data.defaultTaxRate !== undefined) setTaxRate(String(data.defaultTaxRate));
           if (data.paymentTerms) setNotes(data.paymentTerms);
-          if (data.showBranding !== undefined) setShowBranding(data.showBranding);
+          setDesign(readDesign(data.invoiceDesign, data.showBranding));
         }
       } catch (error) {
         console.error('Error loading company settings:', error);
@@ -123,6 +125,7 @@ export default function NewInvoicePage() {
   const [isGeneratingNumber, setIsGeneratingNumber] = useState(false);
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
+  const [design, setDesign] = useState(() => readDesign());
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [lineItems, setLineItems] = useState<LineItem[]>([
@@ -171,7 +174,7 @@ export default function NewInvoicePage() {
   const [enablePartialPayments, setEnablePartialPayments] = useState(false);
   const [enablePaymentReminders, setEnablePaymentReminders] = useState(true);
   const [reminderDays, setReminderDays] = useState([7, 3, 1]); // Days before due date
-  const [showBranding, setShowBranding] = useState(true);
+
 
   // Calculate totals whenever line items change
   useEffect(() => {
@@ -444,6 +447,7 @@ export default function NewInvoicePage() {
         isTaxFree,
         tax,
         total,
+        invoiceDesign: design,
         logoUrl: logoUrl || null,
         notes: notes || null,
         // Company information
@@ -539,6 +543,7 @@ export default function NewInvoicePage() {
           <CardDescription>Enter the information for your new invoice</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6 p-4 pt-0 sm:p-6 sm:pt-0">
+          <InvoiceDesigner design={design} onChange={setDesign} companyName={companyName} logoUrl={logoUrl} ownerId={ownerId} />
           {/* Logo Upload */}
           <div>
             <Label>Company Logo (Optional)</Label>
@@ -1316,7 +1321,9 @@ export default function NewInvoicePage() {
                   tax,
                   total,
                   logoUrl,
-                  showBranding,
+                  invoiceDesign: design,
+                  companyName, companyAddress, companyPhone, companyEmail, companyWebsite, companyTaxId,
+                  notes, discountType, discountValue: Number(discountValue), discountAmount, subtotalAfterDiscount,
                 });
               }}
               disabled={!clientId || !invoiceNumber}

@@ -1,5 +1,7 @@
 'use client';
 
+import { InvoiceDesigner } from '@/components/InvoiceDesigner';
+import { readDesign } from '@/lib/invoice-design';
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
@@ -72,6 +74,7 @@ export default function EditInvoicePage() {
   const [invoiceNumber, setInvoiceNumber] = useState('');
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState('');
+  const [design, setDesign] = useState(() => readDesign());
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -145,6 +148,7 @@ export default function EditInvoicePage() {
         setClientId(invoice.clientId || invoice.client_id || '');
         setIssueDate(invoice.issueDate || invoice.issue_date || new Date().toISOString().split('T')[0]);
         setDueDate(invoice.dueDate || invoice.due_date || '');
+        setDesign(readDesign(invoice.invoiceDesign, invoice.showBranding));
         setLogoUrl(invoice.logoUrl || invoice.logo_url || null);
         setLineItems(invoice.lineItems || invoice.line_items || [{ description: '', quantity: 1, unitPrice: 0, total: 0 }]);
         setCompanyName(invoice.companyName || invoice.company_name || '');
@@ -417,6 +421,7 @@ export default function EditInvoicePage() {
         isTaxFree,
         tax,
         total,
+        invoiceDesign: design,
         logoUrl: logoUrl || null,
         notes: notes || null,
         // Company information
@@ -505,6 +510,7 @@ export default function EditInvoicePage() {
 
       <Card className="rounded-xl border-border/80 bg-card shadow-sm">
         <CardContent className="space-y-6 p-4 sm:p-6">
+          <InvoiceDesigner design={design} onChange={setDesign} companyName={companyName} logoUrl={logoUrl} ownerId={user?.uid} />
           {/* Logo Upload */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/70 bg-muted/30 p-3 sm:px-4">
             <div>

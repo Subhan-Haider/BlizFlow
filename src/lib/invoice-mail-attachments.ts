@@ -1,3 +1,4 @@
+import { generateInvoiceHTML } from '@/lib/utils/invoice-pdf';
 import 'server-only';
 import { adminDb } from '@/lib/firebase-admin';
 import type { MailHubAttachment } from '@/lib/mailhub';
@@ -22,7 +23,7 @@ export async function buildInvoiceMailAttachments(
   if (format !== 'pdf') {
     attachments.push({
       filename: `${filename}.html`,
-      content: Buffer.from(html, 'utf8').toString('base64'),
+      content: Buffer.from(invoice.invoiceDesign ? await generateInvoiceHTML(invoice) : html, 'utf8').toString('base64'),
       contentType: 'text/html',
     });
   }

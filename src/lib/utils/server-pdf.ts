@@ -1,6 +1,12 @@
+import { join } from 'node:path';
+import sharp from 'sharp';
+import { invoiceLogoDirectory } from '@/app/api/storage/invoice-logos/storage';
+import { designStyles, InvoiceDesign, readDesign } from '../invoice-design';
 import { jsPDF } from 'jspdf';
 
 interface InvoiceData {
+  invoiceDesign?: InvoiceDesign;
+  showBranding?: boolean;
   invoiceNumber: string;
   clientName: string;
   clientEmail?: string;
@@ -66,9 +72,26 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
     }
   };
 
+  const design = readDesign(invoice.invoiceDesign, invoice.showBranding);
+  const styles = designStyles(design);
+  doc.setFillColor(design.accent);
+  doc.rect(margin, 10, pageWidth - 2 * margin, 1, 'F');
+  const logo = typeof invoice.logoUrl === 'string'
+    ? /^\/api\/storage\/invoice-logos\/([0-9a-f-]{36})$/.exec(invoice.logoUrl) : null;
+  if (logo) {
+    try {
+      const { data, info } = await sharp(join(invoiceLogoDirectory(), logo[1] + '.webp'))
+        .png().toBuffer({ resolveWithObject: true });
+      const scale = Math.min(45 / info.width, 16 / info.height);
+      doc.addImage(data, 'PNG', margin, 14, info.width * scale, info.height * scale);
+      currentY = 39;
+    } catch {
+      // Missing logos should not prevent a customer from downloading the invoice.
+    }
+  }
   // Header
   doc.setFontSize(22);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(styles.pdfFont, 'bold');
   doc.text(invoice.companyName || 'BizFlow', margin, currentY);
   
   doc.setFontSize(26);
@@ -77,7 +100,7 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   
   currentY += 10;
   doc.setFontSize(10);
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(styles.pdfFont, 'normal');
   doc.setTextColor(120, 120, 120);
   doc.text(`#${invoice.invoiceNumber}`, pageWidth - margin, currentY, { align: 'right' });
 
@@ -104,13 +127,13 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   const col2 = 130;
   
   doc.setFontSize(10);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(styles.pdfFont, 'bold');
   doc.setTextColor(50, 50, 50);
   doc.text('BILL TO:', margin, currentY);
   doc.text('INVOICE DETAILS:', col2, currentY);
   
   currentY += 6;
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(styles.pdfFont, 'normal');
   doc.setFontSize(10);
   doc.text(invoice.clientName, margin, currentY);
   
@@ -127,9 +150,10 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   currentY += 15;
 
   // Items Table Header
-  doc.setFillColor(240, 240, 240);
+  doc.setFillColor(styles.tint);
+  doc.setTextColor(styles.ink);
   doc.rect(margin, currentY, pageWidth - (margin * 2), 8, 'F');
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(styles.pdfFont, 'bold');
   doc.text('Description', margin + 2, currentY + 5.5);
   doc.text('Qty', 130, currentY + 5.5, { align: 'center' });
   doc.text('Unit Price', 160, currentY + 5.5, { align: 'right' });
@@ -137,8 +161,9 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   
   currentY += 12;
 
+  doc.setTextColor(50, 50, 50);
   // Items List
-  doc.setFont('helvetica', 'normal');
+  doc.setFont(styles.pdfFont, 'normal');
   for (const item of invoice.lineItems) {
     // Check if we need a new page
     if (currentY > 260) {
@@ -158,6 +183,10 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
 
   currentY += 10;
 
+  if (currentY > 240) {
+    doc.addPage();
+    currentY = 20;
+  }
   // Totals
   const totalsX = pageWidth - margin;
   doc.setFontSize(10);
@@ -176,8 +205,11 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
   doc.text(`$${Number(invoice.tax || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
   currentY += 8;
 
+  doc.setFillColor(styles.tint);
+  doc.rect(totalsX - 42, currentY - 6, 44, 9, 'F');
+  doc.setTextColor(styles.ink);
   doc.setFontSize(12);
-  doc.setFont('helvetica', 'bold');
+  doc.setFont(styles.pdfFont, 'bold');
   doc.text('Total:', totalsX - 40, currentY, { align: 'left' });
   doc.text(`$${Number(invoice.total || 0).toFixed(2)}`, totalsX, currentY, { align: 'right' });
 
@@ -189,20 +221,21 @@ export async function generateInvoicePDFBuffer(invoice: InvoiceData): Promise<Bu
       currentY = 20;
     }
     doc.setFontSize(10);
-    doc.setFont('helvetica', 'bold');
+    doc.setFont(styles.pdfFont, 'bold');
     doc.text('Notes:', margin, currentY);
     currentY += 6;
-    doc.setFont('helvetica', 'normal');
+    doc.setFont(styles.pdfFont, 'normal');
     const splitNotes = doc.splitTextToSize(invoice.notes, pageWidth - (margin * 2));
     doc.text(splitNotes, margin, currentY);
   }
 
   // Footer
-  const footerText = 'Thank you for your business!';
+  doc.setFont(styles.pdfFont, 'normal');
   doc.setFontSize(9);
   doc.setTextColor(150, 150, 150);
-  doc.text(footerText, pageWidth / 2, 280, { align: 'center' });
-  doc.text('Generated by BizFlow', pageWidth / 2, 285, { align: 'center' });
+  const lines = doc.splitTextToSize(design.footer, pageWidth - 2 * margin);
+  if (design.footer) doc.text(lines, pageWidth / 2, 285 - 4 * lines.length, { align: 'center' });
+  if (design.showBranding) doc.text('Generated by BizFlow', pageWidth / 2, 285, { align: 'center' });
 
   // Output as Buffer
   const pdfOutput = doc.output('arraybuffer');
