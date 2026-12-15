@@ -9,9 +9,9 @@ import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { toast } from 'sonner';
-import { AlertTriangle, CheckCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle, Camera, Save, Trash2, CalendarDays, Fingerprint, Link2 } from 'lucide-react';
 
 import { requestAccountDeletion, cancelAccountDeletion, getAccountDeletionStatus, AccountDeletionRequest } from '@/services/accountDeletionService';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
@@ -31,10 +31,6 @@ export default function ProfilePage() {
   const [failedAvatar, setFailedAvatar] = useState('');
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
 
-  const [phone, setPhone] = useState('');
-  const [company, setCompany] = useState('');
-  const [address, setAddress] = useState('');
-  const [bio, setBio] = useState('');
   const [profileReady, setProfileReady] = useState(false);
 
   // Account Deletion
@@ -67,10 +63,6 @@ export default function ProfilePage() {
       const data = (await getDoc(doc(db, 'users', user.uid))).data();
       setName(data?.name ?? user.displayName ?? '');
       setEmail(user.email || data?.email || '');
-      setPhone(data?.phone ?? '');
-      setCompany(data?.company ?? '');
-      setAddress(data?.address ?? '');
-      setBio(data?.bio ?? '');
       const photo = data?.avatar || user.photoURL || '';
       setAvatar(photo);
       setAvatarUrlInput(photo);
@@ -97,10 +89,6 @@ export default function ProfilePage() {
       await setDoc(doc(db, 'users', user.uid), {
         name: displayName,
         email: user.email || email,
-        phone: phone.trim() || null,
-        company: company.trim() || null,
-        address: address.trim() || null,
-        bio: bio.trim() || null,
         updatedAt: new Date().toISOString(),
       }, { merge: true });
       setName(displayName);
@@ -319,11 +307,11 @@ export default function ProfilePage() {
     <div className="w-full max-w-3xl space-y-5 pb-8">
       <h2 className="sr-only">Profile</h2>
 
-      <Card className="rounded-xl border-border/80 bg-card shadow-sm">
-        <CardContent className="p-0">
-          <div className="border-b border-border/70 p-4 sm:p-5">
-            <div className="flex items-center gap-4">
-              <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-full bg-emerald-100 text-lg font-semibold text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
+      <Card className="overflow-hidden rounded-2xl shadow-sm">
+        <CardContent className="bg-gradient-to-br from-emerald-500/10 via-transparent to-teal-500/5 pt-5 sm:pt-7">
+          <div>
+            <div className="flex flex-wrap items-center gap-4 sm:gap-5">
+              <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br from-teal-600 to-emerald-900 text-2xl font-semibold text-white shadow-md ring-4 ring-card sm:size-20">
                 {avatar && avatar !== failedAvatar ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={avatar} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailedAvatar(avatar)} />
@@ -332,15 +320,19 @@ export default function ProfilePage() {
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-semibold">Profile photo</p>
+                <CardTitle className="max-w-full break-words text-xl tracking-tight sm:text-2xl">{name.trim() || 'Profile'}</CardTitle>
+                <CardDescription className="mt-1 break-all">{email}</CardDescription>
+              </div>
+              <div className="sm:ml-auto">
                 <input type="file" accept="image/*" onChange={handleAvatarChange} className="hidden" disabled={saving} ref={fileInputRef} />
-                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={saving} className="mt-1">
-                  Change photo
+                <Button type="button" variant="outline" size="sm" onClick={() => fileInputRef.current?.click()} disabled={saving} className="rounded-lg bg-card shadow-sm">
+                  <Camera className="mr-2 size-4" /> Change photo
                 </Button>
+                <p className="mt-2 text-xs text-muted-foreground">JPG, PNG or GIF. Max size 5 MB.</p>
               </div>
             </div>
-            <details className="mt-3 text-sm">
-              <summary className="w-fit cursor-pointer text-muted-foreground hover:text-foreground">Use an image URL</summary>
+            <details className="mt-5 border-t pt-4 text-sm">
+              <summary className="flex w-fit cursor-pointer list-none items-center gap-2 font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden"><Link2 aria-hidden="true" className="size-4" />Use an image URL</summary>
               <form className="mt-2 flex items-end gap-2" onSubmit={(event) => {
                 event.preventDefault();
                 if (!saving) void handleAvatarUrlApply(avatarUrlInput);
@@ -355,17 +347,22 @@ export default function ProfilePage() {
             </details>
           </div>
 
+        </CardContent>
+        <CardHeader className="border-t pb-3 sm:pb-3">
+          <CardTitle className="text-lg tracking-tight sm:text-lg">Profile Information</CardTitle>
+        </CardHeader>
+        <CardContent className="sm:pt-0">
           <form onSubmit={handleUpdateProfile}>
-            <div className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="name">Full name</Label>
                 <Input id="name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" required />
               </div>
               <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="email">Email address</Label>
-                <Input id="email" type="email" value={email} readOnly className="bg-muted/40" />
+                <Input id="email" type="email" value={email} readOnly className="bg-muted/50 text-muted-foreground" />
                 {user.emailVerified ? (
-                  <p className="flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
+                  <p className="flex w-fit items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-1 text-xs font-medium text-emerald-800 dark:text-emerald-300">
                     <CheckCircle aria-hidden="true" className="size-3.5" /> Verified
                   </p>
                 ) : (
@@ -374,49 +371,36 @@ export default function ProfilePage() {
                   </button>
                 )}
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="phone">Phone number</Label>
-                <Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} />
-              </div>
-              <div className="min-w-0 space-y-1.5">
-                <Label htmlFor="company">Company</Label>
-                <Input id="company" autoComplete="organization" value={company} onChange={e => setCompany(e.target.value)} />
-              </div>
-              <div className="min-w-0 space-y-1.5 sm:col-span-2">
-                <Label htmlFor="address">Address</Label>
-                <Input id="address" autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} />
-              </div>
-              <div className="min-w-0 space-y-1.5 sm:col-span-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="bio">Bio</Label>
-                  <span className="text-xs tabular-nums text-muted-foreground">{bio.length}/500</span>
-                </div>
-                <Textarea id="bio" rows={3} maxLength={500} value={bio} onChange={e => setBio(e.target.value)} />
-              </div>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 bg-muted/20 px-4 py-3 sm:px-5">
-              <Button variant="outline" type="button" onClick={loadUserProfile} disabled={saving || loading}>Reset</Button>
-              <Button type="submit" disabled={saving || loading} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
-                {saving ? 'Saving…' : 'Save profile'}
+            <div className="mt-5 flex justify-end border-t pt-5">
+              <Button type="submit" disabled={saving || loading} className="w-full rounded-lg bg-emerald-700 px-5 text-white shadow-sm hover:bg-emerald-800 sm:w-auto">
+                <Save className="mr-2 size-4" /> {saving ? 'Saving…' : 'Save Changes'}
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
-      <details className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm sm:px-5">
-        <summary className="cursor-pointer font-medium">Account details</summary>
-        <dl className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6">
-          <dt className="text-muted-foreground">Member since</dt>
+      <Card className="rounded-2xl shadow-sm">
+        <CardHeader className="pb-4 sm:pb-4">
+          <CardTitle className="text-lg tracking-tight sm:text-lg">Account Information</CardTitle>
+        </CardHeader>
+        <CardContent className="sm:pt-0">
+        <dl className="grid items-center gap-x-5 gap-y-2 text-sm sm:gap-y-4 sm:grid-cols-[auto_1fr] sm:[&>dd]:text-right">
+          <dt className="flex items-center gap-2 text-muted-foreground"><CalendarDays aria-hidden="true" className="size-4" />Member since</dt>
           <dd>{user.metadata.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : 'Unavailable'}</dd>
-          <dt className="text-muted-foreground">User ID</dt>
+          <dt className="flex items-center gap-2 text-muted-foreground"><Fingerprint aria-hidden="true" className="size-4" />User ID</dt>
           <dd className="break-all font-mono text-xs">{user.uid}</dd>
         </dl>
-      </details>
+        </CardContent>
+      </Card>
 
-      <details className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm sm:px-5" open={deletionStatus?.status === 'pending' ? true : undefined}>
-        <summary className="cursor-pointer font-medium">Account deletion</summary>
-        <div className="mt-3">
+      <Card className="rounded-2xl border-destructive/20 bg-destructive/[0.025] shadow-none sm:flex sm:items-center sm:justify-between">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base text-destructive sm:text-base"><Trash2 className="size-5" /> Delete Account</CardTitle>
+          <CardDescription>Deleting your account permanently removes your data after 15 days.</CardDescription>
+        </CardHeader>
+        <CardContent className="shrink-0 text-sm sm:max-w-[45%] sm:pl-0 sm:pt-6">
           {loadingDeletionStatus ? (
             <p role="status" className="text-muted-foreground">Checking deletion status…</p>
           ) : deletionStatus?.status === 'pending' ? (
@@ -480,8 +464,8 @@ export default function ProfilePage() {
                   </AlertDialogContent>
                 </AlertDialog>
           )}
-        </div>
-      </details>
+        </CardContent>
+      </Card>
     </div>
   );
 }

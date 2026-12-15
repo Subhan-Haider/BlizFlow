@@ -21,15 +21,18 @@ test.each([LegacyProfile, LegacyPermissions])('redirects old account pages to se
   expect(redirect).toHaveBeenCalledWith('/settings/profile');
 });
 
-test('loads previous profile fields and merges edits without overwriting other account data', async () => {
-  (getDoc as jest.Mock).mockResolvedValue({ data: () => ({
-    phone: '555', company: 'Studio', address: 'Main Street', bio: 'Hello',
-  }) });
+test('saves a name change without editing removed profile fields', async () => {
+  (getDoc as jest.Mock).mockResolvedValue({ data: () => ({ company: 'Studio' }) });
   render(<ProfilePage />);
-  expect(await screen.findByDisplayValue('Studio')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Bio'), { target: { value: 'Updated' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Save profile' }));
+  const name = await screen.findByDisplayValue('Avery');
+  expect(screen.queryByLabelText(/^(Phone number|Company|Address|Bio)$/)).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+  fireEvent.change(name, { target: { value: 'Alex' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   await waitFor(() => expect(setDoc).toHaveBeenCalledWith('profile', expect.objectContaining({
-    phone: '555', company: 'Studio', address: 'Main Street', bio: 'Updated',
+    name: 'Alex',
   }), { merge: true }));
+  for (const key of ['phone', 'company', 'address', 'bio']) {
+    expect((setDoc as jest.Mock).mock.calls[0][1]).not.toHaveProperty(key);
+  }
 });
