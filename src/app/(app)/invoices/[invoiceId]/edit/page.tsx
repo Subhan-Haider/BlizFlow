@@ -216,7 +216,6 @@ export default function EditInvoicePage() {
       setLogoUrl(await uploadInvoiceLogo(file));
       toast.success('Logo saved to server storage');
     } catch (error: any) {
-      console.error('Error uploading logo:', error);
       toast.error(error.message || 'Failed to upload logo');
     } finally {
       setUploadingLogo(false);
@@ -1129,7 +1128,7 @@ export default function EditInvoicePage() {
             </Link>
             <Button
               onClick={handleUpdateInvoice}
-              disabled={isSaving}
+              disabled={isSaving || uploadingLogo}
               className="gap-2 rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
             >
               {isSaving ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Save aria-hidden="true" className="size-4" />}

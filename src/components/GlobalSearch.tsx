@@ -4,11 +4,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     Search, X, LayoutDashboard, FileText, Users, DollarSign, Package,
-    BarChart3, Settings, Bot, Zap, Wallet, TrendingUp, MessageSquare,
-    Plug, Store, Calendar, Shield, User, HelpCircle, Activity,
-    ShoppingCart, FolderKanban, StickyNote, Folder, Mail, Handshake,
-    GraduationCap, MapPin, Briefcase, Building2, Receipt, ArrowRight,
+    BarChart3, Settings, HelpCircle, ShoppingCart, FolderKanban,
+    StickyNote, Handshake, Building2, ArrowRight,
 } from 'lucide-react';
+import { settingsLinks } from './settings-links';
 import { db } from '@/firebase';
 import { collection, getDocs, query as firestoreQuery, limit } from 'firebase/firestore';
 
@@ -27,14 +26,7 @@ const SEARCH_INDEX = [
     { label: 'CRM', href: '/crm', icon: Handshake, category: 'Pages', keywords: ['crm', 'leads', 'deals', 'pipeline'] },
     { label: 'Projects', href: '/projects', icon: FolderKanban, category: 'Pages', keywords: ['project', 'kanban', 'task', 'board'] },
     { label: 'Notes', href: '/notes', icon: StickyNote, category: 'Pages', keywords: ['note', 'memo', 'write'] },
-    // --- AI ---
-    // --- Integrations ---
-    { label: 'Integrations', href: '/settings/integrations', icon: Plug, category: 'Settings', keywords: ['integration', 'api', 'connect', 'third-party'] },
-    // --- Settings ---
-    { label: 'Settings', href: '/settings', icon: Settings, category: 'Settings', keywords: ['settings', 'config', 'configure', 'preference'] },
-    { label: 'Profile Settings', href: '/settings/profile', icon: User, category: 'Settings', keywords: ['profile', 'avatar', 'name', 'bio'] },
-    { label: 'Security Settings', href: '/settings/security', icon: Shield, category: 'Settings', keywords: ['security', 'password', 'two-factor', '2fa', 'auth'] },
-    { label: 'Notifications Settings', href: '/settings/notifications', icon: MessageSquare, category: 'Settings', keywords: ['notification', 'alert', 'reminder', 'email'] },
+    ...settingsLinks.map(link => ({ ...link, category: 'Settings' })),
     { label: 'Support', href: '/support', icon: HelpCircle, category: 'Help', keywords: ['help', 'support', 'guide', 'faq', 'docs'] },
     // --- Admin ---
     { label: 'Admin Panel', href: '/admin', icon: Settings, category: 'Admin', keywords: ['admin', 'manage', 'system', 'panel'] },
@@ -93,7 +85,12 @@ export function GlobalSearch({ className = '', placeholder = 'Search anything (c
     }, [workspaceId, isOpen]);
 
     const staticResults: SearchResult[] = query.trim().length < 1 ? [] : SEARCH_INDEX.filter(item => {
-        const q = query.toLowerCase();
+        const q = query.trim().toLowerCase();
+        if (item.category === 'Settings') {
+            const term = q.replace(/\bsettings?\b/g, '').trim();
+            return term ? item.label.toLowerCase().includes(term) || item.keywords.some(k => k.includes(term))
+                : item.href === '/settings/profile';
+        }
         return (
             item.label.toLowerCase().includes(q) ||
             item.keywords.some(k => k.includes(q)) ||

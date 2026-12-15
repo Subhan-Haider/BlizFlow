@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
-export default function PermissionsPage() {
-  redirect('/settings');
+export default function LegacyProfilePage() {
+  redirect('/settings/profile');
 }

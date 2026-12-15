@@ -8,11 +8,12 @@ import { db } from '@/firebase';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Plus, Download, Trash2, Mail, Edit, CheckCircle, XCircle, RefreshCw, Filter, Ban, Eye, X, Ellipsis, FileText } from 'lucide-react';
+import { Plus, Download, Trash2, Mail, Edit, CheckCircle, CircleDashed, FileCode2, Receipt, RefreshCw, Filter, Ban, Eye, X, Ellipsis, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML, generateInvoiceHTML } from '@/lib/utils/invoice-pdf';
 import { sendInvoiceEmail } from '@/lib/utils/invoice-email';
 import { toast } from 'sonner';
+import { InvoiceWelcome } from '@/components/InvoiceWelcome';
 import { FeatureLock } from '@/components/FeatureLock';
 
 
@@ -154,7 +155,7 @@ function InvoicePreviewModal({ invoice, showBranding, onClose }: { invoice: any;
 // ── Main Content ──────────────────────────────────────────────────────────
 function InvoicesContent() {
   const { user } = useUser();
-  const { data: invoices, loading } = useCollection(
+  const { data: invoices, loading, error } = useCollection(
     user ? `users/${user.uid}/invoices` : null,
     { limitCount: 20 }
   );
@@ -392,10 +393,12 @@ function InvoicesContent() {
               </h1>
               <p className="text-muted-foreground mt-2 text-sm sm:text-base">Create invoices and track payments.</p>
             </div>
-            <Link href="/invoices/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
-              <Plus aria-hidden="true" className="size-4" />
-              Create invoice
-            </Link>
+            {statusCounts.all > 0 && (
+              <Link href="/invoices/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+                <Plus aria-hidden="true" className="size-4" />
+                Create invoice
+              </Link>
+            )}
           </div>
 
           {/* Status Filter Tabs */}
@@ -446,22 +449,10 @@ function InvoicesContent() {
               </div>
             </CardContent>
           </Card>
-        ) : !invoices || invoices.length === 0 ? (
-          <Card className="rounded-2xl border-border/80 shadow-sm">
-            <CardContent className="py-16 text-center">
-              <div className="max-w-md mx-auto">
-                <div className="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-emerald-100 dark:bg-emerald-950">
-                  <Plus className="size-5 text-emerald-800 dark:text-emerald-300" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">No invoices yet</h3>
-                <p className="text-muted-foreground mb-6">Get started by creating your first invoice</p>
-                <Link href="/invoices/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900">
-                  <Plus aria-hidden="true" className="size-4" />
-                  Create your first invoice
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+        ) : error && !statusCounts.all ? (
+          <p role="alert" className="rounded-xl border bg-card p-6 text-sm">Couldn’t load your invoices. Check your connection and refresh the page.</p>
+        ) : !statusCounts.all ? (
+          <InvoiceWelcome />
         ) : filteredInvoices.length === 0 ? (
           <Card className="rounded-2xl border-border/80 shadow-sm">
             <CardContent className="py-16 text-center">
@@ -545,83 +536,98 @@ function InvoicesContent() {
                       <Edit aria-hidden="true" className="size-3.5" />
                       Edit
                     </Link>
-                  <details className="relative">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
+                  <details className="relative group/actions" onKeyDown={event => {
+                    if (event.key === "Escape") {
+                      event.currentTarget.open = false;
+                      event.currentTarget.querySelector("summary")?.focus();
+                    }
+                  }} onBlur={event => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+                  }}>
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-md px-3 text-sm font-medium hover:bg-accent group-open/actions:bg-accent [&::-webkit-details-marker]:hidden">
                       <Ellipsis aria-hidden="true" className="size-4" /> More
                     </summary>
-                    <div className="absolute right-0 top-full z-20 mt-1 grid w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={(e) => { e.preventDefault(); handleTogglePaidStatus(invoice); }}
-                      disabled={updatingStatusId === invoice.id}
-                      className="font-medium text-emerald-800 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-950"
-                      title={invoice.status === 'paid' ? 'Mark as Unpaid' : 'Mark as Paid'}
-                    >
-                      {updatingStatusId === invoice.id ? (
-                        <><RefreshCw className="h-3.5 w-3.5 mr-1.5 animate-spin" />Updating...</>
-                      ) : invoice.status === 'paid' ? (
-                        <><CheckCircle className="h-3.5 w-3.5 mr-1.5" />Mark unpaid</>
-                      ) : (
-                        <><XCircle className="h-3.5 w-3.5 mr-1.5" />Mark paid</>
+                    <div className="absolute right-0 top-full z-30 mt-1.5 grid w-52 gap-0.5 rounded-2xl border border-border/80 bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/10 dark:shadow-black/40 [&_svg]:size-4 [&_svg]:shrink-0">
+                      {invoice.status === 'paid' && (
+                        <Link href={`/invoices/payment-success?invoice_id=${encodeURIComponent(invoice.id)}`}
+                          className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-accent">
+                          <Receipt aria-hidden="true" /> View receipt
+                        </Link>
                       )}
-                    </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={(e) => { e.preventDefault(); handleTogglePaidStatus(invoice); }}
+                        disabled={updatingStatusId === invoice.id}
+                        className="w-full min-h-11 justify-start gap-3 rounded-xl px-3 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 hover:text-emerald-900 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900 dark:hover:text-emerald-100"
+                        title={invoice.status === 'paid' ? 'Mark as Unpaid' : 'Mark as Paid'}
+                      >
+                        {updatingStatusId === invoice.id ? (
+                          <><RefreshCw aria-hidden="true" className="animate-spin" />Updating...</>
+                        ) : invoice.status === 'paid' ? (
+                          <><CircleDashed aria-hidden="true" />Mark unpaid</>
+                        ) : (
+                          <><CheckCircle aria-hidden="true" />Mark paid</>
+                        )}
+                      </Button>
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={async () => await downloadInvoiceAsPDF({ ...invoice, showBranding })}
-                      className="w-full justify-start hover:bg-gray-50 dark:hover:bg-gray-700"
-                    >
-                      <Download className="h-3.5 w-3.5 mr-1.5" />
-                      PDF
-                    </Button>
+                      <div className="mx-2 my-1 h-px bg-border/80" />
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={async () => await downloadInvoiceAsHTML(invoice)}
-                      className="w-full justify-start"
-                    >
-                      <Download className="h-3.5 w-3.5 mr-1.5" />
-                      HTML
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleSendEmail(invoice)}
-                      disabled={sendingEmailId === invoice.id || !invoice.clientEmail}
-                      className="w-full justify-start font-medium"
-                    >
-                      <Mail className="h-3.5 w-3.5 mr-2" />
-                      {sendingEmailId === invoice.id ? 'Sending...' : 'Email'}
-                    </Button>
-
-                    {invoice.status !== 'cancelled' && (
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => handleCancelInvoice(invoice)}
-                        disabled={cancellingId === invoice.id}
-                        className="w-full justify-start text-orange-600 hover:text-orange-700 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20 border-orange-200 dark:border-orange-800"
+                        onClick={async () => await downloadInvoiceAsPDF({ ...invoice, showBranding })}
+                        className="w-full min-h-11 justify-start gap-3 rounded-xl px-3"
                       >
-                        <Ban className="h-3.5 w-3.5 mr-1.5" />
-                        {cancellingId === invoice.id ? 'Cancelling...' : 'Cancel'}
+                        <FileText aria-hidden="true" /> Download PDF
                       </Button>
-                    )}
 
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDeleteInvoice(invoice.id, invoice.invoiceNumber)}
-                      disabled={deletingId === invoice.id}
-                      className="w-full justify-start text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 border-red-200 dark:border-red-800"
-                    >
-                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                      {deletingId === invoice.id ? 'Deleting...' : 'Delete'}
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => await downloadInvoiceAsHTML(invoice)}
+                        className="w-full min-h-11 justify-start gap-3 rounded-xl px-3"
+                      >
+                        <FileCode2 aria-hidden="true" /> Download HTML
+                      </Button>
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleSendEmail(invoice)}
+                        disabled={sendingEmailId === invoice.id || !invoice.clientEmail}
+                        className="w-full min-h-11 justify-start gap-3 rounded-xl px-3 font-medium"
+                      >
+                        <Mail aria-hidden="true" />
+                        {sendingEmailId === invoice.id ? 'Sending...' : 'Email invoice'}
+                      </Button>
+
+                      <div className="mx-2 my-1 h-px bg-border/80" />
+
+                      {invoice.status !== 'cancelled' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleCancelInvoice(invoice)}
+                          disabled={cancellingId === invoice.id}
+                          className="w-full min-h-11 justify-start gap-3 rounded-xl px-3 text-orange-700 hover:text-orange-700 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20"
+                        >
+                          <Ban aria-hidden="true" />
+                          {cancellingId === invoice.id ? 'Cancelling...' : 'Cancel invoice'}
+                        </Button>
+                      )}
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteInvoice(invoice.id, invoice.invoiceNumber)}
+                        disabled={deletingId === invoice.id}
+                        className="w-full min-h-11 justify-start gap-3 rounded-xl px-3 text-red-600 hover:text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                      >
+                        <Trash2 aria-hidden="true" />
+                        {deletingId === invoice.id ? 'Deleting...' : 'Delete invoice'}
+                      </Button>
                     </div>
                   </details>
                 </div>

@@ -2,36 +2,26 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { updateProfile, reauthenticateWithCredential, EmailAuthProvider, RecaptchaVerifier, linkWithPhoneNumber, PhoneAuthProvider } from 'firebase/auth';
-import { doc, updateDoc, getDoc } from 'firebase/firestore';
-import { auth, db } from '@/firebase';
-import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
+import { updateProfile } from 'firebase/auth';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { db } from '@/firebase';
 import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { User, Mail, Phone, MapPin, Calendar, Save, Camera, Lock, Eye, EyeOff, CreditCard, AlertCircle, Monitor, MessageSquare, Bell, Megaphone, LogOut, Wallet, Cloud, DollarSign, Trash2, AlertTriangle, KeyRound, Plus, CheckCircle, Sparkles, Building2, Shield } from 'lucide-react';
-import loginActivityService, { LoginActivity } from '@/services/loginActivityService';
+import { AlertTriangle, CheckCircle } from 'lucide-react';
 
-
-import announcementService, { Announcement } from '@/services/announcementService';
-import { requestNotificationPermission, saveFCMTokenToFirestore } from '@/services/pushNotificationService';
 import { requestAccountDeletion, cancelAccountDeletion, getAccountDeletionStatus, AccountDeletionRequest } from '@/services/accountDeletionService';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Switch } from '@/components/ui/switch';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-
 
 export default function ProfilePage() {
   const { user, loading: userLoading } = useUser();
-  const { role: userRole } = useWorkspaceAccount();
   const router = useRouter();
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // Profile fields
@@ -41,17 +31,11 @@ export default function ProfilePage() {
   const [failedAvatar, setFailedAvatar] = useState('');
   const [avatarUrlInput, setAvatarUrlInput] = useState('');
 
-
-  const [verificationSent, setVerificationSent] = useState(false);
-
-  // Login Activity
-  const [loginActivities, setLoginActivities] = useState<LoginActivity[]>([]);
-  const [activeSessions, setActiveSessions] = useState<LoginActivity[]>([]);
-  const [loadingActivities, setLoadingActivities] = useState(false);
-
-
-
-
+  const [phone, setPhone] = useState('');
+  const [company, setCompany] = useState('');
+  const [address, setAddress] = useState('');
+  const [bio, setBio] = useState('');
+  const [profileReady, setProfileReady] = useState(false);
 
   // Account Deletion
   const [deletionStatus, setDeletionStatus] = useState<AccountDeletionRequest | null>(null);
@@ -60,16 +44,6 @@ export default function ProfilePage() {
   const [deletionReason, setDeletionReason] = useState('');
   const [selectedReasons, setSelectedReasons] = useState<string[]>([]);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-
-
-  // Announcements
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
-  const [loadingAnnouncements, setLoadingAnnouncements] = useState(false);
-
-  // Push Notifications
-  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(false);
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,7 +55,6 @@ export default function ProfilePage() {
 
     if (user) {
       loadUserProfile();
-      loadAnnouncements();
       loadDeletionStatus();
     }
   }, [user, userLoading, router]);
@@ -89,103 +62,51 @@ export default function ProfilePage() {
   const loadUserProfile = async () => {
     if (!user) return;
 
+    setLoading(true);
     try {
-      // Get user data from Firestore
-      const userDoc = await getDoc(doc(db, 'users', user.uid));
-
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        setName(userData.name || user.displayName || '');
-        setEmail(userData.email || user.email || '');
-        setAvatar(userData.avatar || user.photoURL || '');
-        setAvatarUrlInput(userData.avatar || user.photoURL || '');
-
-
-      } else {
-        // Use auth data if Firestore doc doesn't exist
-        setName(user.displayName || '');
-        setEmail(user.email || '');
-        setAvatar(user.photoURL || '');
-        setAvatarUrlInput(user.photoURL || '');
-      }
-    } catch (error: any) {
-      // Handle permission errors gracefully - suppress console errors for expected cases
-      if (error.code === 'permission-denied' || error.code === 'permissions-denied') {
-        // Silently use auth data as fallback - this is expected for new users or when rules aren't deployed
-        setName(user.displayName || '');
-        setEmail(user.email || '');
-        setAvatar(user.photoURL || '');
-        // Don't log to console to avoid noise
-      } else {
-        console.error('Error loading profile:', error);
-        // Only show toast for unexpected errors
-        if (error.code !== 'permission-denied' && error.code !== 'permissions-denied') {
-          toast.error('Failed to load profile');
-        }
-      }
+      const data = (await getDoc(doc(db, 'users', user.uid))).data();
+      setName(data?.name ?? user.displayName ?? '');
+      setEmail(user.email || data?.email || '');
+      setPhone(data?.phone ?? '');
+      setCompany(data?.company ?? '');
+      setAddress(data?.address ?? '');
+      setBio(data?.bio ?? '');
+      const photo = data?.avatar || user.photoURL || '';
+      setAvatar(photo);
+      setAvatarUrlInput(photo);
+      setProfileReady(true);
+    } catch {
+      toast.error('Could not load your profile. Try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
-
-  const handleUpdateProfile = async (e: React.FormEvent) => {
-
-
-    e.preventDefault();
-    if (!user) return;
+  const handleUpdateProfile = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!user || !profileReady || saving || loading) return;
+    const displayName = name.trim();
+    if (!displayName) {
+      toast.error('Enter your full name.');
+      return;
+    }
 
     setSaving(true);
     try {
-      // Update Firebase Auth profile
-      const updates: any = {};
-      if (name && name !== user.displayName) {
-        updates.displayName = name;
-      }
-      if (avatar && avatar !== user.photoURL) {
-        updates.photoURL = avatar;
-      }
-
-      if (Object.keys(updates).length > 0) {
-        await updateProfile(auth.currentUser!, updates);
-      }
-
-      // Update Firestore user document
-      try {
-        await updateDoc(doc(db, 'users', user.uid), {
-          name,
-          email: user.email || email,
-          avatar: avatar || null,
-          updatedAt: new Date().toISOString(),
-        });
-      } catch (firestoreError: any) {
-        // If update fails due to missing document, try to create it
-        if (firestoreError.code === 'not-found' || firestoreError.code === 5) {
-          const { setDoc } = await import('firebase/firestore');
-          await setDoc(doc(db, 'users', user.uid), {
-            name,
-            email: user.email || email,
-            avatar: avatar || null,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        } else if (firestoreError.code === 'permission-denied' || firestoreError.code === 'permissions-denied') {
-          // Suppress permission errors - user might not have document yet or rules not deployed
-          // Auth profile was already updated, so we can still show success
-          console.warn('Firestore permission denied, but Auth profile was updated');
-        } else {
-          throw firestoreError;
-        }
-      }
-
-      toast.success('Profile updated successfully!');
-    } catch (error: any) {
-      console.error('Error updating profile:', error);
-      // Only show error if it's not a permission issue
-      if (error.code !== 'permission-denied' && error.code !== 'permissions-denied') {
-        toast.error(error.message || 'Failed to update profile');
-      } else {
-        // For permission errors, still show success if Auth was updated
-        toast.success('Profile picture updated (some settings may require permissions)');
-      }
+      if (displayName !== user.displayName) await updateProfile(user, { displayName });
+      await setDoc(doc(db, 'users', user.uid), {
+        name: displayName,
+        email: user.email || email,
+        phone: phone.trim() || null,
+        company: company.trim() || null,
+        address: address.trim() || null,
+        bio: bio.trim() || null,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
+      setName(displayName);
+      toast.success('Profile saved.');
+    } catch {
+      toast.error('Could not save your profile. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -204,7 +125,6 @@ export default function ProfilePage() {
 
       const data = await response.json();
       if (data.success) {
-        setVerificationSent(true);
         toast.success('Verification code sent! Redirecting to verification page...');
         setTimeout(() => {
           router.push(`/verify-email?email=${encodeURIComponent(user.email || '')}&userId=${user.uid}`);
@@ -254,49 +174,10 @@ export default function ProfilePage() {
         throw new Error(result.error || 'Failed to upload profile picture');
       }
 
-      const downloadURL = result.url;
-
-      // Update avatar state immediately
-      setAvatar(downloadURL);
-
-      // Update Firebase Auth profile
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { photoURL: downloadURL });
-      }
-      // Update Firestore user document
-      try {
-        if (!user?.uid) return;
-        await updateDoc(doc(db, 'users', user.uid), {
-          avatar: downloadURL,
-          updatedAt: new Date().toISOString(),
-        });
-      } catch (firestoreError: any) {
-        // If update fails, try to create the document
-        if (firestoreError.code === 'not-found' || firestoreError.code === 5) {
-          const { setDoc } = await import('firebase/firestore');
-          await setDoc(doc(db, 'users', user.uid), {
-            name: name || user.displayName || '',
-            email: user.email || email || '',
-            avatar: downloadURL,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        } else {
-          throw firestoreError;
-        }
-      }
-
-      // Reload user profile to ensure UI is updated
-      await loadUserProfile();
-
+      await savePhoto(result.url);
       toast.success('Profile picture updated successfully!');
     } catch (error: any) {
       console.error('Error uploading avatar:', error);
-
-      // Reset avatar to previous value on error
-      if (user.photoURL) {
-        setAvatar(user.photoURL);
-      }
 
       // Provide more specific error messages
       let errorMessage = 'Failed to upload profile picture';
@@ -330,130 +211,28 @@ export default function ProfilePage() {
 
     setSaving(true);
     try {
-      setAvatar(trimmedUrl);
-
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { photoURL: trimmedUrl });
-      }
-
-      try {
-        await updateDoc(doc(db, 'users', user.uid), {
-          avatar: trimmedUrl,
-          updatedAt: new Date().toISOString(),
-        });
-      } catch (firestoreError: any) {
-        if (firestoreError.code === 'not-found' || firestoreError.code === 5) {
-          const { setDoc } = await import('firebase/firestore');
-          await setDoc(doc(db, 'users', user.uid), {
-            name: name || user.displayName || '',
-            email: user.email || email || '',
-            avatar: trimmedUrl,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        } else if (firestoreError.code !== 'permission-denied' && firestoreError.code !== 'permissions-denied') {
-          throw firestoreError;
-        }
-      }
-
+      await savePhoto(trimmedUrl);
       toast.success('Profile picture updated successfully!');
     } catch (error: any) {
       console.error('Error applying avatar URL:', error);
-      setAvatar(user.photoURL || '');
-      setAvatarUrlInput(user.photoURL || '');
+      setAvatarUrlInput(avatar);
       toast.error(error.message || 'Failed to update profile picture');
     } finally {
       setSaving(false);
     }
   };
 
-  const loadLoginActivities = async () => {
+  async function savePhoto(url: string) {
     if (!user) return;
-    setLoadingActivities(true);
-    try {
-      const [activities, sessions] = await Promise.all([
-        loginActivityService.getLoginActivities(user.uid),
-        loginActivityService.getActiveSessions(user.uid),
-      ]);
-      setLoginActivities(activities);
-      setActiveSessions(sessions);
-    } catch (error) {
-      console.error('Error loading login activities:', error);
-    } finally {
-      setLoadingActivities(false);
-    }
-  };
-
-  const handleEndSession = async (sessionId: string) => {
-    if (!user) return;
-    try {
-      const result = await loginActivityService.endSession(user.uid, sessionId);
-      if (result.success) {
-        toast.success('Session ended successfully');
-        loadLoginActivities();
-      } else {
-        toast.error(result.error || 'Failed to end session');
-      }
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to end session');
-    }
-  };
-
-
-
-
-
-  const loadAnnouncements = async () => {
-    if (!user) return;
-    setLoadingAnnouncements(true);
-    try {
-      const anns = await announcementService.getAnnouncements(user.uid, userRole);
-      setAnnouncements(anns);
-      const unread = await announcementService.getUnreadCount(user.uid, userRole);
-      setUnreadAnnouncements(unread);
-    } catch (error: any) {
-      // Only log unexpected errors
-      if (error.code !== 'permission-denied' && error.code !== 'permissions-denied') {
-        console.error('Error loading announcements:', error);
-      }
-    } finally {
-      setLoadingAnnouncements(false);
-    }
-  };
-
-  const handleMarkAnnouncementRead = async (announcementId: string) => {
-    if (!user) return;
-    try {
-      await announcementService.markAsRead(announcementId, user.uid);
-      loadAnnouncements();
-    } catch (error) {
-      console.error('Error marking announcement as read:', error);
-    }
-  };
-
-  const checkNotificationPermission = () => {
-    if ('Notification' in window) {
-      setNotificationPermission(Notification.permission);
-      setPushNotificationsEnabled(Notification.permission === 'granted');
-    }
-  };
-
-  const handleEnablePushNotifications = async () => {
-    if (!user) return;
-    try {
-      const token = await requestNotificationPermission();
-      if (token) {
-        await saveFCMTokenToFirestore(user.uid, token);
-        setPushNotificationsEnabled(true);
-        setNotificationPermission('granted');
-        toast.success('Push notifications enabled!');
-      } else {
-        toast.error('Notification permission denied');
-      }
-    } catch (error: any) {
-      toast.error(error.message || 'Failed to enable push notifications');
-    }
-  };
+    await updateProfile(user, { photoURL: url });
+    await setDoc(doc(db, 'users', user.uid), {
+      avatar: url,
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+    setFailedAvatar('');
+    setAvatar(url);
+    setAvatarUrlInput(url);
+  }
 
   const loadDeletionStatus = async () => {
     if (!user) return;
@@ -529,13 +308,16 @@ export default function ProfilePage() {
     );
   }
 
-  if (!user) {
-    return null;
+  if (!user) return null;
+  if (!profileReady) {
+    return loading ? <p role="status">Loading profile…</p> : (
+      <Button type="button" variant="outline" onClick={loadUserProfile}>Retry loading profile</Button>
+    );
   }
 
   return (
     <div className="w-full max-w-3xl space-y-5 pb-8">
-      <h2 className="text-xl font-semibold tracking-tight">Profile</h2>
+      <h2 className="sr-only">Profile</h2>
 
       <Card className="rounded-xl border-border/80 bg-card shadow-sm">
         <CardContent className="p-0">
@@ -592,6 +374,25 @@ export default function ProfilePage() {
                   </button>
                 )}
               </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="phone">Phone number</Label>
+                <Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} />
+              </div>
+              <div className="min-w-0 space-y-1.5">
+                <Label htmlFor="company">Company</Label>
+                <Input id="company" autoComplete="organization" value={company} onChange={e => setCompany(e.target.value)} />
+              </div>
+              <div className="min-w-0 space-y-1.5 sm:col-span-2">
+                <Label htmlFor="address">Address</Label>
+                <Input id="address" autoComplete="street-address" value={address} onChange={e => setAddress(e.target.value)} />
+              </div>
+              <div className="min-w-0 space-y-1.5 sm:col-span-2">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="bio">Bio</Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">{bio.length}/500</span>
+                </div>
+                <Textarea id="bio" rows={3} maxLength={500} value={bio} onChange={e => setBio(e.target.value)} />
+              </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-border/70 bg-muted/20 px-4 py-3 sm:px-5">
               <Button variant="outline" type="button" onClick={loadUserProfile} disabled={saving || loading}>Reset</Button>
@@ -602,6 +403,16 @@ export default function ProfilePage() {
           </form>
         </CardContent>
       </Card>
+
+      <details className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm sm:px-5">
+        <summary className="cursor-pointer font-medium">Account details</summary>
+        <dl className="mt-3 grid gap-2 sm:grid-cols-[auto_1fr] sm:gap-x-6">
+          <dt className="text-muted-foreground">Member since</dt>
+          <dd>{user.metadata.creationTime ? new Date(user.metadata.creationTime).toLocaleDateString() : 'Unavailable'}</dd>
+          <dt className="text-muted-foreground">User ID</dt>
+          <dd className="break-all font-mono text-xs">{user.uid}</dd>
+        </dl>
+      </details>
 
       <details className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm sm:px-5" open={deletionStatus?.status === 'pending' ? true : undefined}>
         <summary className="cursor-pointer font-medium">Account deletion</summary>
@@ -631,7 +442,7 @@ export default function ProfilePage() {
                       <div className="space-y-4">
                         <Label className="text-xs font-black uppercase tracking-widest opacity-50">Exit Reason</Label>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {['Expensive', 'UI/UX', 'Missing Features', 'Competitor', 'Business Closed', 'Other'].map(r => (
+                          {['Hard to use', 'Missing Features', 'Competitor', 'Business Closed', 'Other'].map(r => (
                             <div key={r} className="flex items-center space-x-3 p-3 rounded-xl border hover:bg-muted/50 cursor-pointer transition-colors group">
                               <Checkbox
                                 id={r}
@@ -671,7 +482,6 @@ export default function ProfilePage() {
           )}
         </div>
       </details>
-      <div id="recaptcha-container" />
     </div>
   );
 }

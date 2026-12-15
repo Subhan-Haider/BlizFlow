@@ -14,7 +14,7 @@ import { Building2, User, Lock, Bell, Archive, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { uploadImage } from '@/lib/utils/imageUpload';
+import { uploadInvoiceLogo } from '@/lib/utils/uploadInvoiceLogo';
 import { ImageIcon } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -235,23 +235,13 @@ export default function SettingsPage() {
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
+    e.currentTarget.value = '';
     setIsUploadingLogo(true);
     try {
-      const result = await uploadImage(file, {
-        path: 'public/branding/',
-        fileName: `logo-${user.uid}`,
-        optimization: { maxWidth: 512, maxHeight: 512, quality: 0.8 },
-      });
-
-      if (result.success && result.url) {
-        setLogoUrl(result.url);
-        toast.success('Logo uploaded and optimized!');
-      } else {
-        toast.error(result.error || 'Failed to upload logo');
-      }
+      setLogoUrl(await uploadInvoiceLogo(file));
+      toast.success('Logo uploaded. Save company settings to use it on new invoices.');
     } catch (error) {
-      console.error('Logo upload error:', error);
-      toast.error('Error uploading logo');
+      toast.error(error instanceof Error ? error.message : 'Failed to upload logo');
     } finally {
       setIsUploadingLogo(false);
     }
@@ -406,7 +396,7 @@ export default function SettingsPage() {
                         <Input
                           id="company-logo"
                           type="file"
-                          accept="image/*"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
                           onChange={handleLogoUpload}
                           className="flex-1 h-8 text-[10px] file:mr-2 file:py-0 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90 transition-all cursor-pointer bg-transparent border-none focus:ring-0"
                           disabled={isUploadingLogo}
@@ -469,7 +459,7 @@ export default function SettingsPage() {
                 <div className="mt-8 flex justify-end">
                   <Button
                     onClick={handleSaveCompanySettings}
-                    disabled={savingCompany}
+                    disabled={savingCompany || isUploadingLogo}
                     className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900"
                   >
                     {savingCompany ? (

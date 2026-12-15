@@ -30,6 +30,8 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
 NEXT_PUBLIC_FIREBASE_APP_ID=
 ```
 
+Invoice and company logos are saved as WebP files under `.bizflow-storage/invoice-logos`. Set `BIZFLOW_STORAGE_DIR` to a writable, persistent directory shared by all server instances. Ephemeral serverless filesystems will not retain uploads. Logos are publicly readable by URL. Uploads require a Firebase ID token for the configured project.
+
 For server features that use Firebase Admin, set `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY`. Keep Admin credentials and email provider keys in server-only environment variables. See the [security documentation](SECURITY.md#8-environment-variables) for more details.
 
 Set the Firebase web configuration in your hosting environment before building for production. These client settings are included in the built app. Keep private provider credentials and service account keys server-side.

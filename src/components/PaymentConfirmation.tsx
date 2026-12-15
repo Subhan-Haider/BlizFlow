@@ -64,7 +64,7 @@ export function PaymentConfirmation({
           <h1 className="text-2xl font-bold text-center mb-2 text-gray-900">Invoice paid</h1>
 
           {/* Amount */}
-          <p className="text-4xl font-extrabold text-center mb-6 text-gray-900 tracking-tight">${amount}</p>
+          <p className="text-3xl break-words font-extrabold text-center mb-6 text-gray-900 tracking-tight">{amount}</p>
 
           {/* View Invoice Link */}
           {viewDetailsHref && (
@@ -91,7 +91,7 @@ export function PaymentConfirmation({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex gap-3">
+          <div className="flex flex-col sm:flex-row gap-3">
             <Button
               variant="outline"
               className="flex-1 border-gray-200 hover:bg-gray-50 text-gray-700"

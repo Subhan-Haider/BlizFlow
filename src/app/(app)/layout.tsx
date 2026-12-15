@@ -26,7 +26,6 @@ import {
   Bot,
   Search,
   Cloud,
-  User,
   CreditCard,
   Calendar,
   Gift,
@@ -136,7 +135,7 @@ const menuCategories: SidebarCategory[] = [
     icon: Settings,
     items: [
       { href: '/admin', label: 'Admin Panel', icon: Settings, feature: 'admin', badge: '👑' },
-      { href: '/settings', label: 'Settings', icon: Settings, feature: 'settings' },
+      { href: '/settings/profile', label: 'Settings', icon: Settings, feature: 'settings' },
     ],
   },
 ];
@@ -641,24 +640,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       )}
                     </div>
 
-                    {/* Menu Items */}
                     <Link
-                      href="/profile"
+                      href="/settings/profile"
                       onClick={() => setUserMenuOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/80 transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-accent focus-visible:bg-accent"
                     >
-                      <User className="h-4 w-4 flex-shrink-0" />
-                      <span>Profile</span>
+                      <Settings aria-hidden="true" className="size-4 shrink-0" />
+                      <span>Settings</span>
                     </Link>
-
-                      <Link
-                        href="/settings"
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/80 transition-colors"
-                      >
-                        <Settings className="h-4 w-4 flex-shrink-0" />
-                        <span>Settings</span>
-                      </Link>
                     {/* Separator */}
                     <div className="border-t border-border my-1"></div>
 

@@ -42,3 +42,14 @@ it('isolates workspaces and clears cached results on close', async () => {
   await search('sam');
   expect(getDocs).toHaveBeenCalledTimes(15);
 });
+
+it('shows one settings destination for general and profile searches', async () => {
+  render(<GlobalSearch workspaceId="one" />);
+  await search('settings');
+  expect(screen.getAllByText('Profile')).toHaveLength(1);
+  expect(screen.queryByText('Security')).toBeNull();
+  await search('profile settings');
+  expect(screen.getAllByText('Profile')).toHaveLength(1);
+  await search('security settings');
+  expect(screen.getByText('Security')).toBeInTheDocument();
+});

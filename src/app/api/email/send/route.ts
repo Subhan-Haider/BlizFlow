@@ -1,5 +1,5 @@
 import { shouldUseMailHub } from '@/lib/mailhub';
-import { verifyAuthToken } from '@/lib/api-auth';
+import { verifySignedInRequest } from '@/lib/verify-request';
 import { NextRequest, NextResponse } from 'next/server';
 import emailRoutingService from '@/services/emailRoutingService';
 
@@ -9,8 +9,14 @@ import emailRoutingService from '@/services/emailRoutingService';
  */
 export async function POST(request: NextRequest) {
   try {
-    if (shouldUseMailHub() && !(await verifyAuthToken(request))) {
-      return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+    if (shouldUseMailHub()) {
+      const authorized = await verifySignedInRequest(request);
+      if (authorized === null) {
+        return NextResponse.json({ error: 'Email authentication is unavailable.' }, { status: 503 });
+      }
+      if (!authorized) {
+        return NextResponse.json({ error: 'Sign in to send email' }, { status: 401 });
+      }
     }
     const body = await request.json();
     const { purpose, to, from, subject, html, text, attachments } = body;

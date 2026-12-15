@@ -237,7 +237,6 @@ export default function NewInvoicePage() {
       setLogoUrl(await uploadInvoiceLogo(file));
       toast.success('Logo saved to server storage');
     } catch (error: any) {
-      console.error('Error uploading logo:', error);
       toast.error(error.message || 'Failed to upload logo');
     } finally {
       setUploadingLogo(false);
@@ -1302,7 +1301,7 @@ export default function NewInvoicePage() {
           <div className="flex flex-wrap gap-4 pt-4">
             <Button
               onClick={handleSaveInvoice}
-              disabled={isSaving}
+              disabled={isSaving || uploadingLogo}
               className="flex-1"
             >
               {isSaving ? 'Saving...' : !setup ? 'Save Invoice' : notifyClient ? 'Save and notify client' : 'Save draft'}

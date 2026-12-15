@@ -2,15 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Bell, Building2, Palette, Shield, User } from 'lucide-react';
-
-const settingsLinks = [
-  { href: '/settings/profile', label: 'Profile', icon: User },
-  { href: '/settings/security', label: 'Security', icon: Shield },
-  { href: '/settings/appearance', label: 'Appearance', icon: Palette },
-  { href: '/settings/notifications', label: 'Notifications', icon: Bell },
-  { href: '/settings', label: 'Business', icon: Building2 },
-];
+import { settingsLinks } from '@/components/settings-links';
 
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

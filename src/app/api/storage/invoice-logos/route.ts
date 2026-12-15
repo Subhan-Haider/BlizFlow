@@ -3,13 +3,17 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import sharp from 'sharp';
-import { verifyAuthToken } from '@/lib/api-auth';
+import { verifySignedInRequest } from '@/lib/verify-request';
 import { invoiceLogoDirectory, MAX_INVOICE_LOGO_BYTES } from './storage';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
-  if (!await verifyAuthToken(request)) {
+  const authorized = await verifySignedInRequest(request);
+  if (authorized === null) {
+    return NextResponse.json({ error: 'Logo upload authentication is unavailable.' }, { status: 503 });
+  }
+  if (!authorized) {
     return NextResponse.json({ error: 'Sign in to upload a logo.' }, { status: 401 });
   }
 
