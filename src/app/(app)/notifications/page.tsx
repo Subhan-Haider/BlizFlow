@@ -73,9 +73,6 @@ const getNotificationIcon = (title: string) => {
   if (lowerTitle.includes('email')) {
     return <Mail className="h-4 w-4" />;
   }
-  if (lowerTitle.includes('subscription') || lowerTitle.includes('billing')) {
-    return <CreditCard className="h-4 w-4" />;
-  }
   if (lowerTitle.includes('system') || lowerTitle.includes('update')) {
     return <Settings className="h-4 w-4" />;
   }

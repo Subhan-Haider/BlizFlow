@@ -45,7 +45,7 @@ Last Updated: July 2025
 By accessing or using BizFlow ("the Service"), you agree to be bound by these Terms of Service. If you do not agree to these terms, please do not use the Service.
 
 2. DESCRIPTION OF SERVICE
-BizFlow is a business management platform providing tools for e-commerce, point-of-sale (POS), inventory management, staff management, and supply chain automation. The Service is provided on a subscription basis with various plan tiers.
+BizFlow is a business management platform providing tools for e-commerce, point-of-sale (POS), inventory management, staff management, and supply chain automation. BizFlow is free to use.
 
 3. USER ACCOUNTS
 - You must provide accurate and complete information when creating an account.
@@ -54,11 +54,8 @@ BizFlow is a business management platform providing tools for e-commerce, point-
 - You must be at least 18 years of age to use this Service.
 - BizFlow reserves the right to terminate accounts that violate these terms.
 
-4. SUBSCRIPTION & PAYMENTS
-- Subscriptions are billed in advance on a monthly or annual basis.
-- All fees are non-refundable except as expressly stated in our Refund Policy.
-- BizFlow reserves the right to change pricing with 30 days' notice.
-- Failure to pay may result in suspension or termination of your account.
+4. FREE ACCESS
+All business features and add-ons are free. No payment method is required.
 
 5. ACCEPTABLE USE
 You agree not to use the Service to:
@@ -100,7 +97,7 @@ d) Business Data: Inventory records, customer lists, invoices, staff data, and o
 
 3. HOW WE USE YOUR INFORMATION
 - To provide, maintain, and improve the Service.
-- To process payments and manage your subscription.
+- To process payments between businesses and their customers.
 - To send transactional emails (invoices, receipts, account alerts).
 - To send product updates and newsletters (you may opt out at any time).
 - To analyze usage patterns and improve user experience.
@@ -138,8 +135,8 @@ For privacy inquiries: hello@subhanh.com`,
     refundPolicy: `Refund Policy
 Last Updated: July 2025
 
-1. SUBSCRIPTION REFUNDS
-BizFlow offers a 7-day money-back guarantee for new subscribers on their first billing period. If you are not satisfied, contact us within 7 days of your initial payment for a full refund.
+1. PREVIOUS PURCHASES
+BizFlow is free to use. The following terms apply to past purchases only. New subscribers had a 7-day money-back guarantee for their first billing period.
 
 2. ELIGIBILITY
 Refunds are available if:
@@ -161,10 +158,7 @@ Email hello@subhanh.com with:
 
 We will process eligible refund requests within 5–10 business days. Refunds will be issued to the original payment method.
 
-5. SUBSCRIPTION CANCELLATIONS
-You may cancel your subscription at any time. Cancellation will take effect at the end of your current billing period. You will continue to have access to the Service until the end of the paid period.
-
-6. CONTACT
+5. CONTACT
 For refund inquiries: hello@subhanh.com`,
 
     cookiePolicy: `Cookie Policy

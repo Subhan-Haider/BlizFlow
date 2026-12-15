@@ -13,10 +13,6 @@ export type EmailTrigger =
   | 'payment_received'
   | 'payment_failed'
   | 'payment_reminder'
-  | 'subscription_activated'
-  | 'subscription_expired'
-  | 'free_subscription_given' // When admin gives free subscription
-  | 'trial_ending'
   | 'admin_created'
   | 'order_confirmed'
   | 'order_cancelled'
@@ -44,8 +40,6 @@ export type EmailTrigger =
   | 'achievement_unlocked'
   | 'birthday_greeting'
   | 'anniversary_greeting'
-  | 'renewal_reminder'
-  | 'expiration_warning'
   | 'email_verification_code'
   | '2fa_verification'
   | 'custom';
@@ -62,7 +56,6 @@ export interface AutomatedEmail {
   variables?: string[]; // Available variables
   conditions?: {
     userRole?: string[];
-    subscriptionPlan?: string[];
     [key: string]: any;
   };
   delay?: number; // Delay in minutes before sending
@@ -180,6 +173,9 @@ class EmailAutomationService {
    */
   async triggerEmail(trigger: EmailTrigger, recipientEmail: string, variables: Record<string, string> = {}): Promise<{ success: boolean; error?: string }> {
     try {
+      if (/subscription|^(trial_ending|renewal_reminder|expiration_warning)$/i.test(trigger)) {
+        return { success: false, error: 'BizFlow billing emails have been retired.' };
+      }
       const automation = await this.getAutomationByTrigger(trigger);
 
       if (!automation) {
@@ -246,15 +242,6 @@ class EmailAutomationService {
     switch (trigger) {
       case 'user_signup':
         return this.getDefaultWelcomeEmail();
-      case 'free_subscription_given':
-        return {
-          ...baseTemplate,
-          name: 'Free Subscription Email',
-          subject: '🎁 You\'ve Received a Free Subscription!',
-          html: this.getFreeSubscriptionEmailHTML(),
-          text: this.getFreeSubscriptionEmailText(),
-          variables: ['name', 'email', 'plan', 'appUrl'],
-        };
       case 'promo_code_created':
         return {
           ...baseTemplate,
@@ -344,12 +331,9 @@ class EmailAutomationService {
     return renderPremiumEmail(`<div class="container" style="${emailStyles.container}"><div class="header" style="${emailStyles.header}"><h1 style="${emailStyles.heading}">🎉 Welcome to BizFlow!</h1></div><div class="content" style="${emailStyles.content}"><p>Hello {{name}},</p><p>Thank you for joining BizFlow! We're excited to have you on board.</p><p>Your account has been successfully created and you can now start managing your business with our powerful tools.</p><p><strong>What's next?</strong></p><ul><li>Complete your profile</li><li>Explore the dashboard</li><li>Create your first invoice</li><li>Set up your business settings</li></ul><a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Get Started</a><p>If you have any questions, feel free to reach out to our support team.</p><p>Best regards,<br>The BizFlow Team</p></div><div class="footer" style="${emailStyles.footer}"><p>This is an automated email from BizFlow. Please do not reply to this email.</p></div></div>`, `<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333}.container{max-width:600px;margin:0 auto;padding:20px}.header{background:linear-gradient(135deg,#047857 0%,#115e59 100%);color:white;padding:30px;text-align:center;border-radius:10px 10px 0 0}.content{background:#f9f9f9;padding:30px;border-radius:0 0 10px 10px}.button{display:inline-block;padding:12px 30px;background:#047857;color:white;text-decoration:none;border-radius:5px;margin:20px 0}.footer{text-align:center;margin-top:20px;color:#666;font-size:12px}</style>`);
   }
 
-  private getFreeSubscriptionEmailHTML(): string {
-    return renderPremiumEmail(`<div class="container" style="${emailStyles.container}"><div class="header" style="${emailStyles.header}"><h1 style="${emailStyles.heading}">🎁 You've Received a Free Subscription!</h1></div><div class="content" style="${emailStyles.content}"><p>Hello {{name}},</p><p>Great news! You've been granted a <strong>free {{plan}}</strong> subscription to BizFlow!</p><div class="plan-badge">{{plan}} Plan - FREE</div><p>This subscription gives you access to all premium features of the {{plan}} plan at no cost.</p><p><strong>What you get:</strong></p><ul><li>Full access to all {{plan}} plan features</li><li>Priority support</li><li>Advanced analytics and reporting</li><li>And much more!</li></ul><a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Access Your Dashboard</a><p>Start using your new subscription right away. No payment required!</p><p>If you have any questions, feel free to reach out to our support team.</p><p>Best regards,<br>The BizFlow Team</p></div><div class="footer" style="${emailStyles.footer}"><p>This is an automated email from BizFlow. Please do not reply to this email.</p></div></div>`, `<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333}.container{max-width:600px;margin:0 auto;padding:20px}.header{background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:white;padding:30px;text-align:center;border-radius:10px 10px 0 0}.content{background:#f9f9f9;padding:30px;border-radius:0 0 10px 10px}.button{display:inline-block;padding:12px 30px;background:#10b981;color:white;text-decoration:none;border-radius:5px;margin:20px 0}.plan-badge{background:#10b981;color:white;padding:10px 20px;border-radius:5px;display:inline-block;font-weight:bold;margin:10px 0}.footer{text-align:center;margin-top:20px;color:#666;font-size:12px}</style>`);
-  }
 
   private getPromoCodeEmailHTML(): string {
-    return renderPremiumEmail(`<div class="container" style="${emailStyles.container}"><div class="header" style="${emailStyles.header}"><h1 style="${emailStyles.heading}">🎉 Special Offer Just For You!</h1></div><div class="content" style="${emailStyles.content}"><p>Hello {{name}},</p><p>We have an exclusive offer just for you!</p><p>Use the promo code below to get <strong>{{discount}}</strong> off your subscription:</p><div class="promo-code" style="${emailStyles.code}">{{promoCode}}</div><p>This offer is valid until {{validUntil}}. Don't miss out!</p><a href="https://support.subhanh.com/" class="button" style="${emailStyles.button}">Contact support</a><p>Include your promo code when contacting support.</p><p>Best regards,<br>The BizFlow Team</p></div><div class="footer" style="${emailStyles.footer}"><p>This is an automated email from BizFlow. Please do not reply to this email.</p></div></div>`, `<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333}.container{max-width:600px;margin:0 auto;padding:20px}.header{background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:white;padding:30px;text-align:center;border-radius:10px 10px 0 0}.content{background:#f9f9f9;padding:30px;border-radius:0 0 10px 10px}.button{display:inline-block;padding:12px 30px;background:#f59e0b;color:white;text-decoration:none;border-radius:5px;margin:20px 0}.promo-code{background:#fff3cd;border:2px dashed #f59e0b;padding:15px;text-align:center;font-size:24px;font-weight:bold;color:#d97706;margin:20px 0;border-radius:5px}.footer{text-align:center;margin-top:20px;color:#666;font-size:12px}</style>`);
+    return renderPremiumEmail(`<div class="container" style="${emailStyles.container}"><div class="header" style="${emailStyles.header}"><h1 style="${emailStyles.heading}">🎉 Special Offer Just For You!</h1></div><div class="content" style="${emailStyles.content}"><p>Hello {{name}},</p><p>We have an exclusive offer just for you!</p><p>Use the promo code below to get <strong>{{discount}}</strong> off your next order:</p><div class="promo-code" style="${emailStyles.code}">{{promoCode}}</div><p>This offer is valid until {{validUntil}}. Don't miss out!</p><a href="https://support.subhanh.com/" class="button" style="${emailStyles.button}">Contact support</a><p>Include your promo code when contacting support.</p><p>Best regards,<br>The BizFlow Team</p></div><div class="footer" style="${emailStyles.footer}"><p>This is an automated email from BizFlow. Please do not reply to this email.</p></div></div>`, `<style>body{font-family:Arial,sans-serif;line-height:1.6;color:#333}.container{max-width:600px;margin:0 auto;padding:20px}.header{background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:white;padding:30px;text-align:center;border-radius:10px 10px 0 0}.content{background:#f9f9f9;padding:30px;border-radius:0 0 10px 10px}.button{display:inline-block;padding:12px 30px;background:#f59e0b;color:white;text-decoration:none;border-radius:5px;margin:20px 0}.promo-code{background:#fff3cd;border:2px dashed #f59e0b;padding:15px;text-align:center;font-size:24px;font-weight:bold;color:#d97706;margin:20px 0;border-radius:5px}.footer{text-align:center;margin-top:20px;color:#666;font-size:12px}</style>`);
   }
 
   private getFeatureAnnouncementHTML(): string {
@@ -380,9 +364,6 @@ class EmailAutomationService {
     return `Welcome to BizFlow!\n\nHello {{name}},\n\nThank you for joining BizFlow! We're excited to have you on board.\n\nGet started: {{appUrl}}/dashboard\n\nBest regards,\nThe BizFlow Team`;
   }
 
-  private getFreeSubscriptionEmailText(): string {
-    return `You've Received a Free Subscription!\n\nHello {{name}},\n\nGreat news! You've been granted a free {{plan}} subscription to BizFlow!\n\nAccess your dashboard: {{appUrl}}/dashboard\n\nBest regards,\nThe BizFlow Team`;
-  }
 
   private getPromoCodeEmailText(): string {
     return `Special Offer Just For You!\n\nHello {{name}},\n\nUse promo code: {{promoCode}}\n\nGet {{discount}} off! Valid until {{validUntil}}.\n\nRedeem: https://support.subhanh.com/\n\nBest regards,\nThe BizFlow Team`;
@@ -408,10 +389,6 @@ class EmailAutomationService {
 // Helper for email triggers (used in UI)
 export const EMAIL_TRIGGERS: { value: EmailTrigger; label: string; description: string }[] = [
   { value: 'user_signup', label: 'User Signup', description: 'Sent when a new user creates an account (Welcome Email)' },
-  { value: 'free_subscription_given', label: 'Free Subscription Given', description: 'Sent when admin gives free subscription to user' },
-  { value: 'subscription_activated', label: 'Subscription Activated', description: 'Sent when subscription is activated' },
-  { value: 'subscription_expired', label: 'Subscription Expired', description: 'Sent when subscription expires' },
-  { value: 'trial_ending', label: 'Trial Ending', description: 'Sent before trial period ends' },
   { value: 'promo_code_created', label: 'Promo Code Created', description: 'Sent when promo code is created/sent to user' },
   { value: 'promo_code_used', label: 'Promo Code Used', description: 'Sent when user successfully uses a promo code' },
   { value: 'feature_announcement', label: 'Feature Announcement', description: 'Sent to announce new features' },

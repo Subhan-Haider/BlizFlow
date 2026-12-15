@@ -252,30 +252,6 @@ class SuperAdminService {
   }
 
   /**
-   * Assign a free plan to a user
-   * @param userId - User ID to assign plan to
-   * @param plan - Plan name to assign
-   */
-  async assignFreePlan(userId: string, plan: string): Promise<boolean> {
-    try {
-      const userRef = doc(db, 'users', userId);
-      await setDoc(
-        userRef,
-        {
-          subscriptionPlan: plan,
-          subscriptionStatus: 'active',
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
-      return true;
-    } catch (error) {
-      console.error('Error assigning free plan:', error);
-      return false;
-    }
-  }
-
-  /**
    * Remove admin privileges from a user
    * Only super admins can remove other admins
    * Cannot remove super admins

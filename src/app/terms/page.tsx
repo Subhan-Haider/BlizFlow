@@ -7,7 +7,7 @@ const sections = [
   ["acceptance", "Acceptance"],
   ["license", "Use license"],
   ["registration", "Registration"],
-  ["billing", "Subscription and billing"],
+  ["access", "Free access"],
   ["prohibited", "Prohibited behavior"],
   ["proprietary", "Proprietary rights"],
   ["liability", "Limitation of liability"],
@@ -51,29 +51,16 @@ export default function TermsOfServicePage() {
         </section>
       </div>
 
-      {/* Billing */}
-      <section id="billing">
-        <div>
-          <h2>4. Subscription & Billing</h2>
-          <div>
-            {[
-              { t: 'Auto-Renewal', d: 'Subscriptions renew automatically unless cancelled.' },
-              { t: 'Transparent Pricing', d: 'Price changes are notified 30 days in advance.' },
-              { t: 'Advance Billing', d: 'Plans are charged monthly or annually in advance.' }
-            ].map((item, i) => (
-              <div key={i}>
-                <h3>{item.t}</h3>
-                <p>{item.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
+      <section id="access">
+        <h2>4. Free access</h2>
+        <p>BizFlow includes all business features and add-ons at no charge. You do not need a payment method to use BizFlow.</p>
+        <p>Businesses set their own prices for goods and services they sell through BizFlow.</p>
       </section>
 
       {/* Prohibited */}
       <section id="prohibited">
         <div>
-          <h2>6. Prohibited Behavior</h2>
+          <h2>5. Prohibited Behavior</h2>
         </div>
         <div>
           {[

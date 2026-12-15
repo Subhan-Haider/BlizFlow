@@ -37,7 +37,7 @@ export default function HomePage() {
             Run your business<br className="hidden sm:block" /> in one place.
           </h1>
           <p className="mt-6 max-w-md text-base leading-relaxed text-stone-600 sm:text-lg">
-            Send invoices, manage clients, and track inventory from one workspace.
+            Send invoices, manage clients, and track inventory from one workspace. Every business feature is included for free.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
             <PublicAccountLink

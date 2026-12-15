@@ -42,8 +42,6 @@ export function SettingsTab({ user }: { user: any }) {
     sessionTimeout: 30, // minutes
 
     // Feature Flags
-    enableSubscriptions: true,
-    enableTrial: true,
     enablePayments: true,
     enableAI: true,
 

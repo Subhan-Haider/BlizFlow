@@ -32,7 +32,8 @@ class PromoCodeService {
   async validatePromoCode(
     code: string,
     amount: number,
-    userId?: string
+    userId?: string,
+    target: 'invoice' | 'product' = 'product'
   ): Promise<PromoCodeValidationResult> {
     try {
       if (!code || code.trim().length === 0) {
@@ -100,11 +101,10 @@ class PromoCodeService {
         };
       }
 
-      // Check if applicable to subscription
-      if (promoCode.applicableTo !== 'all' && promoCode.applicableTo !== 'subscription') {
+      if (promoCode.applicableTo !== 'all' && promoCode.applicableTo !== target) {
         return {
           valid: false,
-          error: 'This promo code is not applicable to subscriptions',
+          error: 'This promo code does not apply to this purchase',
         };
       }
 

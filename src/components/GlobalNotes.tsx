@@ -12,14 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Plus, StickyNote, Trash2, Edit, Save, X, Search, FileText, GripVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import dynamic from 'next/dynamic';
-import { usePathname } from 'next/navigation';
 import { useFeatureAccess } from '@/hooks/useFeatureAccess';
 
 const ReactMarkdown = dynamic(() => import('react-markdown'));
 
 export function GlobalNotes() {
   const { user } = useUser();
-  const pathname = usePathname();
   const { hasAccess, loading: accessLoading } = useFeatureAccess('notes');
   const [isOpen, setIsOpen] = useState(false); // Closed by default as per user request
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -387,10 +385,6 @@ export function GlobalNotes() {
 
   if (!user) return null;
 
-  // Don't render GlobalNotes on subscription or billing page - hide to avoid showing feature lock card or UI clutter
-  if (pathname === '/subscription' || pathname === '/billing') {
-    return null;
-  }
 
   // If user doesn't have access to notes feature, don't show the component at all
   // This prevents the Feature Locked card from appearing as a persistent element

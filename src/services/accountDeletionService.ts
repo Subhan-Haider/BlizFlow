@@ -9,7 +9,6 @@ export interface AccountDeletionRequest {
   scheduledDeletionDate: Date;
   status: 'pending' | 'cancelled' | 'completed';
   reason?: string;
-  hasUsedTrial: boolean;
   cancelledAt?: Date;
 }
 
@@ -24,9 +23,6 @@ export async function requestAccountDeletion(
   reason?: string
 ): Promise<{ success: boolean; scheduledDate?: Date; error?: string }> {
   try {
-    // Check if user has used trial
-    const hasUsedTrial = await checkIfUserUsedTrial(userId);
-
     const requestedAt = new Date();
     const scheduledDeletionDate = new Date(requestedAt.getTime() + DELETION_DELAY_DAYS * 24 * 60 * 60 * 1000);
 
@@ -37,7 +33,6 @@ export async function requestAccountDeletion(
       scheduledDeletionDate,
       status: 'pending',
       reason,
-      hasUsedTrial,
     };
 
     // Store deletion request
@@ -51,18 +46,8 @@ export async function requestAccountDeletion(
     await updateDoc(doc(db, 'users', userId), {
       deletionRequested: true,
       deletionScheduledDate: Timestamp.fromDate(scheduledDeletionDate),
-      hasUsedTrial: hasUsedTrial, // Store this to prevent trial reuse
       updatedAt: serverTimestamp(),
     });
-
-    // Store email in deletedAccounts collection to track trial usage
-    await setDoc(doc(db, 'deletedAccounts', email.toLowerCase()), {
-      email: email.toLowerCase(),
-      deletedAt: Timestamp.fromDate(scheduledDeletionDate),
-      hasUsedTrial: hasUsedTrial,
-      userId: userId,
-      createdAt: serverTimestamp(),
-    }, { merge: true });
 
     return { success: true, scheduledDate: scheduledDeletionDate };
   } catch (error: any) {
@@ -128,94 +113,11 @@ export async function getAccountDeletionStatus(userId: string): Promise<AccountD
       scheduledDeletionDate: data.scheduledDeletionDate?.toDate() || new Date(),
       status: data.status,
       reason: data.reason,
-      hasUsedTrial: data.hasUsedTrial || false,
       cancelledAt: data.cancelledAt?.toDate(),
     };
   } catch (error: any) {
     console.error('Error getting account deletion status:', error);
     return null;
-  }
-}
-
-/**
- * Check if email has been used before (to prevent free trial reuse)
- */
-export async function hasEmailBeenUsed(email: string): Promise<{ used: boolean; hasUsedTrial: boolean }> {
-  try {
-    const emailLower = email.toLowerCase();
-    
-    // Check deleted accounts
-    const deletedAccountRef = doc(db, 'deletedAccounts', emailLower);
-    const deletedAccountDoc = await getDoc(deletedAccountRef);
-    
-    if (deletedAccountDoc.exists()) {
-      const data = deletedAccountDoc.data();
-      return {
-        used: true,
-        hasUsedTrial: data.hasUsedTrial || false,
-      };
-    }
-
-    // Check active users
-    const usersQuery = query(collection(db, 'users'), where('email', '==', emailLower));
-    const usersSnapshot = await getDocs(usersQuery);
-    
-    if (!usersSnapshot.empty) {
-      // Check if user has used trial
-      const userDoc = usersSnapshot.docs[0];
-      const userData = userDoc.data();
-      
-      // Check subscriptions for trial usage
-      const subscriptionsQuery = query(
-        collection(db, 'users', userDoc.id, 'subscriptions'),
-        where('status', 'in', ['trial', 'expired', 'cancelled', 'active'])
-      );
-      const subscriptionsSnapshot = await getDocs(subscriptionsQuery);
-      
-      let hasUsedTrial = false;
-      subscriptionsSnapshot.forEach((subDoc) => {
-        const subData = subDoc.data();
-        if (subData.status === 'trial' || subData.trialEndDate) {
-          hasUsedTrial = true;
-        }
-      });
-
-      return {
-        used: true,
-        hasUsedTrial,
-      };
-    }
-
-    return { used: false, hasUsedTrial: false };
-  } catch (error: any) {
-    console.error('Error checking email usage:', error);
-    return { used: false, hasUsedTrial: false };
-  }
-}
-
-/**
- * Check if user has used trial before
- */
-async function checkIfUserUsedTrial(userId: string): Promise<boolean> {
-  try {
-    const subscriptionsQuery = query(
-      collection(db, 'users', userId, 'subscriptions'),
-      where('status', 'in', ['trial', 'expired', 'cancelled', 'active'])
-    );
-    const subscriptionsSnapshot = await getDocs(subscriptionsQuery);
-    
-    let hasUsedTrial = false;
-    subscriptionsSnapshot.forEach((doc) => {
-      const data = doc.data();
-      if (data.status === 'trial' || data.trialEndDate) {
-        hasUsedTrial = true;
-      }
-    });
-
-    return hasUsedTrial;
-  } catch (error) {
-    console.error('Error checking trial usage:', error);
-    return false;
   }
 }
 

@@ -543,13 +543,6 @@ export const emailNotifications = {
   paymentFailed: (data: EmailNotificationData & { amount: string; reason?: string; invoiceNumber?: string }) =>
     sendEmailNotification('payment_failed', { ...data, variables: { ...data.variables, ...data } }),
 
-  subscriptionPaymentReceived: (data: EmailNotificationData & { amount: string; plan: string; subscriptionId?: string }) =>
-    sendEmailNotification('payment_received', {
-      ...data,
-      subject: data.subject || `Payment Received - ${data.variables?.plan || 'Subscription'}`,
-      variables: { ...data.variables, ...data }
-    }),
-
   sendAutomatedEmail: (data: { to: string; templateId: string; variables: Record<string, any> }) => {
     if (data.templateId === 'store_visit') {
       return sendEmailNotification('store_visit', data);

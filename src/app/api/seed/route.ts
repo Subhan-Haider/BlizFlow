@@ -15,22 +15,12 @@ export async function POST(request: NextRequest) {
 
     const results: Record<string, { seeded: number; skipped: number; errors: number }> = {};
 
-    // 1. Seed Subscription Plans
-    results.subscriptionPlans = await seedSubscriptionPlans(adminDb);
-
-    // 2. Seed System Settings
     results.systemSettings = await seedSystemSettings(adminDb);
 
-    // 3. Seed Email Templates
     results.emailTemplates = await seedEmailTemplates(adminDb);
 
-    // 4. Seed Default Add-ons
     results.addons = await seedAddons(adminDb);
 
-    // 5. Seed Plan Features
-    results.planFeatures = await seedPlanFeatures(adminDb);
-
-    // 6. Seed Help Articles
     results.helpArticles = await seedHelpArticles(adminDb);
 
     // Calculate totals
@@ -59,132 +49,6 @@ export async function POST(request: NextRequest) {
 // To save space and time, I'm just correcting the imports and main function logic as helpers are pure firestore ops.
 // Wait, I need to include the helper functions otherwise I break the file.
 
-// Seed Subscription Plans
-async function seedSubscriptionPlans(db: FirebaseFirestore.Firestore) {
-  const plans = [
-    {
-      id: 'free',
-      name: 'Free',
-      price: 0,
-      currency: 'USD',
-      interval: 'month',
-      features: [
-        'Up to 5 invoices/month',
-        'Basic reporting',
-        'Email support',
-        '1 user',
-      ],
-      limits: {
-        invoices: 5,
-        clients: 10,
-        products: 20,
-        storage: 100, // MB
-        staff: 0,
-      },
-      enabled: true,
-      order: 0,
-    },
-    {
-      id: 'basic',
-      name: 'Basic',
-      price: 9.99,
-      currency: 'USD',
-      interval: 'month',
-      features: [
-        'Up to 50 invoices/month',
-        'Basic reporting',
-        'Email support',
-        '1 staff member',
-        'Expense tracking',
-      ],
-      limits: {
-        invoices: 50,
-        clients: 100,
-        products: 100,
-        storage: 500, // MB
-        staff: 1,
-      },
-      enabled: true,
-      order: 1,
-    },
-    {
-      id: 'standard',
-      name: 'Standard',
-      price: 29.99,
-      currency: 'USD',
-      interval: 'month',
-      features: [
-        'Unlimited invoices',
-        'Advanced reporting',
-        'Priority support',
-        '3 staff members',
-        'Expense tracking',
-        'POS system',
-        'CRM',
-      ],
-      limits: {
-        invoices: -1, // Unlimited
-        clients: -1,
-        products: -1,
-        storage: 2000, // MB
-        staff: 3,
-      },
-      enabled: true,
-      order: 2,
-    },
-    {
-      id: 'premium',
-      name: 'Premium',
-      price: 79.99,
-      currency: 'USD',
-      interval: 'month',
-      features: [
-        'Everything in Standard',
-        'Unlimited staff',
-        'White-label branding',
-        'API access',
-        'Dedicated support',
-        'Custom integrations',
-      ],
-      limits: {
-        invoices: -1,
-        clients: -1,
-        products: -1,
-        storage: 10000, // MB
-        staff: -1, // Unlimited
-      },
-      enabled: true,
-      order: 3,
-    },
-  ];
-
-  let seeded = 0, skipped = 0, errors = 0;
-
-  for (const plan of plans) {
-    try {
-      const docRef = db.collection('subscriptionPlans').doc(plan.id);
-      const doc = await docRef.get();
-
-      if (doc.exists) {
-        skipped++;
-        continue;
-      }
-
-      await docRef.set({
-        ...plan,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-      seeded++;
-    } catch (e) {
-      console.error(`Error seeding plan ${plan.id}:`, e);
-      errors++;
-    }
-  }
-
-  return { seeded, skipped, errors };
-}
-
 // Seed System Settings
 async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
   const settings = [
@@ -196,33 +60,6 @@ async function seedSystemSettings(db: FirebaseFirestore.Firestore) {
       timezone: 'UTC',
       currency: 'USD',
       dateFormat: 'MM/DD/YYYY',
-    },
-    {
-      id: 'subscriptionVisibility',
-      showPricing: true,
-      showFreePlan: true,
-      showTrialOption: true,
-      trialDays: 14,
-    },
-    {
-      id: 'freeSubscription',
-      enabled: true,
-      features: {
-        invoices: { enabled: true, limit: 5 },
-        clients: { enabled: true, limit: 10 },
-        products: { enabled: true, limit: 20 },
-        expenses: { enabled: true, limit: 10 },
-        staff: { enabled: false, limit: 0 },
-        pos: { enabled: false },
-        crm: { enabled: false },
-        reports: { enabled: true, limit: 3 },
-      },
-    },
-    {
-      id: 'subscriptionLimits',
-      basic: { staff: 1, invoices: 50, clients: 100, products: 100 },
-      standard: { staff: 3, invoices: -1, clients: -1, products: -1 },
-      premium: { staff: -1, invoices: -1, clients: -1, products: -1 },
     },
     {
       id: 'emailSettings',
@@ -421,8 +258,8 @@ async function seedAddons(db: FirebaseFirestore.Firestore) {
       slug: 'payroll-management',
       description: 'Complete payroll solution with tax calculations, pay slip generation, and more.',
       category: 'hr',
-      price: 19.99,
-      pricingType: 'monthly',
+      price: 0,
+      pricingType: 'free',
       icon: '💰',
       features: ['Salary management', 'Tax calculations', 'Pay slip generation', 'Payroll reports'],
       enabled: true,
@@ -433,8 +270,8 @@ async function seedAddons(db: FirebaseFirestore.Firestore) {
       slug: 'pos-system',
       description: 'Point of Sale system with inventory, receipts, and payment processing.',
       category: 'sales',
-      price: 14.99,
-      pricingType: 'monthly',
+      price: 0,
+      pricingType: 'free',
       icon: '🛒',
       features: ['Product catalog', 'Receipt printing', 'Payment processing', 'Daily reports'],
       enabled: true,
@@ -445,8 +282,8 @@ async function seedAddons(db: FirebaseFirestore.Firestore) {
       slug: 'crm',
       description: 'Customer Relationship Management with leads, deals, and pipeline management.',
       category: 'sales',
-      price: 9.99,
-      pricingType: 'monthly',
+      price: 0,
+      pricingType: 'free',
       icon: '🤝',
       features: ['Lead management', 'Deal pipeline', 'Contact management', 'Activity tracking'],
       enabled: true,
@@ -457,8 +294,8 @@ async function seedAddons(db: FirebaseFirestore.Firestore) {
       slug: 'inventory-management',
       description: 'Track stock levels, manage suppliers, and automate reordering.',
       category: 'operations',
-      price: 9.99,
-      pricingType: 'monthly',
+      price: 0,
+      pricingType: 'free',
       icon: '📦',
       features: ['Stock tracking', 'Low stock alerts', 'Supplier management', 'Barcode scanning'],
       enabled: true,
@@ -515,50 +352,6 @@ async function seedAddons(db: FirebaseFirestore.Firestore) {
       seeded++;
     } catch (e) {
       console.error(`Error seeding addon ${addon.slug}:`, e);
-      errors++;
-    }
-  }
-
-  return { seeded, skipped, errors };
-}
-
-// Seed Plan Features
-async function seedPlanFeatures(db: FirebaseFirestore.Firestore) {
-  const features = [
-    { id: 'invoicing', name: 'Invoicing', description: 'Create and send professional invoices', plans: ['free', 'basic', 'standard', 'premium'] },
-    { id: 'expenses', name: 'Expense Tracking', description: 'Track business expenses', plans: ['basic', 'standard', 'premium'] },
-    { id: 'clients', name: 'Client Management', description: 'Manage client database', plans: ['free', 'basic', 'standard', 'premium'] },
-    { id: 'products', name: 'Product Catalog', description: 'Manage products and services', plans: ['free', 'basic', 'standard', 'premium'] },
-    { id: 'reports', name: 'Reports', description: 'Business reports and analytics', plans: ['basic', 'standard', 'premium'] },
-    { id: 'pos', name: 'Point of Sale', description: 'POS system for retail', plans: ['standard', 'premium'] },
-    { id: 'crm', name: 'CRM', description: 'Customer relationship management', plans: ['standard', 'premium'] },
-    { id: 'payroll', name: 'Payroll', description: 'Employee payroll management', plans: ['standard', 'premium'] },
-    { id: 'staff', name: 'Staff Management', description: 'Invite and manage staff members', plans: ['basic', 'standard', 'premium'] },
-    { id: 'api', name: 'API Access', description: 'Access to REST API', plans: ['premium'] },
-    { id: 'whitelabel', name: 'White-label', description: 'Custom branding', plans: ['premium'] },
-    { id: 'integrations', name: 'Integrations', description: 'Third-party integrations', plans: ['standard', 'premium'] },
-  ];
-
-  let seeded = 0, skipped = 0, errors = 0;
-
-  for (const feature of features) {
-    try {
-      const docRef = db.collection('planFeatures').doc(feature.id);
-      const doc = await docRef.get();
-
-      if (doc.exists) {
-        skipped++;
-        continue;
-      }
-
-      await docRef.set({
-        ...feature,
-        createdAt: Timestamp.now(),
-        updatedAt: Timestamp.now(),
-      });
-      seeded++;
-    } catch (e) {
-      console.error(`Error seeding feature ${feature.id}:`, e);
       errors++;
     }
   }
@@ -645,11 +438,9 @@ export async function GET() {
     }
 
     const collections = [
-      'subscriptionPlans',
       'systemSettings',
       'emailTemplates',
       'addons',
-      'planFeatures',
       'helpArticles',
     ];
 

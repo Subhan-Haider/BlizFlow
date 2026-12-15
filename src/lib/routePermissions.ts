@@ -47,7 +47,6 @@ export const routeFeatureMap: Record<string, string> = {
   // System (Always restricted for staff)
   '/settings': 'settings',
   '/admin': 'admin',
-  '/subscription': 'billing',
 };
 
 /**
@@ -76,7 +75,6 @@ export function isAlwaysRestricted(pathname: string): boolean {
   const alwaysRestricted = [
     '/settings',
     '/admin',
-    '/subscription',
   ];
 
   return alwaysRestricted.some(path => pathname.startsWith(path));

@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { User, Mail, Phone, MapPin, Calendar, Save, Camera, Lock, Eye, EyeOff, Shield, CreditCard, AlertCircle, Monitor, MessageSquare, Bell, Megaphone, LogOut, Wallet, Cloud, DollarSign, Users, Archive, Trash2, AlertTriangle } from 'lucide-react';
-import subscriptionService from '@/services/subscriptionService';
 import loginActivityService, { LoginActivity } from '@/services/loginActivityService';
 
 
@@ -42,11 +41,6 @@ export default function ProfilePage() {
   const [company, setCompany] = useState('');
   const [bio, setBio] = useState('');
   const [avatar, setAvatar] = useState('');
-
-  // Subscription & Payment
-  const [subscription, setSubscription] = useState<any>(null);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
-  const [trialExpired, setTrialExpired] = useState(false);
 
   // Account Deletion
   const [deletionStatus, setDeletionStatus] = useState<AccountDeletionRequest | null>(null);
@@ -84,7 +78,6 @@ export default function ProfilePage() {
     if (user) {
       loadUserProfile();
       loadUserRole();
-      loadSubscription();
       loadLoginActivities();
       loadAnnouncements();
       checkNotificationPermission();
@@ -230,31 +223,6 @@ export default function ProfilePage() {
       toast.error(error.message || 'Failed to update profile');
     } finally {
       setSaving(false);
-    }
-  };
-
-  const loadSubscription = async () => {
-    if (!user) return;
-
-    setSubscriptionLoading(true);
-    try {
-      const sub = await subscriptionService.getUserSubscription(user.uid);
-      setSubscription(sub);
-
-      // Check if trial expired
-      if (sub?.status === 'trial' && sub?.trialEndDate) {
-        const trialEnd = sub.trialEndDate.toDate();
-        const now = new Date();
-        if (trialEnd <= now) {
-          setTrialExpired(true);
-        }
-      } else if (sub?.status === 'expired') {
-        setTrialExpired(true);
-      }
-    } catch (error) {
-      console.error('Error loading subscription:', error);
-    } finally {
-      setSubscriptionLoading(false);
     }
   };
 
@@ -847,15 +815,11 @@ export default function ProfilePage() {
                       </p>
                       <ul className="text-sm text-red-700 list-disc list-inside space-y-1 mb-2">
                         <li>All your data and files</li>
-                        <li>Your subscription and billing information</li>
                         <li>Your account history and activity</li>
                         <li>Access to all features and services</li>
                       </ul>
                       <p className="text-sm text-red-800 font-semibold">
                         Account deletion takes up to 15 days. You can cancel the request anytime during this period.
-                      </p>
-                      <p className="text-sm text-red-700 mt-2">
-                        <strong>Note:</strong> If you create a new account with the same email after deletion, you will not be eligible for a free trial.
                       </p>
                     </div>
                   </div>

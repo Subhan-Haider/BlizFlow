@@ -1,5 +1,7 @@
 import featureManagementService from '../featureManagementService'
 
+jest.mock('../superAdminService', () => ({ isSuperAdmin: async () => false }))
+
 // Mock Firebase
 jest.mock('@/firebase', () => ({
   db: {},
@@ -41,21 +43,8 @@ describe('FeatureManagementService', () => {
     })
   })
 
-  describe('getDefaultFeaturesForPlan', () => {
-    it('should return features for free plan', () => {
-      const features = featureManagementService.getDefaultFeaturesForPlan('free')
-      
-      expect(Array.isArray(features)).toBe(true)
-    })
-
-    it('should return features for premium plan', () => {
-      const features = featureManagementService.getDefaultFeaturesForPlan('premium')
-      
-      expect(Array.isArray(features)).toBe(true)
-      expect(features.length).toBeGreaterThanOrEqual(
-        featureManagementService.getDefaultFeaturesForPlan('free').length
-      )
-    })
+  it('includes every business feature without plan locks', () => {
+    const features = featureManagementService.getAllAvailableFeatures()
+    expect(features.every(feature => feature.enabled && !feature.locked)).toBe(true)
   })
 })
-

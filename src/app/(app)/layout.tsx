@@ -1,7 +1,7 @@
 'use client';
 
 import { useUser } from '@/firebase/auth/use-user';
-import { needsTwoFactor, signInDestination, twoFactorDestination } from '@/firebase/auth/two-factor';
+import { FactorCheckError, needsTwoFactor, signInDestination, twoFactorDestination } from '@/firebase/auth/two-factor';
 import { WorkspaceAccountContext, useWorkspaceAccountSnapshot } from '@/firebase/auth/workspace-account';
 import { useRouter, usePathname } from 'next/navigation';
 import { useState, useRef, useEffect } from 'react';
@@ -151,7 +151,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const uid = user?.uid;
-  const [factorCheck, setFactorCheck] = useState<{ uid: string; result: 'ready' | 'required' | 'error' } | null>(null);
+  const [factorAttempt, setFactorAttempt] = useState(0);
+  const [factorCheck, setFactorCheck] = useState<{ uid: string; result: 'ready' | 'required' | 'error'; message?: string } | null>(null);
   const factorResult = factorCheck?.uid === uid ? factorCheck?.result : undefined;
 
   useEffect(() => {
@@ -160,13 +161,26 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       return;
     }
     let active = true;
-    void needsTwoFactor(uid).then(required => {
+    const check = async () => {
+      if (factorAttempt && auth.currentUser?.uid === uid) {
+        await auth.currentUser.getIdToken(true);
+      }
+      return needsTwoFactor(uid);
+    };
+    void check().then(required => {
       if (active) setFactorCheck({ uid, result: required ? 'required' : 'ready' });
-    }, () => {
-      if (active) setFactorCheck({ uid, result: 'error' });
+    }, (error: unknown) => {
+      if (!active) return;
+      const status = error instanceof FactorCheckError ? error.status : undefined;
+      const message = status === 401
+        ? 'Your session could not be verified. Try again or sign out and sign back in.'
+        : status === 503
+          ? 'Two-factor verification is unavailable. Contact your administrator to check the Firebase Admin configuration.'
+          : 'We couldn’t check your two-factor settings. Check your connection and try again.';
+      setFactorCheck({ uid, result: 'error', message });
     });
     return () => { active = false; };
-  }, [uid]);
+  }, [uid, factorAttempt]);
 
   useEffect(() => {
     if (factorResult === 'required') router.replace(twoFactorDestination(signInDestination(pathname)));
@@ -375,7 +389,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [router]);
 
-  // Check subscription, role restrictions, and email verification (skip for super admin)
+  // Check role restrictions, and email verification (skip for super admin)
   useEffect(() => {
     let cancelled = false;
     const handleNavigationRestrictions = async () => {
@@ -579,8 +593,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (factorResult === 'error') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center">
-        <p role="alert">We couldn’t check your two-factor settings.</p>
-        <Button onClick={() => window.location.reload()}>Try again</Button>
+        <p role="alert">{factorCheck?.message}</p>
+        <Button onClick={() => {
+          setFactorCheck(null);
+          setFactorAttempt(attempt => attempt + 1);
+        }}>Try again</Button>
         <Button variant="ghost" onClick={handleSignOut}>Sign out</Button>
       </div>
     );

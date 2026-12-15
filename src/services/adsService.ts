@@ -3,7 +3,6 @@ import { db } from '@/firebase';
 
 export type AdType = 'banner' | 'sidebar' | 'popup' | 'inline' | 'video';
 export type AdPosition = 'top' | 'bottom' | 'left' | 'right' | 'center' | 'header' | 'footer';
-export type SubscriptionPlan = 'free' | 'basic' | 'standard' | 'premium';
 
 export interface Ad {
   id?: string;

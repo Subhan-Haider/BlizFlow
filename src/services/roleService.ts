@@ -1,8 +1,5 @@
 import { doc, getDoc, setDoc, updateDoc, collection, query, where, getDocs, Timestamp } from 'firebase/firestore';
 import { db } from '@/firebase';
-import subscriptionService, { SubscriptionPlan } from './subscriptionService';
-import freeSubscriptionService from './freeSubscriptionService';
-import subscriptionLimitsService from './subscriptionLimitsService';
 
 export type UserRole = 'owner' | 'staff' | 'customer' | 'admin' | 'super_admin';
 
@@ -211,71 +208,6 @@ class RoleService {
     } catch (error) {
       console.error('Error getting customers:', error);
       return [];
-    }
-  }
-
-  /**
-   * Check staff limit based on subscription plan
-   */
-  async canAddStaff(ownerId: string): Promise<{ canAdd: boolean; currentCount: number; maxCount: number; plan: SubscriptionPlan }> {
-    try {
-      const staff = await this.getStaff(ownerId);
-      const currentCount = staff.length;
-
-      // Get owner's subscription plan
-      const subscription = await subscriptionService.getUserSubscription(ownerId);
-      const plan: SubscriptionPlan = subscription?.plan || 'free';
-
-      // Define staff limits based on plan
-      let maxCount = 0;
-
-      // Check if user is on free plan and free subscription is enabled
-      if (plan === 'free') {
-        const freeEnabled = await freeSubscriptionService.isEnabled();
-        if (freeEnabled) {
-          const freeSettings = await freeSubscriptionService.getSettings();
-          // If staff feature is enabled in free subscription, use that limit
-          if (freeSettings.features.staff.enabled) {
-            maxCount = freeSettings.features.staff.limit === -1 ? 999999 : freeSettings.features.staff.limit;
-          } else {
-            maxCount = 0; // Staff feature disabled in free plan
-          }
-        } else {
-          maxCount = 0; // Free subscription not enabled, no staff allowed
-        }
-      } else {
-        // For paid plans, use configurable limits from admin settings
-        try {
-          const planLimits = await subscriptionLimitsService.getStaffLimit(plan);
-          maxCount = planLimits === -1 ? 999999 : planLimits;
-        } catch (error) {
-          console.error('Error getting subscription limits, using defaults:', error);
-          // Fallback to default limits if service fails
-          switch (plan) {
-            case 'basic':
-              maxCount = 1;
-              break;
-            case 'standard':
-              maxCount = 2;
-              break;
-            case 'premium':
-              maxCount = 5;
-              break;
-            default:
-              maxCount = 0;
-          }
-        }
-      }
-
-      return {
-        canAdd: currentCount < maxCount,
-        currentCount,
-        maxCount,
-        plan,
-      };
-    } catch (error) {
-      console.error('Error checking staff limit:', error);
-      return { canAdd: false, currentCount: 0, maxCount: 0, plan: 'free' };
     }
   }
 

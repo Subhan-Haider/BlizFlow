@@ -19,7 +19,10 @@ jest.mock('firebase/auth', () => ({
   browserSessionPersistence: 'session', verifyPasswordResetCode: jest.fn(), confirmPasswordReset: jest.fn(),
 }));
 
-beforeEach(() => jest.resetAllMocks());
+beforeEach(() => {
+  jest.resetAllMocks();
+  Object.assign(auth, { currentUser: { uid: 'example' } });
+});
 
 it('remembers both login preferences and selects the matching storage', async () => {
   for (const remember of [false, true]) {
@@ -91,4 +94,28 @@ it('only redirects on a confirmed password update', async () => {
   fireEvent.click(screen.getByText('Update password'));
   await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/sign-in'));
   expect(confirmPasswordReset).toHaveBeenCalledWith(auth, 'sample', 'sample123');
+});
+
+it('uses authenticated status when Firestore reads fail and rejects unknown status', async () => {
+  (getDocFromServer as jest.Mock).mockRejectedValue(new Error('Unavailable'));
+  reply({ required: false, verified: true });
+  reply({ required: true, verified: false });
+  reply({});
+  reply({ error: 'Unavailable' }, false);
+  await expect(needsTwoFactor('example')).resolves.toBe(false);
+  await expect(needsTwoFactor('example')).resolves.toBe(true);
+  await expect(needsTwoFactor('example')).rejects.toThrow('Invalid two-factor status');
+  await expect(needsTwoFactor('example')).rejects.toThrow('Unavailable');
+});
+
+it('does not accept another account’s verification', async () => {
+  (getDocFromServer as jest.Mock).mockRejectedValue(new Error('Unavailable'));
+  await expect(needsTwoFactor('other')).rejects.toMatchObject({ status: 401 });
+  expect(emailRequest).not.toHaveBeenCalled();
+});
+
+it('does not require Admin credentials for a confirmed disabled factor', async () => {
+  (getDocFromServer as jest.Mock).mockResolvedValue({ exists: () => true, data: () => ({ enabled: false }) });
+  await expect(needsTwoFactor('example')).resolves.toBe(false);
+  expect(emailRequest).not.toHaveBeenCalled();
 });

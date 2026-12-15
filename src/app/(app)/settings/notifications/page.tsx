@@ -26,7 +26,6 @@ export default function NotificationsSettingsPage() {
     clientAdded: true,
     expenseAdded: false,
     reportReady: true,
-    subscriptionExpiring: true,
     systemUpdates: true,
     marketingEmails: false,
   });
@@ -225,17 +224,6 @@ export default function NotificationsSettingsPage() {
             />
           </div>
 
-          <div className="flex items-center justify-between">
-            <div>
-              <Label htmlFor="subscription-expiring">Subscription Expiring</Label>
-              <p className="text-sm text-muted-foreground">When subscription is about to expire</p>
-            </div>
-            <Switch
-              id="subscription-expiring"
-              checked={settings.subscriptionExpiring}
-              onCheckedChange={(checked) => setSettings({ ...settings, subscriptionExpiring: checked })}
-            />
-          </div>
 
           <div className="flex items-center justify-between">
             <div>

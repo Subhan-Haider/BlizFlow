@@ -172,59 +172,6 @@ Thank you for your business!`,
     });
   });
 
-  // SUBSCRIPTION THEMES (15 themes)
-  const subscriptionThemes = [
-    { id: 'subscription-1', name: 'Subscription Activated', style: 'colorful' as const, emoji: '🎉' },
-    { id: 'subscription-2', name: 'Subscription Expired', style: 'minimal' as const, emoji: '⚠️' },
-    { id: 'subscription-3', name: 'Trial Ending', style: 'modern' as const, emoji: '⏰' },
-    { id: 'subscription-4', name: 'Renewal Reminder', style: 'professional' as const, emoji: '📅' },
-    { id: 'subscription-5', name: 'Free Subscription', style: 'colorful' as const, emoji: '🎁' },
-    { id: 'subscription-6', name: 'Plan Upgrade', style: 'modern' as const, emoji: '⬆️' },
-    { id: 'subscription-7', name: 'Plan Downgrade', style: 'minimal' as const, emoji: '⬇️' },
-    { id: 'subscription-8', name: 'Payment Failed', style: 'professional' as const, emoji: '❌' },
-    { id: 'subscription-9', name: 'Payment Success', style: 'colorful' as const, emoji: '✅' },
-    { id: 'subscription-10', name: 'Cancellation', style: 'minimal' as const, emoji: '👋' },
-    { id: 'subscription-11', name: 'Reactivated', style: 'modern' as const, emoji: '🔄' },
-    { id: 'subscription-12', name: 'Expiration Warning', style: 'professional' as const, emoji: '⚠️' },
-    { id: 'subscription-13', name: 'Premium Features', style: 'colorful' as const, emoji: '⭐' },
-    { id: 'subscription-14', name: 'Billing Update', style: 'minimal' as const, emoji: '💳' },
-    { id: 'subscription-15', name: 'Subscription Status', style: 'modern' as const, emoji: '📊' },
-  ];
-
-  subscriptionThemes.forEach(theme => {
-    themes.push({
-      id: theme.id,
-      name: theme.name,
-      category: 'Subscription',
-      description: `${theme.name} email template`,
-      trigger: 'subscription_activated',
-      html: generateThemeHTML(
-        theme.style,
-        `<h1>${theme.emoji} ${theme.name}</h1>`,
-        `
-        <p>Hello {{name}},</p>
-        <p>Your {{plan}} subscription status has been updated.</p>
-        <div class="success-box">
-          <p>You now have access to all premium features. Start exploring!</p>
-        </div>
-        <p>Thank you for choosing BizFlow!</p>
-        `,
-        'Go to Dashboard',
-        '{{appUrl}}/dashboard'
-      ),
-      text: `${theme.name}
-
-Hello {{name}},
-
-Your {{plan}} subscription status has been updated.
-
-You now have access to all premium features.
-
-Thank you for choosing BizFlow!`,
-      variables: ['name', 'plan', 'appUrl'],
-    });
-  });
-
   // MARKETING THEMES (20 themes)
   const marketingThemes = [
     { id: 'marketing-1', name: 'Promotional Offer', style: 'colorful' as const },
@@ -264,12 +211,12 @@ Thank you for choosing BizFlow!`,
         <div class="highlight">
           <p style="font-size: 36px; font-weight: bold; text-align: center; margin: 20px 0;">{{discount}}% OFF</p>
         </div>
-        <p>We're offering you an exclusive discount on our premium plans!</p>
+        <p>We're offering you an exclusive discount on your next order!</p>
         <p>Use code: <strong>{{promoCode}}</strong></p>
         <p>This offer expires on {{expiryDate}}.</p>
         `,
         'Claim Offer',
-        '{{appUrl}}/subscription'
+        '{{appUrl}}'
       ),
       text: `Special Offer Just For You!
 
@@ -279,7 +226,7 @@ We're offering you an exclusive {{discount}}% discount!
 
 Use code: {{promoCode}}
 
-Claim your offer: {{appUrl}}/subscription
+Claim your offer: {{appUrl}}
 
 This offer expires on {{expiryDate}}.`,
       variables: ['name', 'discount', 'promoCode', 'expiryDate', 'appUrl'],
@@ -500,6 +447,6 @@ export function getThemesByTrigger(trigger: string): EmailTheme[] {
 
 // Get all categories
 export function getCategories(): string[] {
-  return ['Welcome', 'Invoice', 'Subscription', 'Marketing', 'Notification', 'Security', 'Support', 'Engagement'];
+  return ['Welcome', 'Invoice', 'Marketing', 'Notification', 'Security', 'Support', 'Engagement'];
 }
 

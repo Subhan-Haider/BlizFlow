@@ -537,7 +537,7 @@ The BizFlow Team`;
                         </span>
                         <span className="text-xs">
                           {code.applicableTo === 'all' ? 'All Products' : 
-                           code.applicableTo === 'subscription' ? 'Subscriptions Only' :
+                           code.applicableTo === 'subscription' ? 'Retired offer' :
                            code.applicableTo === 'invoice' ? 'Invoices Only' : 'Products Only'}
                         </span>
                       </div>
@@ -695,7 +695,7 @@ The BizFlow Team`;
                   <Input
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    placeholder="20% off on all subscriptions"
+                    placeholder="20% off all products"
                     required
                   />
                 </div>
@@ -786,7 +786,6 @@ The BizFlow Team`;
                       title="Select where promo code applies"
                     >
                       <option value="all">All</option>
-                      <option value="subscription">Subscriptions Only</option>
                       <option value="invoice">Invoices Only</option>
                       <option value="product">Products Only</option>
                     </select>

@@ -162,51 +162,6 @@ Thank you for your business!`,
     // Add 14 more invoice themes...
   ],
 
-  // Subscription (12 themes)
-  subscription: [
-    {
-      id: 'subscription-1',
-      name: 'Subscription Activated',
-      category: 'Subscription',
-      description: 'Celebratory subscription activation email',
-      html: renderPremiumEmail(`
-  <div class="container" style="${emailStyles.container}">
-    <div class="header" style="${emailStyles.header}">
-      <h1 style="${emailStyles.heading}">🎉 Your Subscription is Active!</h1>
-    </div>
-    <div class="content" style="${emailStyles.content}">
-      <p>Hello {{name}},</p>
-      <p>Great news! Your {{plan}} subscription is now active.</p>
-      <p>You now have access to all premium features. Start exploring!</p>
-      <a href="{{appUrl}}/dashboard" class="button" style="${emailStyles.button}">Go to Dashboard</a>
-      <p>Thank you for choosing BizFlow!</p>
-    </div>
-    <div class="footer" style="${emailStyles.footer}">
-      <p>© 2024 BizFlow</p>
-    </div>
-  </div>
-`, `<style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-    .container { max-width: 600px; margin: 0 auto; background: #ffffff; }
-    .header { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white; padding: 40px 20px; text-align: center; }
-    .content { padding: 40px 30px; }
-    .button { display: inline-block; padding: 14px 30px; background: #11998e; color: white; text-decoration: none; border-radius: 5px; }
-    .footer { background: #f5f5f5; padding: 20px; text-align: center; color: #666; font-size: 12px; }
-  </style>`),
-      text: `Your Subscription is Active!
-
-Hello {{name}},
-
-Great news! Your {{plan}} subscription is now active.
-
-You now have access to all premium features. Start exploring: {{appUrl}}/dashboard
-
-Thank you for choosing BizFlow!`,
-      variables: ['name', 'plan', 'appUrl'],
-    },
-    // Add 11 more subscription themes...
-  ],
-
   // Marketing (20 themes)
   marketing: [
     {
@@ -222,7 +177,7 @@ Thank you for choosing BizFlow!`,
     <div class="content" style="${emailStyles.content}">
       <p>Hello {{name}},</p>
       <div class="discount">{{discount}}% OFF</div>
-      <p>We're offering you an exclusive discount on our premium plans!</p>
+      <p>We're offering you an exclusive discount on your next order!</p>
       <p>Use code: <strong>{{promoCode}}</strong></p>
       <a href="https://support.subhanh.com/" class="button" style="${emailStyles.button}">Contact support</a>
       <p>This offer expires on {{expiryDate}}.</p>
@@ -448,7 +403,6 @@ export function getThemesByCategory(category: string): EmailTheme[] {
   const categoryMap: Record<string, string> = {
     'Welcome': 'welcome',
     'Invoice': 'invoice',
-    'Subscription': 'subscription',
     'Marketing': 'marketing',
     'Notification': 'notification',
     'Security': 'security',
@@ -482,6 +436,6 @@ export function getAllThemes(): EmailTheme[] {
  * Get all categories
  */
 export function getCategories(): string[] {
-  return ['Welcome', 'Invoice', 'Subscription', 'Marketing', 'Notification', 'Security', 'Support', 'Engagement'];
+  return ['Welcome', 'Invoice', 'Marketing', 'Notification', 'Security', 'Support', 'Engagement'];
 }
 

@@ -28,7 +28,6 @@ type EmailPurpose =
   | 'notifications'
   | 'systemAlerts'
   | 'promoCodes'
-  | 'subscriptionEmails'
   | 'backupNotifications'
   | 'trialExpiration'
   | 'paymentReceipts'
@@ -55,8 +54,6 @@ type EmailPurpose =
   | 'achievementUnlocked'
   | 'birthdayGreeting'
   | 'anniversaryGreeting'
-  | 'renewalReminder'
-  | 'expirationWarning'
   | 'faceVerificationRequest'
   | 'faceVerificationApproved'
   | 'faceVerificationRejected'
@@ -108,13 +105,13 @@ class EmailRoutingService {
         // Auto-enable all disabled email types and convert SendGrid to SMTP
         const allEmailTypes: EmailPurpose[] = [
           'marketing', 'adminInvitation', 'invoiceSending', 'otpVerification', 'emailVerification', 'passwordReset',
-          'notifications', 'systemAlerts', 'promoCodes', 'subscriptionEmails', 'backupNotifications',
+          'notifications', 'systemAlerts', 'promoCodes', 'backupNotifications',
           'trialExpiration', 'paymentReceipts', 'orderCancelled', 'orderShipped', 'orderDelivered',
           'refundIssued', 'accountSuspended', 'accountReactivated', 'supportTicketCreated', 'supportTicketResolved',
           'reviewRequest', 'abandonedCart', 'lowStockAlert', 'paymentFailed', 'paymentReminder',
           'invoiceOverdue', 'clientWelcome', 'staffInvitation', 'customerInvitation', 'contractExpiring',
           'maintenanceNotification', 'securityAlert', 'achievementUnlocked', 'birthdayGreeting',
-          'anniversaryGreeting', 'renewalReminder', 'expirationWarning',
+          'anniversaryGreeting',
           'faceVerificationRequest', 'faceVerificationApproved', 'faceVerificationRejected',
           'attendanceCheckIn', 'attendanceCheckOut', 'taskAssigned', 'taskCompleted',
           'projectCreated', 'projectUpdated', 'clientCreated', 'clientUpdated',
@@ -155,7 +152,6 @@ class EmailRoutingService {
           notifications: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           systemAlerts: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           promoCodes: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
-          subscriptionEmails: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           backupNotifications: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           trialExpiration: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           paymentReceipts: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
@@ -182,8 +178,6 @@ class EmailRoutingService {
           achievementUnlocked: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           birthdayGreeting: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
           anniversaryGreeting: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
-          renewalReminder: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
-          expirationWarning: { enabled: true, provider: 'smtp', fallbackProvider: 'none' },
         };
       }
 

@@ -22,13 +22,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { FileText, Users, DollarSign, AlertCircle, TrendingUp, ArrowRight, Activity, Box, Package, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { formatDistanceToNow } from 'date-fns';
 import { SimpleChart } from '@/components/dashboard/simple-chart';
 import { StatCard } from '@/components/professional/StatCard';
 import { CardSkeleton } from '@/components/professional/LoadingSkeleton';
-import { EmptyState } from '@/components/professional/EmptyState';
+import { EmptyInvoices } from '@/components/dashboard/EmptyInvoices';
 
 import { Bot, Loader2, Zap } from 'lucide-react';
 import { toast } from 'sonner';
@@ -53,7 +52,6 @@ function invoiceTime(invoice: any) {
 }
 
 export default function DashboardPage() {
-  const router = useRouter();
   const { user } = useUser();
   const account = useWorkspaceAccount();
   const [rechartsLoaded, setRechartsLoaded] = useState(false);
@@ -329,7 +327,7 @@ export default function DashboardPage() {
         <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           {/* Recent Invoices */}
 
-            <Card className="h-full min-w-0 overflow-hidden rounded-2xl border-border/80 shadow-sm">
+            <Card className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-border/80 shadow-sm">
               <CardHeader className="border-b border-border/70 px-4 py-4 sm:px-5">
                 <div className="flex items-center justify-between">
                   <div>
@@ -351,24 +349,14 @@ export default function DashboardPage() {
                   </Link>
                 </div>
               </CardHeader>
-              <CardContent className="p-0">
+              <CardContent className="flex min-w-0 flex-1 flex-col p-0">
                 {invoicesLoading ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     <span className="ml-2 text-muted-foreground">Loading invoices...</span>
                   </div>
                 ) : recentInvoices.length === 0 ? (
-                  <div className="p-8">
-                    <EmptyState
-                      icon={FileText}
-                      title="No Invoices Yet"
-                      description="Get started by creating your first invoice to track your revenue."
-                      action={{
-                        label: 'Create Invoice',
-                        onClick: () => router.push('/invoices/new'),
-                      }}
-                    />
-                  </div>
+                  <EmptyInvoices />
                 ) : (
                   <div
                     className="overflow-x-auto w-full overflow-y-auto max-h-80"

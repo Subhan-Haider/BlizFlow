@@ -50,8 +50,6 @@ export async function POST(request: NextRequest) {
       if (trigger === 'marketing_email' || trigger === 'newsletter' || trigger === 'review_request') return 'marketing';
       if (trigger === 'promo_code_created' || trigger === 'promo_code_used') return 'promoCodes';
 
-      // Subscriptions
-      if (trigger.includes('subscription') || trigger === 'trial_ending' || trigger === 'renewal_reminder' || trigger === 'expiration_warning') return 'subscriptionEmails';
 
       // Invoices & Payments
       if (trigger.includes('invoice') || trigger.includes('payment') || trigger === 'refund_issued') return 'invoiceSending';
