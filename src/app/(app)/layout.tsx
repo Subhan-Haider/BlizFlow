@@ -56,7 +56,6 @@ import {
   Receipt,
   GraduationCap,
   UserCircle,
-  UserCog,
   MapPin,
   Bell,
   Sun,
@@ -66,7 +65,6 @@ import {
 import { ConnectionStatus } from '@/components/ConnectionStatus';
 
 import dynamic from 'next/dynamic';
-import { getRequiredFeature, isAlwaysRestricted } from '@/lib/routePermissions';
 import { offlineCache } from '@/lib/offline';
 import { isElectron, getElectronAPI } from '@/lib/desktop';
 import { toast } from 'sonner';
@@ -127,8 +125,8 @@ const menuCategories: SidebarCategory[] = [
     label: 'Customer Portal',
     icon: Users,
     items: [
-      { href: '/customer-portal', label: 'Products', icon: Package, customerOnly: true, feature: 'customer_portal' },
-      { href: '/customer-portal/orders', label: 'My Orders', icon: Package, customerOnly: true, feature: 'customer_orders' },
+      { href: '/customer-portal', label: 'Products', icon: Package, feature: 'customer_portal' },
+      { href: '/customer-portal/orders', label: 'My Orders', icon: Package, feature: 'customer_orders' },
     ],
   },
 
@@ -189,10 +187,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const {
     role: userRole,
     isSuperAdmin,
-    ownerId,
+    storeId,
     avatar,
-    permissions: staffPermissions,
-    deniedPermissions,
     loading: checkingSuperAdmin,
   } = workspaceAccount;
   const [userName, setUserName] = useState<string>('');
@@ -202,7 +198,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => { setMobileMenuOpen(false); }, [pathname]);
 
-  const [hasOwnerAccount, setHasOwnerAccount] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['core', 'business']));
   const [searchQuery, setSearchQuery] = useState('');
@@ -349,19 +344,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [user, userLoading, pathname, router]);
 
-  useEffect(() => {
-    setHasOwnerAccount(false);
-    if (!ownerId || !user?.email) return;
-
-    let cancelled = false;
-    void getDoc(doc(db, 'users', ownerId))
-      .then(snapshot => {
-        if (!cancelled) setHasOwnerAccount(snapshot.exists());
-      })
-      .catch(error => console.error('Error checking owner account:', error));
-    return () => { cancelled = true; };
-  }, [ownerId, user?.email]);
-
   // Set up real-time listener for installed add-ons
 
 
@@ -420,98 +402,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
       if (cancelled) return;
 
-      if ((userRole === 'staff' || userRole === 'customer') && !ownerId && pathname !== '/account-deleted') {
-        router.replace('/account-deleted');
-        return;
+      if (!isSuperAdmin && (pathname === '/admin' || pathname.startsWith('/admin/'))) {
+        router.replace('/dashboard');
       }
-
-      // 2. Super admin - allow access to ALL pages, don't restricted anything else
-      if (isSuperAdmin) {
-        return;
-      }
-
-      // 3. Block staff/employees from accessing restricted pages
-      if (userRole === 'staff' || userRole === 'customer') {
-        // Check if dashboard is denied
-        if (pathname === '/dashboard' && deniedPermissions.includes('dashboard')) {
-          // Dashboard is denied - redirect to first allowed page
-          const firstAllowedPage = menuCategories
-            .flatMap(cat => cat.items)
-            .find(item => {
-              if (!item.feature) return false;
-              if (deniedPermissions.includes(item.feature)) return false;
-              if (userRole === 'staff' || userRole === 'customer') {
-                if (staffPermissions.length === 0) return false;
-                return staffPermissions.includes(item.feature);
-              }
-              return true;
-            });
-
-          if (firstAllowedPage) {
-            router.push(firstAllowedPage.href);
-          } else {
-            router.push('/profile');
-          }
-          return;
-        }
-
-        // Explicitly handle /settings root for staff/customers
-        if (pathname === '/settings' || pathname === '/settings/') {
-          router.push('/settings/profile');
-          return;
-        }
-
-        // Check if path is always restricted (settings, admin, etc.)
-        const allowedSettingsPaths = [
-          '/settings/profile',
-          '/settings/security',
-          '/settings/notifications',
-          '/settings/appearance',
-          '/settings/backup-restore',
-          '/settings/help-center',
-        ];
-
-        const isAllowedSettingsPath = allowedSettingsPaths.some(path => pathname.startsWith(path));
-
-        if ((isAlwaysRestricted(pathname) || pathname.startsWith('/business/invitations')) && !isAllowedSettingsPath) {
-          if (!deniedPermissions.includes('dashboard') && staffPermissions.includes('dashboard')) {
-            router.push('/dashboard');
-          } else {
-            const firstAllowedPage = menuCategories
-              .flatMap(cat => cat.items)
-              .find(item => {
-                if (!item.feature) return false;
-                if (deniedPermissions.includes(item.feature)) return false;
-                if (staffPermissions.length === 0) return false;
-                return staffPermissions.includes(item.feature);
-              });
-            router.push(firstAllowedPage?.href || '/profile');
-          }
-          return;
-        }
-
-        // Feature permission checks
-        if (!isAllowedSettingsPath) {
-          const requiredFeature = getRequiredFeature(pathname);
-          if (requiredFeature) {
-            if (deniedPermissions.includes(requiredFeature) || !staffPermissions.includes(requiredFeature)) {
-              toast.error(deniedPermissions.includes(requiredFeature) ? 'You do not have access to this feature' : 'You do not have permission to access this feature');
-              if (!deniedPermissions.includes('dashboard') && staffPermissions.includes('dashboard')) {
-                router.push('/dashboard');
-              } else {
-                router.push('/profile');
-              }
-              return;
-            }
-          }
-        }
-      }
-
     };
 
     void handleNavigationRestrictions();
     return () => { cancelled = true; };
-  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, ownerId, staffPermissions, deniedPermissions, factorResult]);
+  }, [user, userLoading, checkingSuperAdmin, isSuperAdmin, pathname, router, userRole, factorResult]);
 
   const handleSignOut = async () => {
     try {
@@ -611,7 +509,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
+  if (!user || (!isSuperAdmin && (pathname === '/admin' || pathname.startsWith('/admin/')))) {
     return null;
   }
 
@@ -622,64 +520,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     // Filter items based on permissions
     const filteredItems = categoryItems.filter(item => {
-      if ('customerOnly' in item && item.customerOnly) {
-        return userRole === 'customer' && !isSuperAdmin;
-      }
-      if (isSuperAdmin) return true;
-
-      // Regular users don't see admin panel
-      if (item.href === '/admin') return false;
-
-      // Role-based visibility (using state)
-
-
-      // Admin panel is ONLY for super admins - check before role filtering
-      if (item.href === '/admin' || item.feature === 'admin') {
-        return isSuperAdmin;
-      }
-
-      // Settings is ONLY for owners/admins - check before role filtering
-      if (item.feature === 'settings') {
-        return userRole === 'owner' || userRole === 'admin';
-      }
-
-      if (userRole === 'customer') return false;
-      if (userRole === 'staff') {
-        // If item has a feature, check if user has permission
-        if (item.feature) {
-          // First check if feature is explicitly denied
-          if (deniedPermissions.includes(item.feature)) {
-            return false; // Explicitly denied - never show
-          }
-
-          // Dashboard - respect denied permissions
-          if (item.feature === 'dashboard') {
-            // If dashboard is explicitly denied, never show it
-            if (deniedPermissions.includes('dashboard')) {
-              return false;
-            }
-            // For staff/customers, also check if they have explicit permission
-            return staffPermissions.includes('dashboard');
-          }
-
-          // For all other features, check if user has explicit permission
-          // If no permissions are set, staff/customer sees nothing (owner must grant permissions)
-          if (staffPermissions.length === 0) {
-            return false; // No permissions = no access
-          }
-
-          // Check if user has permission for this specific feature
-          if (!staffPermissions.includes(item.feature)) {
-            return false; // Feature not in allowed permissions
-          }
-        } else {
-          // Items without feature tags - only show if explicitly allowed
-          // For now, hide items without feature tags for staff/customers
-          return false;
-        }
-      }
-
-      // Default: show item if no feature specified (for backward compatibility)
+      if (item.href === '/admin' || item.feature === 'admin') return isSuperAdmin;
+      if (item.href === '/customer-portal') return !!storeId;
       return true;
     }).filter(item => {
       // Apply search filter
@@ -740,9 +582,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="min-w-0 flex-1 lg:max-w-xl">
             <GlobalSearch
-              key={`${user.uid}:${ownerId || user.uid}`}
+              key={user.uid}
               placeholder="Search workspace"
-              workspaceId={ownerId || user.uid}
+              workspaceId={user.uid}
             />
           </div>
 
@@ -809,8 +651,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <span>Profile</span>
                     </Link>
 
-                    {/* Only show settings to owners/admins - never to staff/employees */}
-                    {(userRole === 'owner' || userRole === 'admin') && (
                       <Link
                         href="/settings"
                         onClick={() => setUserMenuOpen(false)}
@@ -819,43 +659,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         <Settings className="h-4 w-4 flex-shrink-0" />
                         <span>Settings</span>
                       </Link>
-                    )}
-
-                    {/* Switch Role Option */}
-                    {(userRole === 'staff' || userRole === 'customer') && hasOwnerAccount && ownerId && !isSuperAdmin && (
-                      <>
-                        <div className="border-t border-border my-1"></div>
-                        <button
-                          onClick={async () => {
-                            setUserMenuOpen(false);
-                            try {
-                              const roleService = (await import('@/services/roleService')).default;
-                              // Switch to owner account by updating role
-                              const userDoc = await getDoc(doc(db, 'users', user.uid));
-                              if (userDoc.exists()) {
-                                const userData = userDoc.data();
-                                // Check if there's an owner account with same email
-                                const ownerDoc = await getDoc(doc(db, 'users', ownerId));
-                                if (ownerDoc.exists()) {
-                                  // Redirect to owner account or switch role
-                                  router.push('/dashboard');
-                                  window.location.reload();
-                                }
-                              }
-                            } catch (error) {
-                              console.error('Error switching to owner account:', error);
-                            }
-                          }}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-accent hover:text-accent-foreground active:bg-accent/80 transition-colors text-left"
-                        >
-                          <UserCog className="h-4 w-4 flex-shrink-0" />
-                          <span>Switch to Owner Account</span>
-                        </button>
-                      </>
-                    )}
-
-
-
                     {/* Separator */}
                     <div className="border-t border-border my-1"></div>
 
@@ -879,7 +682,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="safe-bottom min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-y-contain bg-background p-3 pb-6 sm:p-4 lg:p-6">
           {/* Top Banner Ads */}
           <AdDisplay type="banner" position="top" className="mb-4" />
-          <WorkspaceAccountContext.Provider value={workspaceAccount}>
+          <WorkspaceAccountContext.Provider key={user.uid} value={workspaceAccount}>
             {children}
           </WorkspaceAccountContext.Provider>
           {/* Bottom Banner Ads */}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { updateProfile, reauthenticateWithCredential, EmailAuthProvider } from 'firebase/auth';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
+import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,7 +18,6 @@ import loginActivityService, { LoginActivity } from '@/services/loginActivitySer
 
 import announcementService, { Announcement } from '@/services/announcementService';
 import pushNotificationService from '@/services/pushNotificationService';
-import roleService from '@/services/roleService';
 import passkeyService, { PasskeyCredential } from '@/services/passkeyService';
 import { requestAccountDeletion, cancelAccountDeletion, getAccountDeletionStatus, AccountDeletionRequest } from '@/services/accountDeletionService';
 import Link from 'next/link';
@@ -28,10 +28,10 @@ import { Checkbox } from '@/components/ui/checkbox';
 
 export default function ProfilePage() {
   const { user, loading: userLoading } = useUser();
+  const { role: userRole } = useWorkspaceAccount();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [userRole, setUserRole] = useState<string>('customer');
 
   // Profile fields
   const [name, setName] = useState('');
@@ -77,7 +77,6 @@ export default function ProfilePage() {
 
     if (user) {
       loadUserProfile();
-      loadUserRole();
       loadLoginActivities();
       loadAnnouncements();
       checkNotificationPermission();
@@ -122,18 +121,6 @@ export default function ProfilePage() {
           toast.error('Failed to load profile');
         }
       }
-    }
-  };
-
-  const loadUserRole = async () => {
-    if (!user) return;
-
-    try {
-      const role = await roleService.getUserRole(user.uid);
-      setUserRole(role || 'customer');
-    } catch (error) {
-      console.error('Error loading user role:', error);
-      setUserRole('customer'); // Default fallback
     }
   };
 
@@ -380,19 +367,6 @@ export default function ProfilePage() {
     if (!user) return;
     setLoadingAnnouncements(true);
     try {
-      let userRole = 'customer';
-      try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        if (userDoc.exists()) {
-          userRole = userDoc.data()?.role || 'customer';
-        }
-      } catch (error: any) {
-        // Handle permission errors gracefully - use default role
-        if (error.code !== 'permission-denied' && error.code !== 'permissions-denied') {
-          console.error('Error getting user role:', error);
-        }
-        // Silently use default role 'customer' if permission denied
-      }
       const anns = await announcementService.getAnnouncements(user.uid, userRole);
       setAnnouncements(anns);
       const unread = await announcementService.getUnreadCount(user.uid, userRole);
@@ -693,29 +667,9 @@ export default function ProfilePage() {
             <CardDescription>Manage your account settings</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2">
-            <Link href="/profile/permissions" className="block">
-              <Button variant="outline" className="w-full justify-start">
-                <Shield className="h-4 w-4 mr-2" />
-                My Permissions
-              </Button>
+            <Link href="/settings" className="block rounded-lg border px-4 py-3 text-sm font-medium hover:bg-muted">
+              Business settings
             </Link>
-            {/* Show business settings only for owners/admins */}
-            {(userRole === 'owner' || userRole === 'admin') && (
-              <>
-                <Link href="/settings/backup-restore" className="block">
-                  <Button variant="outline" className="w-full justify-start">
-                    <Archive className="h-4 w-4 mr-2" />
-                    Backup & Restore
-                  </Button>
-                </Link>
-                <Link href="/settings/invitations" className="block">
-                  <Button variant="outline" className="w-full justify-start">
-                    <Users className="h-4 w-4 mr-2" />
-                    Manage Team
-                  </Button>
-                </Link>
-              </>
-            )}
           </CardContent>
         </Card>
 

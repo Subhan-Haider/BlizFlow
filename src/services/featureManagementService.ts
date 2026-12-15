@@ -1,4 +1,3 @@
-import roleService from './roleService';
 import superAdminService from './superAdminService';
 
 export interface Feature {
@@ -119,22 +118,12 @@ class FeatureManagementService {
     ];
   }
 
-  /** Resolve feature access using the account role and explicitly assigned permissions. */
   async hasFeatureAccess(userId: string, featureId: string): Promise<boolean> {
+    if (!userId) return false;
+    if (featureId !== 'admin') return true;
     try {
-      if (await superAdminService.isSuperAdmin(userId)) return true;
-      if (featureId === 'admin') return false;
-
-      const role = await roleService.getUserRole(userId);
-      if (role === 'owner' || role === 'admin') return true;
-      if (role !== 'staff' && role !== 'customer') return false;
-
-      const permissionService = (await import('./permissionService')).default;
-      const access = await permissionService.getUserPermissions(userId);
-      return !!access && access.permissions.some((permission) => permission === featureId) &&
-        !access.deniedPermissions?.some((permission) => permission === featureId);
-    } catch (error) {
-      console.error('Error checking feature access:', error);
+      return await superAdminService.isSuperAdmin(userId);
+    } catch {
       return false;
     }
   }

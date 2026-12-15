@@ -30,7 +30,6 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { uploadImage } from '@/lib/utils/imageUpload'; // Reusing this for general files if possible or specialized
-import roleService from '@/services/roleService';
 
 type DocumentCategory = 'supplier_invoice' | 'tax_document' | 'receipt' | 'business_expense' | 'other';
 
@@ -48,17 +47,9 @@ interface BusinessDocument {
 
 export default function VaultTab() {
   const { user } = useUser();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ownerId = user?.uid ?? null;
 
-  useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-    };
-    getOwnerId();
-  }, [user]);
+
 
   const { data: documents, loading } = useCollection(
     ownerId ? `users/${ownerId}/vault` : null,

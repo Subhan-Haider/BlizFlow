@@ -5,7 +5,6 @@
 
 import { collection, getDocs, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '@/firebase';
-import roleService from './roleService';
 
 export interface Customer {
     id: string;
@@ -20,30 +19,11 @@ class CustomerService {
     private readonly COLLECTION = 'clients';
 
     /**
-     * Resolve the effective owner ID for a user.
-     * If the user is staff, returns their owner's ID.
-     * Otherwise returns their own ID.
-     */
-    private async resolveOwnerId(userId: string): Promise<string> {
-        try {
-            const ownerId = await roleService.getOwnerId(userId);
-            return ownerId || userId;
-        } catch (error) {
-            console.error('Error resolving owner ID:', error);
-            return userId;
-        }
-    }
-
-    /**
    * Get all customers for a user
    */
     async getCustomers(userId: string): Promise<Customer[]> {
         try {
-            const ownerId = await this.resolveOwnerId(userId);
-            console.log('Loading customers for userId:', userId, 'resolved to ownerId:', ownerId);
-
-            // Clients are stored as subcollection: users/{ownerId}/clients
-            const customersRef = collection(db, 'users', ownerId, 'clients');
+            const customersRef = collection(db, 'users', userId, 'clients');
             const customersQuery = query(
                 customersRef,
                 orderBy('name', 'asc'),

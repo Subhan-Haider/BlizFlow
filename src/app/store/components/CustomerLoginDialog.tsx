@@ -93,8 +93,7 @@ export default function CustomerLoginDialog({ ownerId, onLoginSuccess, trigger }
                     uid: user.uid,
                     email: user.email,
                     displayName: user.displayName || user.email?.split('@')[0],
-                    role: 'customer',
-                    ownerId: ownerId,
+                    ...(isNewUser ? { role: 'customer', ownerId } : {}),
                     lastLogin: Timestamp.now(),
                     updatedAt: Timestamp.now()
                 }, { merge: true });

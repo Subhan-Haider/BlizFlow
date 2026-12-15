@@ -19,7 +19,6 @@ export function FeaturesTab({ user }: { user: any }) {
     orders: { enabled: true, locked: false },
     inventory: { enabled: true, locked: false },
     customers: { enabled: true, locked: false },
-    staff: { enabled: true, locked: false },
     analytics: { enabled: true, locked: false },
 
     // Security
@@ -105,7 +104,6 @@ export function FeaturesTab({ user }: { user: any }) {
         { key: 'orders', label: 'Orders' },
         { key: 'inventory', label: 'Inventory' },
         { key: 'customers', label: 'Customers' },
-        { key: 'staff', label: 'Staff Management' },
         { key: 'analytics', label: 'Analytics' },
       ],
     },

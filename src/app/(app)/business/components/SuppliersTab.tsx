@@ -33,7 +33,6 @@ import {
   Clock
 } from 'lucide-react';
 import { toast } from 'sonner';
-import roleService from '@/services/roleService';
 
 type SupplierCategory = 'manufacturer' | 'wholesaler' | 'dropshipper' | 'agent' | 'other';
 
@@ -54,17 +53,9 @@ interface Supplier {
 
 export default function SuppliersTab() {
   const { user } = useUser();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ownerId = user?.uid ?? null;
 
-  useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-    };
-    getOwnerId();
-  }, [user]);
+
 
   const { data: suppliers, loading } = useCollection(
     ownerId ? `users/${ownerId}/suppliers` : null,

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { updateProfile, reauthenticateWithCredential, EmailAuthProvider, RecaptchaVerifier, linkWithPhoneNumber, PhoneAuthProvider } from 'firebase/auth';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '@/firebase';
+import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 import { useUser } from '@/firebase/auth/use-user';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,6 +29,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 
 export default function ProfilePage() {
   const { user, loading: userLoading } = useUser();
+  const { role: userRole } = useWorkspaceAccount();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -405,19 +407,6 @@ export default function ProfilePage() {
     if (!user) return;
     setLoadingAnnouncements(true);
     try {
-      let userRole = 'customer';
-      try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid));
-        userRole = userDoc.data()?.role || 'customer';
-      } catch (error: any) {
-        // Handle permission errors gracefully - use default role
-        if (error.code === 'permission-denied' || error.code === 'permissions-denied') {
-          // Silently use default role - don't log to console
-          userRole = 'customer';
-        } else {
-          throw error;
-        }
-      }
       const anns = await announcementService.getAnnouncements(user.uid, userRole);
       setAnnouncements(anns);
       const unread = await announcementService.getUnreadCount(user.uid, userRole);

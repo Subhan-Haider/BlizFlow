@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import DashboardPage from './page';
 
 jest.mock('@/firebase/auth/use-user', () => ({ useUser: () => ({ user: { uid: 'owner' } }) }));
-jest.mock('@/firebase/auth/workspace-account', () => ({ useWorkspaceAccount: () => ({ role: 'owner' }) }));
+jest.mock('@/firebase/auth/workspace-account', () => ({ useWorkspaceAccount: () => ({ role: 'customer', storeId: 'shop', loading: false }) }));
 jest.mock('@/firebase/firestore/use-collection', () => ({ useCollection: () => ({ data: [] }) }));
 jest.mock('@/components/dashboard/simple-chart', () => ({ SimpleChart: () => null }));
 jest.mock('firebase/firestore', () => ({

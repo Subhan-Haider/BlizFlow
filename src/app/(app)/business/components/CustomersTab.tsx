@@ -23,7 +23,6 @@ import {
   ChevronRight,
   FileText
 } from 'lucide-react';
-import roleService from '@/services/roleService';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 
 interface Customer {
@@ -47,8 +46,7 @@ export default function CustomersTab() {
   useEffect(() => {
     const loadData = async () => {
       if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
+      const id = user.uid;
       setOwnerId(id);
 
       try {

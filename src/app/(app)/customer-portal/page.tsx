@@ -12,7 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ShoppingCart, Package, Plus, Minus, Check, X, CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
-import roleService from '@/services/roleService';
+import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 import orderService from '@/services/orderService';
 import paymentMethodService, { PaymentMethod } from '@/services/paymentMethodService';
 import { useRouter } from 'next/navigation';
@@ -29,28 +29,16 @@ interface CartItem {
 export default function CustomerPortalPage() {
   const { user } = useUser();
   const router = useRouter();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const { storeId: ownerId } = useWorkspaceAccount();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
   const [shippingAddress, setShippingAddress] = useState('');
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>('');
 
-  // Get owner ID for customer
   useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      if (userRole === 'customer') {
-        const id = await roleService.getOwnerId(user.uid);
-        setOwnerId(id);
-      } else {
-        // Not a customer, redirect
-        router.push('/dashboard');
-      }
-    };
-    getOwnerId();
-  }, [user, router]);
+    if (!ownerId) router.replace('/customer-portal/orders');
+  }, [ownerId, router]);
 
   // Get products visible to customers
   const [products, setProducts] = useState<any[]>([]);

@@ -18,7 +18,6 @@ import { Plus, Edit, Trash2, Eye, Copy, Palette, Layout, Package, Zap, Loader2, 
 import { toast } from 'sonner';
 import productPageService, { ProductPageConfig } from '@/services/productPageService';
 
-import roleService from '@/services/roleService';
 import { useRouter } from 'next/navigation';
 import { FeatureLock } from '@/components/FeatureLock';
 import { callOpenRouter } from '@/lib/api/openrouter';
@@ -138,18 +137,8 @@ function ProductPagesTabContent() {
       
       const userDoc = await getDoc(doc(db, 'users', user.uid));
       const userData = userDoc.data();
-      const role = userData?.role || 'owner';
-      
-      const id = role === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-
-      // Fetch shopSlug
-      if (role === 'owner') {
-        setShopSlug(userData?.shopSlug || null);
-      } else {
-        const ownerDoc = await getDoc(doc(db, 'users', id));
-        setShopSlug(ownerDoc.data()?.shopSlug || null);
-      }
+      setOwnerId(user.uid);
+      setShopSlug(userData?.shopSlug || null);
     };
     getOwnerId();
   }, [user]);

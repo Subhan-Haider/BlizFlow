@@ -6,12 +6,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Package, CheckCircle, Clock, XCircle, Truck } from 'lucide-react';
 import orderService from '@/services/orderService';
-import roleService from '@/services/roleService';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { useWorkspaceAccount } from '@/firebase/auth/workspace-account';
 
 export default function CustomerOrdersPage() {
   const { user } = useUser();
-  const router = useRouter();
+  const { storeId } = useWorkspaceAccount();
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -19,13 +19,6 @@ export default function CustomerOrdersPage() {
     const loadOrders = async () => {
       if (!user) return;
       
-      // Check if user is customer
-      const userRole = await roleService.getUserRole(user.uid);
-      if (userRole !== 'customer') {
-        router.push('/dashboard');
-        return;
-      }
-
       setLoading(true);
       try {
         const customerOrders = await orderService.getCustomerOrders(user.uid);
@@ -41,7 +34,7 @@ export default function CustomerOrdersPage() {
       }
     };
     loadOrders();
-  }, [user, router]);
+  }, [user]);
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -95,12 +88,9 @@ export default function CustomerOrdersPage() {
           <CardContent className="py-12 text-center">
             <Package className="h-16 w-16 mx-auto text-muted-foreground mb-4" />
             <p className="text-muted-foreground mb-4">No orders yet</p>
-            <button
-              onClick={() => router.push('/customer-portal')}
-              className="text-blue-600 hover:underline"
-            >
-              Browse Products
-            </button>
+            <Link href={storeId ? '/customer-portal' : '/dashboard'} className="text-blue-600 hover:underline">
+              {storeId ? 'Browse products' : 'Back to dashboard'}
+            </Link>
           </CardContent>
         </Card>
       ) : (

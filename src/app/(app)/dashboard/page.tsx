@@ -58,10 +58,7 @@ export default function DashboardPage() {
   const [RechartsComponents, setRechartsComponents] = useState<any>(null);
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
-  const requiresPermission = account.role === 'staff' || account.role === 'customer';
-  const canOpenDashboard = !requiresPermission ||
-    (!account.deniedPermissions.includes('dashboard') && account.permissions.includes('dashboard') && !!account.ownerId);
-  const checkingAccess = account.loading || (!account.isSuperAdmin && !canOpenDashboard);
+  const checkingAccess = account.loading;
 
   // Always call hooks - don't conditionally return before hooks
   const base = user && !checkingAccess ? `users/${user.uid}` : null;
@@ -241,7 +238,7 @@ export default function DashboardPage() {
           </Link>
         </header>
 
-        {user && account.role === 'owner' && !invoicesLoading && !clientsLoading &&
+        {user && !invoicesLoading && !clientsLoading &&
           !invoiceRecords.failed && !clientRecords.failed && !invoiceRecords.cached && !clientRecords.cached && invoices.length === 0 && (
             <FirstInvoiceGuide key={user.uid} uid={user.uid} hasClient={clients.length > 0} clientId={clients.length === 1 ? clients[0].id : undefined} />
           )}

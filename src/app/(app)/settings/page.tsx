@@ -13,16 +13,12 @@ import Link from 'next/link';
 import { Building2, User, Lock, Bell, Archive, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import roleService from '@/services/roleService';
-import { useRouter } from 'next/navigation';
-import superAdminService from '@/services/superAdminService';
 import { cn } from '@/lib/utils';
 import { uploadImage } from '@/lib/utils/imageUpload';
 import { ImageIcon } from 'lucide-react';
 
 export default function SettingsPage() {
   const { user } = useUser();
-  const router = useRouter();
 
   // Company settings state
   const [companyName, setCompanyName] = useState('');
@@ -62,53 +58,6 @@ export default function SettingsPage() {
   const [loadingSettings, setLoadingSettings] = useState(true);
   const [savingCompany, setSavingCompany] = useState(false);
   const [savingInvoice, setSavingInvoice] = useState(false);
-
-  // Account information
-  // Account information
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [ownerId, setOwnerId] = useState<string | null>(null);
-  const [ownerName, setOwnerName] = useState<string | null>(null);
-  const [isOwnerOrAdmin, setIsOwnerOrAdmin] = useState(false);
-
-  // Load account information
-  useEffect(() => {
-    const loadAccountInfo = async () => {
-      if (!user) return;
-
-      try {
-        const role = await roleService.getUserRole(user.uid);
-        const isSuper = await superAdminService.isSuperAdmin(user.uid);
-        const roleValue = role || 'owner';
-        setUserRole(roleValue);
-        setIsOwnerOrAdmin(roleValue === 'owner' || roleValue === 'admin' || isSuper);
-
-        if (!isSuper && (roleValue === 'staff' || roleValue === 'customer')) {
-          const owner = await roleService.getOwnerId(user.uid);
-          setOwnerId(owner);
-          // ... (existing owner info loading)
-        }
-      } catch (error) {
-        console.error('Error loading account info:', error);
-      }
-    };
-
-    loadAccountInfo();
-  }, [user]);
-
-  // Redirect staff/customers to profile settings
-  useEffect(() => {
-    const checkRedirect = async () => {
-      if (user) {
-        const isSuper = await superAdminService.isSuperAdmin(user.uid);
-        if (isSuper) return; // Never redirect super admin
-
-        if (userRole && (userRole === 'staff' || userRole === 'customer')) {
-          router.push('/settings/profile');
-        }
-      }
-    };
-    checkRedirect();
-  }, [userRole, router, user]);
 
   // Load settings from Firestore
   useEffect(() => {
@@ -355,16 +304,7 @@ export default function SettingsPage() {
     );
   }
 
-  if (loadingSettings && !userRole) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  // If redirecting, show nothing or loading
-  if (userRole === 'staff' || userRole === 'customer') {
+  if (loadingSettings) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -374,8 +314,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Company Settings - Only for Owners/Admins */}
-      {isOwnerOrAdmin && (
+      {/* Company Settings */}
         <section>
           <div className="mb-3 flex items-center gap-3">
             <div className="rounded-lg bg-muted p-2 text-muted-foreground">
@@ -545,10 +484,8 @@ export default function SettingsPage() {
             </Card>
           </div>
         </section>
-      )}
 
-      {/* Invoice Settings - Only for Owners/Admins */}
-      {isOwnerOrAdmin && (
+      {/* Invoice Settings */}
         <section>
           <div className="mb-3 flex items-center gap-3">
             <div className="rounded-lg bg-muted p-2 text-muted-foreground">
@@ -687,7 +624,6 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </section>
-      )}
     </div>
   );
 }

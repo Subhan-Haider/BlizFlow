@@ -15,7 +15,7 @@ export function FeatureLock({ feature, featureName, children }: {
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-6">
       <h2 className="text-lg font-semibold">{featureName} access</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Ask your workspace owner for access to this feature.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Sign in with an account that can access this page.</p>
       <Link href="/dashboard" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">Back to dashboard</Link>
     </div>
   );

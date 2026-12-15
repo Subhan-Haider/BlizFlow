@@ -92,39 +92,6 @@ function ExpensesContent() {
 
       toast.success('Expense added successfully!');
 
-      // Send email notification to owner/admin about new expense
-      try {
-        const roleService = (await import('@/services/roleService')).default;
-        const userRole = await roleService.getUserRole(user.uid);
-        const ownerId = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-
-        // Get owner's email
-        const { doc: firestoreDoc, getDoc } = await import('firebase/firestore');
-        const ownerDoc = await getDoc(firestoreDoc(db, 'users', ownerId));
-        if (ownerDoc.exists()) {
-          const ownerData = ownerDoc.data();
-          const ownerEmail = ownerData.email;
-
-          if (ownerEmail && ownerId !== user.uid) {
-            // Only send if expense creator is not the owner
-            const { emailNotifications } = await import('@/lib/utils/emailNotifications');
-            await emailNotifications.expenseCreated({
-              to: ownerEmail,
-              amount: parseFloat(amount).toFixed(2),
-              description: description,
-              variables: {
-                name: ownerData.name || 'Owner',
-                employeeName: user.displayName || user.email || 'Staff Member',
-                category: category,
-                companyName: 'BizFlow',
-              },
-            });
-          }
-        }
-      } catch (emailError) {
-        console.error('Failed to send expense creation email:', emailError);
-        // Don't fail if email fails
-      }
       setIsDialogOpen(false);
       setDescription('');
       setAmount('');

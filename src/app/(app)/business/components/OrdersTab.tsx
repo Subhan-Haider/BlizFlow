@@ -12,7 +12,6 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import orderService from '@/services/orderService';
-import roleService from '@/services/roleService';
 import { FeatureLock } from '@/components/FeatureLock';
 
 export default function OrdersTab() {
@@ -35,8 +34,7 @@ function OrdersTabContent() {
     const loadOrders = async () => {
       if (!user) return;
 
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
+      const id = user.uid;
       setOwnerId(id);
 
       setLoading(true);

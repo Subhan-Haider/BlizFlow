@@ -39,29 +39,21 @@ service cloud.firestore {
               get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'super_admin');
     }
     
-    // Check if user is admin (regular admin or super admin) - safe check
     function isAdmin() {
-      return request.auth != null && 
-             userDocumentExists(request.auth.uid) &&
-             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' ||
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true);
+      return isSuperAdmin();
     }
-    
+
     // Check if user is authenticated (simple helper)
     function isAuthenticated() {
       return request.auth != null;
     }
     
     
-    // Check if user is staff of an owner
+    // Legacy employee rules must never authorize access to a different workspace.
     function isStaffOf(ownerId) {
-      return request.auth != null && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId == ownerId;
+      return false;
     }
-    
+
     // Check if user is customer of an owner
     function isCustomerOf(ownerId) {
       return request.auth != null && 
@@ -70,27 +62,12 @@ service cloud.firestore {
              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId == ownerId;
     }
     
-    // Check if current user is staff (any owner)
     function isStaff() {
-      return request.auth != null && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff';
+      return false;
     }
-    
-    // Check if current user is customer (any owner)
-    function isCustomer() {
-      return request.auth != null && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer';
-    }
-    
-    // Get staff/customer's owner ID (returns null if not staff/customer)
+
     function getOwnerId() {
-      return request.auth != null && 
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' ||
-              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer') ?
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId : null;
+      return request.auth.uid;
     }
 
     // Check if owner ID matches current authenticated user
@@ -139,7 +116,7 @@ service cloud.firestore {
     // Allow public to create orders and invoices
     match /orders/{orderId} {
       allow create: if true;
-      allow read: if true; // Allow tracking
+      allow get: if true; // Tracking links identify one order.
       // Customers can read their own orders if they are logged in
       allow read: if isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid);
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid);
@@ -147,7 +124,7 @@ service cloud.firestore {
     
     match /invoices/{invoiceId} {
       allow create: if true;
-      allow read: if true; // Allow public viewing of invoices
+      allow get: if true; // Public links identify one invoice.
       // Customers can read their own invoices
       allow read: if isAuthenticated() && (resource.data.customerId == request.auth.uid || resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid);
       allow update, delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || resource.data.ownerId == request.auth.uid);
@@ -215,163 +192,23 @@ service cloud.firestore {
       // Users can read their own profile
       allow read: if isAuthenticated() && request.auth.uid == userId;
 
-      // Staff and Customers can read their owner's profile (to check subscription/plan/settings)
-      allow read: if isAuthenticated() && (isStaffOf(userId) || isCustomerOf(userId));
-
-      // TEAM VISIBILITY: Allow users to read profiles of other members in the SAME team (for Chat DMs)
-      // If I am the Owner, I can read my staff (resource.data.ownerId == me)
-      // If I am Staff, I can read my colleagues (resource.data.ownerId == myEmployer)
-      allow read: if isAuthenticated() && 
-                     (resource.data.get('ownerId', null) == request.auth.uid || 
-                      resource.data.get('ownerId', null) == getOwnerId());
-      
-      // Allow public to read owner profile for store page info (get and list with limit)
-      allow read: if true;
-      // Admins can read user profiles for AI training (safe check - handles missing document)
-      allow read: if request.auth != null && 
-                     exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' ||
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true);
-      
-      // Users can create their own profile (during sign-up or when document doesn't exist)
-      // Security: Validate email format, prevent injection of admin fields, validate document size
-      // ALLOW staff/customers to create their profile document (for avatar uploads when doc doesn't exist)
-      allow create: if isAuthenticated() && 
-                    request.auth.uid == userId &&
+      // Public store pages look up profiles by document ID.
+      allow get: if true;
+      allow read, write: if isSuperAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == userId &&
                     isValidDocumentSize(request.resource.data) &&
-                    // Prevent users from setting admin/super admin fields
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // Allow role to be set to owner/staff/customer (owner is default for new sign-ups)
-                    // Prevent setting role to admin/super_admin during creation
-                    (!('role' in request.resource.data) ||
-                     request.resource.data.role == 'owner' ||
-                     request.resource.data.role == 'staff' ||
-                     request.resource.data.role == 'customer') &&
-                    // Allow ownerId to be set (for invitation acceptance)
-                    (!('ownerId' in request.resource.data) ||
-                     (request.resource.data.ownerId is string && request.resource.data.ownerId.size() > 0)) &&
-                    // Email validation - must match auth token OR be valid format (more permissive for sign-up)
+                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin', 'isAdmin']) &&
+                    request.resource.data.get('role', 'user') in ['user', 'customer'] &&
                     (!('email' in request.resource.data) ||
                      request.resource.data.email == request.auth.token.email ||
                      (request.resource.data.email is string && isValidEmail(request.resource.data.email)));
-      
-      // Staff/Customers can update their avatar and basic profile fields
-      // Security: Critical fields (role, ownerId) must remain unchanged for regular updates
-      allow update: if isAuthenticated() &&
-                    request.auth.uid == userId &&
-                    exists(/databases/$(database)/documents/users/$(userId)) &&
-                    ((exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' ||
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'customer'))) &&
+      // Legacy profiles can still edit their own details. A store link confers no profile privileges.
+      allow update: if isAuthenticated() && request.auth.uid == userId &&
                     isValidDocumentSize(request.resource.data) &&
-                    // Prevent setting forbidden fields
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // BLOCK restricted changes for staff/customers, allow avatar, phone, and basic fields
-                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isSuperAdmin', 'currentPlan', 'subscriptionStatus', 'isAdmin', 'role', 'ownerId'])) &&
-                    // Email must remain valid if changed
-                    (!('email' in request.resource.data) || isValidEmail(request.resource.data.email));
-      
-      // INVITATION ACCEPTANCE: Allow any authenticated user to update their own role/ownerId
-      // This is necessary for accepting invitations (switching employers or roles)
-      // Security: User can only update their own document, cannot set admin/super_admin roles
-      allow update: if isAuthenticated() &&
-                    request.auth.uid == userId &&
-                    isValidDocumentSize(request.resource.data) &&
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // Only allow setting role to staff/customer/owner
-                    (!('role' in request.resource.data) ||
-                     request.resource.data.role == 'staff' ||
-                     request.resource.data.role == 'customer' ||
-                     request.resource.data.role == 'owner') &&
-                    // Allow ownerId to be set to any valid string or null
-                    (!('ownerId' in request.resource.data) ||
-                     request.resource.data.ownerId == null ||
-                     (request.resource.data.ownerId is string && request.resource.data.ownerId.size() > 0)) &&
-                    // Prevent elevating to admin via invitation update
-                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isAdmin', 'isSuperAdmin', 'currentPlan']));
-      
-      // Owners/Admins can update their own profile (or create via merge: true)
-      // Security: Prevent privilege escalation, validate updates, prevent admin field injection
-      allow update: if isAuthenticated() &&
-                    request.auth.uid == userId &&
-                    // Only owners/admins can update all profile fields
-                    (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
-                     (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'staff' &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'customer')) &&
-                    isValidDocumentSize(request.resource.data) &&
-                    // Prevent users from elevating their own privileges to super admin
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // BLOCK restricted changes, EXCEPT currentPlan or security fields
-                    (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['isSuperAdmin', 'isAdmin', 'subscriptionStatus']) ||
-                     (request.resource.data.diff(resource.data).affectedKeys().hasAny(['currentPlan']) && 
-                      request.resource.data.currentPlan in ['free', 'basic', 'standard', 'premium'])) &&
-                    // Allow phone, name, email, avatar, phoneVerified, twoFactorEnabled updates
-                    // These are implicitly allowed if not in the blocked list above
-                    (!('role' in request.resource.data) ||
-                     request.resource.data.role == 'owner' ||
-                     (exists(/databases/$(database)/documents/users/$(userId)) && request.resource.data.role == resource.data.get('role', 'owner'))) &&
-                    (!('email' in request.resource.data) || isValidEmail(request.resource.data.email));
-      
-      // Users can delete their own profile
-      // SECURITY: Staff/Customers cannot delete user profiles
-      // OWNERS can delete their staff/customer profiles
-      allow delete: if isAuthenticated() &&
-                    (
-                      // User deleting themselves
-                      (request.auth.uid == userId &&
-                      (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
-                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'staff' &&
-                        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role != 'customer')))
-                      ||
-                      // Owner deleting their staff/customer
-                      (exists(/databases/$(database)/documents/users/$(userId)) &&
-                       get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid)
-                    );
+                    !request.resource.data.diff(resource.data).affectedKeys()
+                      .hasAny(['role', 'ownerId', 'isAdmin', 'isSuperAdmin', 'suspended', 'disabled']);
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
 
-      // OWNERS CAN READ THEIR STAFF/CUSTOMER PROFILES
-      // This allows owners to see their team members in the invitations page
-      // Allow list queries for owners to see their staff/customers
-      allow read: if isAuthenticated() &&
-                   (resource == null || // Allow list queries
-                    (exists(/databases/$(database)/documents/users/$(userId)) &&
-                     get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid));
-
-      // Super admin can read/write any user
-      allow read, write: if isSuperAdmin();
-      
-      // Owners can update their staff's permissions
-      // This allows owners to manage what features their staff can access
-      allow read: if isAuthenticated() && 
-                    exists(/databases/$(database)/documents/users/$(userId)) &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.role == 'staff' &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
-      
-      allow update: if isAuthenticated() && 
-                    exists(/databases/$(database)/documents/users/$(userId)) &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.role == 'staff' &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid &&
-                    isValidDocumentSize(request.resource.data) &&
-                    // Prevent modifying admin fields
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // Only allow updating permissions-related fields, not critical fields
-                    // Allow ownerId to be set to null (unlinking)
-                    (!('role' in request.resource.data) || request.resource.data.role == resource.data.role) &&
-                    (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId || request.resource.data.ownerId == null) &&
-                    (!('email' in request.resource.data) || request.resource.data.email == resource.data.email);
-
-      // Owners can update their customers (e.g. to unlink them)
-      allow update: if isAuthenticated() && 
-                    exists(/databases/$(database)/documents/users/$(userId)) &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.role == 'customer' &&
-                    get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid &&
-                    isValidDocumentSize(request.resource.data) &&
-                    hasNoForbiddenFields(request.resource.data, ['isSuperAdmin']) &&
-                    // Allow ownerId to be set to null (unlinking)
-                    (!('role' in request.resource.data) || request.resource.data.role == resource.data.role) &&
-                    (!('ownerId' in request.resource.data) || request.resource.data.ownerId == resource.data.ownerId || request.resource.data.ownerId == null) &&
-                    (!('email' in request.resource.data) || request.resource.data.email == resource.data.email);
-      
       // ============================================
       // USER SUBCOLLECTIONS
       // ============================================
@@ -381,8 +218,8 @@ service cloud.firestore {
         
         // INVOICES - Owner and staff can manage
         match /invoices/{invoiceId} {
-          // Public can read invoices (for storefront viewing)
-          allow read: if true;
+          // Public links identify one invoice.
+          allow get: if true;
           // Owner can read/write their own invoices
           allow read, write: if isAuthenticated() && request.auth.uid == userId;
           // Staff can read/write owner's invoices
@@ -410,8 +247,7 @@ service cloud.firestore {
           // Owner can read/write their own installed add-ons
           allow read, write: if request.auth != null && request.auth.uid == userId;
           
-          // Staff and Customers can read their owner's installed add-ons (shared add-ons)
-          allow read: if isStaffOf(userId) || isCustomerOf(userId);
+
           
           // Super admin has full access
           allow read, write: if isSuperAdmin();
@@ -616,7 +452,7 @@ service cloud.firestore {
           // Admins can read for AI training (safe check - handles missing document)
           allow read: if request.auth != null && 
                        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+                       (isSuperAdmin() ||
                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' ||
                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true);
         }
@@ -720,7 +556,7 @@ service cloud.firestore {
           // Admins can read for management (safe check - handles missing document)
           allow read: if request.auth != null && 
                        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                       (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+                       (isSuperAdmin() ||
                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'super_admin' ||
                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true);
           allow read, write: if isSuperAdmin();
@@ -962,14 +798,7 @@ service cloud.firestore {
         }
         
       
-      // Default: Users can read/write their own subcollections
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-      allow read, write: if isSuperAdmin();
-      
-      // Allow staff to read/write owner's subcollections (for any unlisted subcollections)
-      allow read, write: if isStaffOf(userId);
-      
-      // Nested subcollections (e.g., users/{userId}/subscriptions/{subId}/payments)
+      // Personal workspace data, excluding server-managed two-factor settings.
       match /{nestedSubcollection}/{nestedDocId} {
         allow read, write: if !(nestedSubcollection == 'security' && nestedDocId == 'twoFactor') &&
                            request.auth != null && request.auth.uid == userId;
@@ -1055,7 +884,7 @@ service cloud.firestore {
           resource.data.ownerId == request.auth.uid ||
           // Allow if user is staff and invitation belongs to their owner
           (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+           isStaff() &&
            'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
            resource.data.ownerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId) ||
           // Allow if user is the invitee (if invitedUserId exists)
@@ -1428,9 +1257,7 @@ service cloud.firestore {
     match /users/{userId}/installedAddons/{addonId} {
       // Users can read their own installed add-ons
       allow read: if request.auth != null && request.auth.uid == userId;
-      // Staff and customers can read their owner's installed add-ons (shared add-ons)
-      allow read: if request.auth != null && 
-                     isStaffOf(userId) || isCustomerOf(userId);
+
       // Users can install/uninstall their own add-ons
       allow write: if request.auth != null && request.auth.uid == userId;
       // Super admin has full access
@@ -1491,7 +1318,6 @@ service cloud.firestore {
     // LOGIN ACTIVITIES - User can manage their own sessions
     match /users/{userId}/loginActivities/{activityId} {
       allow read, write: if isAuthenticated() && request.auth.uid == userId;
-      allow read: if isStaffOf(userId) || isCustomerOf(userId); // Owners can see staff/customer activity
       allow read, write: if isSuperAdmin();
     }
 
@@ -1510,7 +1336,6 @@ service cloud.firestore {
     // SUBSCRIPTIONS - User can read their own subscriptions
     match /users/{userId}/subscriptions/{subscriptionId} {
       allow read: if isAuthenticated() && request.auth.uid == userId;
-      allow read: if isStaffOf(userId) || isCustomerOf(userId);
       allow read, write: if isSuperAdmin(); 
     }
 
@@ -2444,7 +2269,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                       'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                       (request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
                        request.resource.data.ownerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
@@ -2458,7 +2283,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                      'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                      resource != null &&
                      (resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2473,7 +2298,7 @@ service cloud.firestore {
       allow delete: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                      'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                      resource != null &&
                      (resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2482,7 +2307,7 @@ service cloud.firestore {
       // This allows staff to view their own employee profile, payroll info, etc.
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.employeeId == request.auth.uid);
       // Staff can also read employees from their owner
@@ -2490,7 +2315,7 @@ service cloud.firestore {
       // For individual documents: Check ownerId matches their ownerId
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.ownerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
@@ -2512,7 +2337,7 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                      'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                      (resource == null || // Allow queries
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2525,7 +2350,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                       'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                       (request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
                        request.resource.data.ownerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
@@ -2539,7 +2364,7 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated() && 
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                               'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                              isStaff() &&
                               'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                               resource != null &&
                               (resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2575,7 +2400,7 @@ service cloud.firestore {
       // So we need to allow queries and let the service filter by employeeId
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || // Allow queries (resource is null for queries)
                       // For individual documents, check if userId matches ownerId
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2598,7 +2423,7 @@ service cloud.firestore {
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                      'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                      (resource == null || // Allow queries
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2610,7 +2435,7 @@ service cloud.firestore {
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                       'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                       (request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
                        request.resource.data.ownerId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
@@ -2622,7 +2447,7 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated() && 
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                               'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                              isStaff() &&
                               'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                               resource != null &&
                               (resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
@@ -2660,11 +2485,11 @@ service cloud.firestore {
       // Staff can access transactions where the transaction's userId matches their ownerId
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                       // Ensure no undefined values in required fields
                       request.resource.data.items != null &&
@@ -2675,7 +2500,7 @@ service cloud.firestore {
       allow update, delete: if isAuthenticated() && 
                               resource != null &&
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                              isStaff() &&
                               resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId;
     }
     
@@ -2724,18 +2549,18 @@ service cloud.firestore {
       // Staff can access products where the product's userId matches their ownerId
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                       request.resource.data.name != null &&
                       request.resource.data.price != null;
       allow update, delete: if isAuthenticated() && 
                               resource != null &&
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                              isStaff() &&
                               resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId;
     }
     
@@ -2809,19 +2634,19 @@ service cloud.firestore {
       // Staff can read/write owner's gift cards
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                     isStaff() && (
         resource == null || // Allow list queries
         resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId
       );
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                      isStaff() && (
         request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
         request.resource.data.keys().hasAny(['userId']) == false // Allow if userId not set
       );
       allow update, delete: if isAuthenticated() && 
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                              isStaff() && (
         (resource != null && resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId) ||
         resource == null // Allow if document doesn't exist
       );
@@ -2853,19 +2678,19 @@ service cloud.firestore {
       // Staff can read/write owner's coupons
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                     isStaff() && (
         resource == null || // Allow list queries
         resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId
       );
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                      isStaff() && (
         request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
         request.resource.data.keys().hasAny(['userId']) == false // Allow if userId not set
       );
       allow update, delete: if isAuthenticated() && 
                               exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                              get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                              isStaff() && (
         (resource != null && resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId) ||
         resource == null // Allow if document doesn't exist
       );
@@ -2890,13 +2715,13 @@ service cloud.firestore {
       // Staff can read/write owner's settings (if they have ownerId)
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                     isStaff() && (
         userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
         resource == null // Allow list queries
       );
       allow write: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' && (
+                     isStaff() && (
         userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId ||
         (request.resource.data.keys().hasAny(['userId']) && request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId) ||
         request.resource.data.keys().hasAny(['userId']) == false // Allow if userId not set
@@ -2931,110 +2756,30 @@ service cloud.firestore {
         return collection.matches('(systemSettings|auditLogs|errorLogs|emailLogs|smtpAccounts|localAI|backups|payments|privateTwoFactorSessions|privateTwoFactorSecrets)');
       }
       
-      // SECURITY: Block staff/customers from accessing restricted collections
-      // BUT allow access to specific collections that staff/customers should be able to use
-      function isBlockedForStaff() {
-        return (isStaff() || isCustomer()) && 
-               isRestrictedCollection(collection) && 
-               !isAllowedForStaff(collection);
+      // Fallback for workspace documents. Store customer links are never business IDs.
+      function ownRecord(data) {
+        return data.get('userId', '') == request.auth.uid ||
+               data.get('ownerId', '') == request.auth.uid;
       }
-      
-      // Allow read if user owns the document or is super admin
-      // More permissive: allow authenticated users to read documents they own or staff can read owner's data
-      // SECURITY: Staff/Customers blocked from restricted collections
-      allow read: if isAuthenticated() && 
-                     !isBlockedForStaff() && // BLOCK staff/customers from restricted collections
-                     !isSensitiveCollection() && // Block sensitive collections
-                     (
-                       resource == null || // Allow reading if document doesn't exist (for queries)
-                       // Allow if no ownership fields (public or shared collections) - but NOT for staff/customers on restricted collections
-                       ((resource != null && !('userId' in resource.data) && !('ownerId' in resource.data)) && !(isStaff() || isCustomer())) ||
-                       // Allow if user owns the document
-                       (resource != null && resource.data.userId == request.auth.uid) ||
-                       (resource != null && resource.data.ownerId == request.auth.uid) ||
-                       // Staff can read owner's documents ONLY if userId matches their ownerId
-                       (resource != null && 
-                        isStaff() &&
-                        resource.data.userId == getOwnerId()) ||
-                       // Customers can read owner's documents ONLY if userId matches their ownerId
-                       (resource != null && 
-                        isCustomer() &&
-                        resource.data.userId == getOwnerId()) ||
-                       // Allow reading published/public content
-                       (resource != null && resource.data.published == true) ||
-                       isSuperAdmin()
-                     );
-      
-      // Allow write if user owns the document or is super admin
-      // Security: Validate data, prevent privilege escalation
-      // SECURITY: Staff/Customers heavily restricted
-      allow create: if isAuthenticated() && 
-                       !isBlockedForStaff() && // BLOCK staff/customers from restricted collections
-                       !isSensitiveCollection() && // Block sensitive collections
+      function workspaceCollection() {
+        return !isSensitiveCollection() && !isRestrictedCollection(collection);
+      }
+      allow read: if isAuthenticated() && workspaceCollection() &&
+                     (resource == null || ownRecord(resource.data) ||
+                      resource.data.get('published', false) == true || isSuperAdmin());
+      allow create: if isAuthenticated() && workspaceCollection() &&
                        isValidDocumentSize(request.resource.data) &&
-                       // Prevent injection of admin fields - STRICTER for staff/customers
-                       hasNoForbiddenFields(request.resource.data, ['isSuperAdmin', 'role']) &&
-                       // BLOCK staff/customers from adding restricted fields
-                       (!(isStaff() || isCustomer()) || !hasRestrictedFields(request.resource.data)) &&
-                       (
-                         // Staff/Customers can ONLY create documents with their owner's userId
-                         ((isStaff() || isCustomer()) && 
-                          'userId' in request.resource.data &&
-                          request.resource.data.userId == getOwnerId()) ||
-                         // Owners/Admins: Allow if no ownership fields
-                         (!(isStaff() || isCustomer()) && (!('userId' in request.resource.data) && !('ownerId' in request.resource.data))) ||
-                         // Owners/Admins: Allow if user owns the document
-                         (!(isStaff() || isCustomer()) && (request.resource.data.userId == request.auth.uid)) ||
-                         (!(isStaff() || isCustomer()) && (request.resource.data.ownerId == request.auth.uid)) ||
-                         isSuperAdmin()
-                       );
-      
-      allow update: if isAuthenticated() && 
-                       !isBlockedForStaff() && // BLOCK staff/customers from restricted collections
-                       !isSensitiveCollection() && // Block sensitive collections
+                       hasNoForbiddenFields(request.resource.data, ['isSuperAdmin', 'role', 'isAdmin']) &&
+                       (ownRecord(request.resource.data) || isSuperAdmin());
+      allow update: if isAuthenticated() && workspaceCollection() &&
                        isValidDocumentSize(request.resource.data) &&
-                       // Prevent privilege escalation
-                       hasNoForbiddenFields(request.resource.data, ['isSuperAdmin', 'role']) &&
-                       // BLOCK staff/customers from adding restricted fields
-                       (!(isStaff() || isCustomer()) || !hasRestrictedFields(request.resource.data)) &&
-                       // Prevent changing ownership - STRICTER for staff/customers
-                       (!('userId' in request.resource.data) || 
-                        (resource != null && request.resource.data.userId == resource.data.get('userId', null))) &&
-                       (!('ownerId' in request.resource.data) || 
-                        (resource != null && request.resource.data.ownerId == resource.data.get('ownerId', null))) &&
-                       (
-                         resource == null || // Allow if document doesn't exist (edge case)
-                         // Staff/Customers can ONLY update owner's documents
-                         ((isStaff() || isCustomer()) && 
-                          resource != null &&
-                          resource.data.userId == getOwnerId() &&
-                          request.resource.data.userId == getOwnerId()) ||
-                         // Owners/Admins: Allow if no ownership fields
-                         (!(isStaff() || isCustomer()) && (resource != null && !('userId' in resource.data) && !('ownerId' in resource.data))) ||
-                         // Owners/Admins: Allow if user owns the document
-                         (!(isStaff() || isCustomer()) && (resource != null && resource.data.userId == request.auth.uid)) ||
-                         (!(isStaff() || isCustomer()) && (resource != null && resource.data.ownerId == request.auth.uid)) ||
-                         isSuperAdmin()
-                       );
-      
-      allow delete: if isAuthenticated() && 
-                       !isBlockedForStaff() && // BLOCK staff/customers from restricted collections
-                       !isSensitiveCollection() && // Block sensitive collections
-                       (
-                         resource == null || // Allow if document doesn't exist (edge case)
-                         // Staff/Customers can ONLY delete owner's documents
-                         ((isStaff() || isCustomer()) && 
-                          resource != null &&
-                          resource.data.userId == getOwnerId()) ||
-                         // Owners/Admins: Allow if no ownership fields
-                         (!(isStaff() || isCustomer()) && (resource != null && !('userId' in resource.data) && !('ownerId' in resource.data))) ||
-                         // Owners/Admins: Allow if user owns the document
-                         (!(isStaff() || isCustomer()) && (resource != null && resource.data.userId == request.auth.uid)) ||
-                         (!(isStaff() || isCustomer()) && (resource != null && resource.data.ownerId == request.auth.uid)) ||
-                         isSuperAdmin()
-                       );
+                       !request.resource.data.diff(resource.data).affectedKeys()
+                         .hasAny(['userId', 'ownerId', 'role', 'isSuperAdmin', 'isAdmin']) &&
+                       (ownRecord(resource.data) || isSuperAdmin());
+      allow delete: if isAuthenticated() && workspaceCollection() &&
+                       (ownRecord(resource.data) || isSuperAdmin());
     }
-    
+
     // ============================================
     // ATTENDANCE TRACKER
     // ============================================
@@ -3061,7 +2806,7 @@ service cloud.firestore {
       // For individual documents: Check userId matches ownerId
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
       
@@ -3070,14 +2815,14 @@ service cloud.firestore {
       // For individual documents: Check employeeId matches their uid
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.employeeId == request.auth.uid);
       
       // Staff can create records for their owner
       allow create: if isAuthenticated() && 
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       request.resource.data.employeeId == request.auth.uid &&
                       request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                       isValidDocumentSize(request.resource.data) &&
@@ -3087,7 +2832,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && 
                       resource != null &&
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       resource.data.employeeId == request.auth.uid &&
                       isValidDocumentSize(request.resource.data) &&
                       // Prevent changing userId or employeeId
@@ -3102,7 +2847,7 @@ service cloud.firestore {
       allow update: if isAuthenticated() && 
                       resource != null &&
                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                      get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                      isStaff() &&
                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.keys().hasAny(['ownerId']) &&
                       resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                       isValidDocumentSize(request.resource.data) &&
@@ -3271,7 +3016,7 @@ service cloud.firestore {
       // For individual documents: Check userId matches ownerId and employeeId matches their uid
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.employeeId == request.auth.uid);
@@ -3300,7 +3045,7 @@ service cloud.firestore {
       // For individual documents: Check userId matches ownerId and employeeId matches their uid
       allow read: if isAuthenticated() && 
                      exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                     get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                     isStaff() &&
                      userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                      (resource == null || // Allow queries (resource is null for queries)
                       resource.data.employeeId == request.auth.uid);
@@ -3339,7 +3084,7 @@ service cloud.firestore {
     // For individual documents: Check userId matches ownerId
     allow read: if isAuthenticated() && 
                   exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                  get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                  isStaff() &&
                   (resource == null || // Allow queries - Firestore can't check query filters in rules
                    // For individual documents, check userId matches ownerId
                    (resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId));
@@ -3347,7 +3092,7 @@ service cloud.firestore {
     // Staff can also write (update/delete) requests for their owner
     allow write: if isAuthenticated() && 
                    exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                   get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                   isStaff() &&
                    resource != null &&
                    resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId;
     
@@ -3356,7 +3101,7 @@ service cloud.firestore {
     allow create: if isAuthenticated() && 
                     exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                     'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                    get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                    isStaff() &&
                     'ownerId' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
                     request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                     'employeeId' in request.resource.data &&
@@ -3379,14 +3124,14 @@ service cloud.firestore {
     allow create: if isAuthenticated() && 
                     exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
                     'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
-                    get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+                    isSuperAdmin() &&
                     request.resource.data.keys().hasAll(['userId','employeeId','employeeName','employeeEmail','status']) &&
                     request.resource.data.status == 'pending';
     
     // Staff can update/delete requests for their owner
     allow update, delete: if isAuthenticated() && 
                             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                            isStaff() &&
                             resource != null &&
                             resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId &&
                             (!('userId' in request.resource.data) || request.resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
@@ -3407,7 +3152,7 @@ service cloud.firestore {
     // Staff can read/write records for their owner
     allow read, write: if isAuthenticated() && 
                          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                         isStaff() &&
                          (resource == null || resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
     // Employee can read their own record (for checking enrollment status)
     allow read: if isAuthenticated() && 
@@ -3443,7 +3188,7 @@ service cloud.firestore {
     // Staff can read audit logs for their owner
     allow read: if isAuthenticated() && 
                   exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                  get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                  isStaff() &&
                   (resource == null || resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
     // System can write audit logs (authenticated users)
     allow write: if isAuthenticated();
@@ -4084,7 +3829,7 @@ match /faceVerificationAuditLogs/{logId} {
     // Staff can read/write owner's automation tasks
     allow read, write: if isAuthenticated() && 
                        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                       isStaff() &&
                        (resource == null || resource.data.userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId);
     // Admins can read/write all automation tasks
     allow read, write: if isAdmin();
@@ -4099,7 +3844,7 @@ match /faceVerificationAuditLogs/{logId} {
     // Staff can read/write owner's settings
     allow read, write: if isAuthenticated() && 
                        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'staff' &&
+                       isStaff() &&
                        userId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ownerId;
     // Admins can read/write all settings
     allow read, write: if isAdmin();

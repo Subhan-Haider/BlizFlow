@@ -1,20 +1,24 @@
 import features from '../featureManagementService';
-import roles from '../roleService';
+import { workspaceIdentity } from '../roleService';
 
-jest.mock('firebase/firestore', () => ({ doc: jest.fn(), getDoc: jest.fn() }));
-jest.mock('../superAdminService', () => ({ isSuperAdmin: async () => false }));
-jest.mock('../permissionService', () => ({
-  getUserPermissions: async () => ({ permissions: ['clients', 'reports'], deniedPermissions: ['reports'] }),
-}));
+jest.mock('../superAdminService', () => ({ isSuperAdmin: async (uid: string) => uid === 'root' }));
 
-afterEach(() => jest.restoreAllMocks());
+test.each(['owner', 'staff', 'admin', 'user', 'customer', undefined])(
+  '%s accounts use their own workspace and can invoice without assigned permissions',
+  async role => {
+    const account = workspaceIdentity('me', { role, ownerId: 'other' });
+    expect(account.workspaceId).toBe('me');
+    expect(account.role).toBe(role === 'customer' ? 'customer' : 'user');
+    expect(account.storeId).toBe(role === 'customer' ? 'other' : null);
+    expect(account.isSuperAdmin).toBe(false);
+    expect(await features.hasFeatureAccess('me', 'invoices')).toBe(true);
+    expect(await features.hasFeatureAccess('me', 'admin')).toBe(false);
+  }
+);
 
-test('workspace permissions and admin restrictions still apply', async () => {
-  const role = jest.spyOn(roles, 'getUserRole').mockResolvedValue('owner');
-  expect(await features.hasFeatureAccess('owner', 'crm')).toBe(true);
-  expect(await features.hasFeatureAccess('owner', 'admin')).toBe(false);
-  role.mockResolvedValue('staff');
-  expect(await features.hasFeatureAccess('staff', 'clients')).toBe(true);
-  expect(await features.hasFeatureAccess('staff', 'reports')).toBe(false);
-  expect(await features.hasFeatureAccess('staff', 'crm')).toBe(false);
+test('only super admins get administration access', async () => {
+  expect(workspaceIdentity('root', { isSuperAdmin: true }).role).toBe('super_admin');
+  expect(workspaceIdentity('root', { role: 'super_admin' }).isSuperAdmin).toBe(true);
+  expect(await features.hasFeatureAccess('root', 'admin')).toBe(true);
+  expect(await features.hasFeatureAccess('', 'invoices')).toBe(false);
 });

@@ -82,6 +82,7 @@ export default function SignInContent() {
 
           // Create user document in Firestore
           await setDoc(doc(db, 'users', user.uid), {
+            role: 'user',
             name: name.trim(),
             email: user.email,
             emailVerified: false, // Track verification status
@@ -217,6 +218,7 @@ export default function SignInContent() {
       if (!userDoc.exists()) {
         // User doesn't have a profile, create one
         await setDoc(doc(db, 'users', user.uid), {
+          role: 'user',
           name: user.displayName || user.email?.split('@')[0] || 'User',
           email: user.email,
           emailVerified: user.emailVerified,

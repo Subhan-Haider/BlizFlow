@@ -28,7 +28,6 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, Package, AlertTriangle, TrendingUp, Eye, EyeOff, Upload, X, Image as ImageIcon, Bot, Loader2, Zap, Edit, ExternalLink, MoreVertical, Star, DollarSign, Mail, Search, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import ReactMarkdown from 'react-markdown';
-import roleService from '@/services/roleService';
 import { FeatureLock } from '@/components/FeatureLock';
 
 import { uploadImage } from '@/lib/utils/imageUpload';
@@ -717,18 +716,9 @@ function ProductForm({
 
 function InventoryContent() {
   const { user } = useUser();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ownerId = user?.uid ?? null;
 
-  // Get owner ID (for staff, use ownerId; for owner, use own uid)
-  useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-    };
-    getOwnerId();
-  }, [user]);
+
 
   const { data: products, loading } = useCollection(
     ownerId ? `users/${ownerId}/inventory` : null,
@@ -869,9 +859,7 @@ function InventoryContent() {
 
     setIsSaving(true);
     try {
-      // Get owner ID (for staff, use ownerId; for owner, use own uid)
-      const userRole = await roleService.getUserRole(user.uid);
-      const ownerId = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
+      const ownerId = user.uid;
 
       await addDoc(collection(db, `users/${ownerId}/inventory`), {
         name,

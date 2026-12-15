@@ -50,18 +50,8 @@ export default function EditInvoicePage() {
     { limitCount: 100 }
   );
 
-  // Get owner ID for fetching products (for staff, use ownerId; for owner, use own uid)
-  const [ownerId, setOwnerId] = useState<string | null>(null);
-  useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const roleService = (await import('@/services/roleService')).default;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-    };
-    getOwnerId();
-  }, [user]);
+  const ownerId = user?.uid ?? null;
+
 
   // Fetch products from inventory
   const { data: products, loading: productsLoading } = useCollection(

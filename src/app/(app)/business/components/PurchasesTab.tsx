@@ -36,7 +36,6 @@ import {
   Bot
 } from 'lucide-react';
 import { toast } from 'sonner';
-import roleService from '@/services/roleService';
 
 import ReactMarkdown from 'react-markdown';
 
@@ -60,17 +59,9 @@ interface PurchaseOrder {
 
 export default function PurchasesTab() {
   const { user } = useUser();
-  const [ownerId, setOwnerId] = useState<string | null>(null);
+  const ownerId = user?.uid ?? null;
 
-  useEffect(() => {
-    const getOwnerId = async () => {
-      if (!user) return;
-      const userRole = await roleService.getUserRole(user.uid);
-      const id = userRole === 'owner' ? user.uid : (await roleService.getOwnerId(user.uid)) || user.uid;
-      setOwnerId(id);
-    };
-    getOwnerId();
-  }, [user]);
+
 
   const { data: purchases, loading: purchasesLoading } = useCollection(
     ownerId ? `users/${ownerId}/purchases` : null,

@@ -384,10 +384,10 @@ async function seedHelpArticles(db: FirebaseFirestore.Firestore) {
       order: 3,
     },
     {
-      id: 'invite-staff',
-      title: 'Inviting Staff Members',
-      category: 'team',
-      content: 'Learn how to invite staff members and set their permissions.',
+      id: 'personal-workspace',
+      title: 'Using your business dashboard',
+      category: 'account',
+      content: 'Open My business dashboard from your store account menu to manage your own clients and invoices. My Orders shows your purchases.',
       order: 4,
     },
     {

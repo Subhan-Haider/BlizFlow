@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { ShoppingBag, User, LogOut, Package, Search } from 'lucide-react';
+import { ShoppingBag, User, LogOut, Package, Search, LayoutDashboard } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useUser } from '@/firebase/auth/use-user';
@@ -134,6 +134,14 @@ export default function StoreHeader({
                                         >
                                             <Package className="h-4 w-4 mr-2" />
                                             My Orders
+                                        </Link>
+                                        <Link
+                                            href="/dashboard"
+                                            className="flex items-center px-4 py-2 text-sm hover:bg-muted transition-colors"
+                                            onClick={() => setIsMenuOpen(false)}
+                                        >
+                                            <LayoutDashboard className="h-4 w-4 mr-2" />
+                                            My business dashboard
                                         </Link>
                                         <div className="border-t border-border my-1" />
                                         <button

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useBusinessUser } from '@/hooks/useBusinessUser';
+import { useUser } from '@/firebase/auth/use-user';
 import posService, { POSItem, POSTransaction, POSProduct } from '@/services/posService';
 import giftCardService, { GiftCard } from '@/services/giftCardService';
 import couponService, { Coupon } from '@/services/couponService';
@@ -515,7 +515,8 @@ function ProductForm({
 }
 
 export default function POSPage() {
-  const { user, businessId, isOwner, isStaff, role } = useBusinessUser();
+  const { user } = useUser();
+  const businessId = user?.uid ?? null;
   const [isSearchingBarcode, setIsSearchingBarcode] = useState(false);
   const [activeTab, setActiveTab] = useState('sales');
 

@@ -51,9 +51,6 @@ export default function AdminPanelPage() {
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [allUsers, setAllUsers] = useState<any[]>([]);
-  const [showCreateAdmin, setShowCreateAdmin] = useState(false);
-  const [newAdminEmail, setNewAdminEmail] = useState('');
-  const [newAdminPassword, setNewAdminPassword] = useState('');
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [showUserActions, setShowUserActions] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -67,18 +64,6 @@ export default function AdminPanelPage() {
     if (!user) {
       setLoading(false);
       return;
-    }
-
-    // Check if user email is a super admin email (including setupg98@gmail.com)
-    const userEmail = user.email || '';
-    const isSuperAdminEmail = await superAdminService.isSuperAdminEmail(userEmail) ||
-      userEmail.toLowerCase() === 'setupg98@gmail.com';
-
-    // If email is super admin but user doc doesn't have the flag, promote them
-    if (isSuperAdminEmail) {
-      await superAdminService.promoteToSuperAdmin(user.uid, userEmail);
-      // Wait a moment for Firestore to update
-      await new Promise(resolve => setTimeout(resolve, 500));
     }
 
     const isSuper = await superAdminService.isSuperAdmin(user.uid);
@@ -118,94 +103,12 @@ export default function AdminPanelPage() {
     }
   };
 
-  const handleCreateAdmin = async () => {
-    if (!user) {
-      toast.error('Sign in to create an admin account');
-      return;
-    }
-    if (!newAdminEmail.trim() || !newAdminPassword.trim()) {
-      toast.error('Please enter email and password');
-      return;
-    }
-
-    if (newAdminPassword.length < 6) {
-      toast.error('Password must be at least 6 characters');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Call API to create admin account
-      const response = await fetch('/api/admin/create-admin', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${await user.getIdToken()}`,
-        },
-        body: JSON.stringify({
-          email: newAdminEmail.trim(),
-          password: newAdminPassword,
-        }),
-      });
-
-      // Check if response is OK
-      if (!response.ok) {
-        // Try to parse error as JSON, fallback to text
-        let errorMessage = 'Failed to create admin account';
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.message || errorMessage;
-        } catch {
-          const errorText = await response.text();
-          errorMessage = errorText || errorMessage;
-        }
-        toast.error(errorMessage);
-        return;
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        // Show success message with activation code if email failed
-        if (data.activationCode && !data.emailSent) {
-          toast.success(
-            <div>
-              <p>{data.message}</p>
-              <p className="mt-2 font-mono text-sm bg-gray-100 p-2 rounded">
-                Activation Code: {data.activationCode}
-              </p>
-              <p className="text-xs mt-1">Share this code with the admin to activate their account</p>
-            </div>,
-            { duration: 10000 }
-          );
-        } else {
-          toast.success(data.message || 'Admin account created successfully!');
-        }
-        setShowCreateAdmin(false);
-        setNewAdminEmail('');
-        setNewAdminPassword('');
-        loadAllUsers(); // Refresh user list
-      } else {
-        toast.error(data.message || 'Failed to create admin account');
-      }
-    } catch (error: any) {
-      console.error('Error creating admin:', error);
-      // Handle JSON parse errors
-      if (error.message?.includes('JSON') || error.message?.includes('<!DOCTYPE')) {
-        toast.error('Server error: Received invalid response. Please check server logs.');
-      } else {
-        toast.error(error.message || 'Failed to create admin account');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdateRole = async (userId: string, newRole: string) => {
+  const handleUpdateRole = async (userId: string, newRole: 'user' | 'customer') => {
     setLoading(true);
     try {
       await updateDoc(doc(db, 'users', userId), {
         role: newRole,
+        isAdmin: false,
         updatedAt: new Date().toISOString(),
       });
       toast.success('User role updated');
@@ -291,33 +194,6 @@ export default function AdminPanelPage() {
     }
   };
 
-  const handleRemoveAdmin = async (adminUser: any) => {
-    if (!adminUser || !user) return;
-
-    if (!confirm(`Are you sure you want to remove admin privileges from ${adminUser.email}? They will be demoted to customer.`)) {
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const result = await superAdminService.removeAdmin(adminUser.uid, user.uid);
-
-      if (result.success) {
-        toast.success(result.message || 'Admin privileges removed successfully');
-        setShowUserActions(false);
-        setSelectedUser(null);
-        await loadAllUsers();
-      } else {
-        toast.error(result.message || 'Failed to remove admin privileges');
-      }
-    } catch (error: any) {
-      console.error('Error removing admin:', error);
-      toast.error(error.message || 'Failed to remove admin privileges');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-muted-foreground sm:px-6" role="status">
@@ -357,10 +233,6 @@ export default function AdminPanelPage() {
         <TabsContent value="users" className="m-0 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-xl font-semibold tracking-tight">Users and roles</h2>
-            <Button onClick={() => setShowCreateAdmin(true)}>
-              <UserPlus className="mr-2 h-4 w-4" />
-              Create admin
-            </Button>
           </div>
           {/* Users List */}
           {allUsers.length === 0 ? (
@@ -397,13 +269,9 @@ export default function AdminPanelPage() {
                     if (user.isSuperAdmin || user.role === 'super_admin') {
                       return <StatusBadge status="success" label="Super admin" />;
                     }
-                    if (user.role === 'admin') {
-                      return <StatusBadge status="active" label="Admin" />;
-                    }
-                    if (user.role === 'staff') {
-                      return <StatusBadge status="pending" label="Staff" />;
-                    }
-                    return <StatusBadge status="inactive" label="Customer" />;
+                    return user.role === 'customer'
+                      ? <StatusBadge status="inactive" label="Customer" />
+                      : <StatusBadge status="active" label="User" />;
                   },
                 },
                 {
@@ -469,42 +337,6 @@ export default function AdminPanelPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={showCreateAdmin} onOpenChange={(open) => {
-        setShowCreateAdmin(open);
-        if (!open) {
-          setNewAdminEmail('');
-          setNewAdminPassword('');
-        }
-      }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create admin</DialogTitle>
-            <DialogDescription>Create an account with administrator access.</DialogDescription>
-          </DialogHeader>
-          <form className="space-y-4" onSubmit={(event) => {
-            event.preventDefault();
-            void handleCreateAdmin();
-          }}>
-            <div className="space-y-2">
-              <Label htmlFor="admin-email">Email</Label>
-              <Input id="admin-email" type="email" autoComplete="off" required value={newAdminEmail} onChange={(event) => setNewAdminEmail(event.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="admin-password">Temporary password</Label>
-              <Input id="admin-password" type="password" autoComplete="new-password" required minLength={6} value={newAdminPassword} onChange={(event) => setNewAdminPassword(event.target.value)} />
-            </div>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" onClick={() => {
-                setShowCreateAdmin(false);
-                setNewAdminEmail('');
-                setNewAdminPassword('');
-              }}>Cancel</Button>
-              <Button type="submit">Create admin</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-
       <Dialog open={showUserActions && Boolean(selectedUser)} onOpenChange={(open) => {
         setShowUserActions(open);
         if (!open) setSelectedUser(null);
@@ -518,8 +350,8 @@ export default function AdminPanelPage() {
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">Change role</legend>
               <div className="flex flex-wrap gap-2">
-                {['admin', 'staff', 'customer'].map((role) => (
-                  <Button key={role} variant={selectedUser.role === role ? 'default' : 'outline'} size="sm" className="capitalize"
+                {(['user', 'customer'] as const).map((role) => (
+                  <Button key={role} variant={(selectedUser.role === 'customer' ? 'customer' : 'user') === role ? 'default' : 'outline'} size="sm" className="capitalize"
                     onClick={() => handleUpdateRole(selectedUser.uid, role)}>
                     {role}
                   </Button>
@@ -534,9 +366,6 @@ export default function AdminPanelPage() {
               }}>
                 {selectedUser.suspended ? <><Unlock className="mr-2 h-4 w-4" /> Reactivate</> : <><Lock className="mr-2 h-4 w-4" /> Suspend</>}
               </Button>
-              {(selectedUser.role === 'admin' || selectedUser.isAdmin) && (
-                <Button variant="outline" onClick={() => handleRemoveAdmin(selectedUser)}>Remove admin access</Button>
-              )}
               <Button variant="destructive" onClick={() => {
                 setUserToDelete(selectedUser.uid);
                 setShowUserActions(false);
