@@ -244,8 +244,8 @@ export default function DashboardPage() {
         </header>
 
         {user && account.role === 'owner' && !invoicesLoading && !clientsLoading &&
-          !invoiceRecords.cached && !clientRecords.cached && invoices.length === 0 && (
-            <FirstInvoiceGuide key={user.uid} uid={user.uid} hasClient={clients.length > 0} />
+          !invoiceRecords.failed && !clientRecords.failed && !invoiceRecords.cached && !clientRecords.cached && invoices.length === 0 && (
+            <FirstInvoiceGuide key={user.uid} uid={user.uid} hasClient={clients.length > 0} clientId={clients.length === 1 ? clients[0].id : undefined} />
           )}
 
         {/* Metric Cards */}

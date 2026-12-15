@@ -1,5 +1,6 @@
 'use client';
 
+import { SetupProgress } from '@/components/SetupProgress';
 import { InvoiceDesigner } from '@/components/InvoiceDesigner';
 import { readDesign } from '@/lib/invoice-design';
 import { useState, useEffect } from 'react';
@@ -42,6 +43,7 @@ interface Client {
 export default function NewInvoicePage() {
   const { user } = useUser();
   const router = useRouter();
+  const [notifyClient, setNotifyClient] = useState(false);
   const [setup, setSetup] = useState(false);
   const [initialClient, setInitialClient] = useState('');
   useEffect(() => {
@@ -118,7 +120,10 @@ export default function NewInvoicePage() {
     if (!client) return;
     setClientId(client.id);
     setCustomerName(client.name);
-    setCustomerEmail(client.email);
+    setCustomerEmail(client.email || '');
+    setCustomerCompany(client.company || '');
+    setCustomerPhone(client.phone || '');
+    setCustomerAddress(client.address || '');
     setInitialClient('');
   }, [initialClient, clientsLoading, clients]);
   const [invoiceNumber, setInvoiceNumber] = useState('');
@@ -433,7 +438,7 @@ export default function NewInvoicePage() {
         clientEmail: customerEmail || selectedClient?.email || '',
         issueDate,
         dueDate,
-        status: 'sent',
+        status: setup && !notifyClient ? 'draft' : 'sent',
         lineItems: lineItems.map(({ total, ...rest }) => ({
           ...rest,
           total: rest.quantity * rest.unitPrice
@@ -484,10 +489,10 @@ export default function NewInvoicePage() {
 
       // Refresh invoice limit count after creating invoice
 
-      toast.success('Invoice created successfully!');
+      toast.success(setup ? 'Setup complete! Your first invoice is saved.' : 'Invoice created successfully!');
 
       // Send email notification to customer if email provided
-      if (invoiceData.clientEmail) {
+      if (invoiceData.clientEmail && invoiceData.status !== 'draft') {
         try {
           const { emailNotifications } = await import('@/lib/utils/emailNotifications');
           await emailNotifications.invoiceCreated({
@@ -508,7 +513,8 @@ export default function NewInvoicePage() {
         }
       }
 
-      router.push(setup ? '/dashboard' : '/invoices');
+      if (setup) router.replace('/invoices');
+      else router.push('/invoices');
     } catch (error) {
       console.error('Error saving invoice:', error);
       toast.error('Failed to save invoice. Please try again.');
@@ -529,11 +535,11 @@ export default function NewInvoicePage() {
     <div className="mx-auto max-w-5xl py-3 sm:px-4 sm:py-8">
       <div className="mb-6">
         <div>
-          <h1 className="text-3xl font-bold">Create New Invoice</h1>
-          {setup && <p className="mt-2 text-sm text-muted-foreground">Step 3 of 3 · Check the client, enter an item and its price, then review and save your invoice.</p>}
+          {setup && <SetupProgress step={3} />}
+          <h1 className="text-3xl font-bold">{setup ? 'Create your first invoice' : 'Create New Invoice'}</h1>
         </div>
         <p className="text-muted-foreground mt-2">
-          Fill in the details below to create a new invoice
+          {setup ? 'Check your client, set a due date and add an item with its price. Preview the PDF before saving.' : 'Fill in the details below to create a new invoice'}
         </p>
       </div>
 
@@ -598,7 +604,10 @@ export default function NewInvoicePage() {
                     const selected = clients?.find(c => c.id === e.target.value);
                     if (selected) {
                       setCustomerName(selected.name);
-                      setCustomerEmail(selected.email);
+                      setCustomerEmail(selected.email || '');
+                      setCustomerCompany(selected.company || '');
+                      setCustomerPhone(selected.phone || '');
+                      setCustomerAddress(selected.address || '');
                     }
                   }}
                   className="flex-1 h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -1291,14 +1300,22 @@ export default function NewInvoicePage() {
             />
           </div>
 
+          {setup && (
+            <label className="flex items-start gap-3 rounded-lg border bg-muted/30 p-4 text-sm">
+              <input type="checkbox" className="mt-1" checked={notifyClient} onChange={e => setNotifyClient(e.target.checked)} />
+              <span>Email the client when I save
+                <span className="block text-muted-foreground">Leave unchecked to save a draft without contacting the client.</span>
+              </span>
+            </label>
+          )}
           {/* Actions */}
-          <div className="flex gap-4 pt-4">
+          <div className="flex flex-wrap gap-4 pt-4">
             <Button
               onClick={handleSaveInvoice}
               disabled={isSaving}
               className="flex-1"
             >
-              {isSaving ? 'Saving...' : 'Save Invoice'}
+              {isSaving ? 'Saving...' : !setup ? 'Save Invoice' : notifyClient ? 'Save and notify client' : 'Save draft'}
             </Button>
             <Button
               type="button"

@@ -8,6 +8,7 @@ const handleGenerateClientNotes = async (m: any) => {};
 
 import { renderPlainTextEmail } from '@/lib/utils/premium-email';
 import { emailRequest } from '@/lib/email-request';
+import { SetupProgress } from '@/components/SetupProgress';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase/auth/use-user';
@@ -94,7 +95,7 @@ function ClientsContent() {
   const [isUpdating, setIsUpdating] = useState(false);
 
   const handleAddClient = async () => {
-    if (!user || !name || !email) {
+    if (!user || !name.trim() || !email.trim()) {
       toast.error('Please fill in name and email');
       return;
     }
@@ -102,8 +103,8 @@ function ClientsContent() {
     setIsSaving(true);
     try {
       const created = await addDoc(collection(db, `users/${user.uid}/clients`), {
-        name,
-        email,
+        name: name.trim(),
+        email: email.trim(),
         phone: phone || null,
         company: company || null,
         address: address || null,
@@ -237,8 +238,9 @@ function ClientsContent() {
               </DialogTrigger>
               <DialogContent aria-labelledby="add-client-title" className="max-h-[85dvh] max-w-xl gap-0 bg-card p-0 text-card-foreground shadow-xl backdrop-blur-none">
                 <DialogHeader className="border-b border-border/70 px-5 py-4 pr-12 text-left sm:px-6 sm:pr-12">
-                  <DialogTitle id="add-client-title">Add client</DialogTitle>
-                  <DialogDescription>{setup ? 'Step 2 of 3 · Save this client to open your first invoice.' : 'Name and email are required.'}</DialogDescription>
+                  {setup && <SetupProgress step={2} />}
+                  <DialogTitle id="add-client-title">{setup ? 'Add your first client' : 'Add client'}</DialogTitle>
+                  <DialogDescription>{setup ? 'Enter a name and email to continue. You can add the other details later.' : 'Name and email are required.'}</DialogDescription>
                 </DialogHeader>
                 <form onSubmit={(event) => { event.preventDefault(); if (!isSaving) void handleAddClient(); }}>
                   <div className="grid gap-4 p-5 sm:grid-cols-2 sm:px-6">
@@ -270,7 +272,7 @@ function ClientsContent() {
                   <div className="flex justify-end gap-2 border-t border-border/70 bg-muted/20 px-5 py-3 sm:px-6">
                     <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} disabled={isSaving}>Cancel</Button>
                     <Button type="submit" disabled={isSaving} className="rounded-lg bg-emerald-800 text-white hover:bg-emerald-900">
-                      {isSaving ? 'Adding…' : 'Add client'}
+                      {isSaving ? 'Adding…' : setup ? 'Save and create invoice' : 'Add client'}
                     </Button>
                   </div>
                 </form>
