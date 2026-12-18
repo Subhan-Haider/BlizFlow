@@ -11,27 +11,176 @@ function popup(label){
  return el
 }
 $('#utility button').onclick=()=>utility.close()
+
+const pinned = new Set(['Overview'])
+let pendingPage, draggingTab
+const validTab = name => pages.includes(name) || ['Diagnostics','Labels','Calculator','Hardware','Guide'].includes(name)
+const layoutKey = () => 'tabs-v1-' + sessionInfo.id
+
+function loadTabs() {
+ let previous
+ try { previous = JSON.parse(localStorage.getItem(layoutKey())) } catch {}
+ tabs.clear()
+ pinned.clear()
+ tabs.add('Overview')
+ pinned.add('Overview')
+ if(Array.isArray(previous?.tabs)) for(const name of previous.tabs) if(validTab(name)) tabs.add(name)
+ if(Array.isArray(previous?.pins)) for(const name of previous.pins) if(tabs.has(name)) pinned.add(name)
+ return tabs.has(previous?.page) ? previous.page : 'Overview'
+}
+
+function tabOrder(){
+ return [...tabs].sort((a,b)=>Number(pinned.has(b))-Number(pinned.has(a)))
+}
+function focusTab(name){
+ if(page!==name) go(name)
+ $('#tabs [aria-selected=true]')?.focus()
+}
+function moveTab(name,index){
+ const order=tabOrder()
+ if(name==='Overview'||index<1||index>=order.length||pinned.has(order[index])!==pinned.has(name))return
+ order.splice(order.indexOf(name),1)
+ order.splice(index,0,name)
+ tabs.clear()
+ order.forEach(item=>tabs.add(item))
+ chromeUI()
+ focusTab(page)
+}
+function removeTab(name){
+ if(pinned.has(name))return
+ const order=tabOrder()
+ const index=order.indexOf(name)
+ tabs.delete(name)
+ if(page===name) go(order[index+1]||order[index-1])
+ else chromeUI()
+ focusTab(page)
+}
+function tabMenu(name){
+ const options=popup(display(name))
+ const choice=(label,run)=>action(options,label,()=>{utility.close();run()})
+ if(name!=='Overview')choice(pinned.has(name)?'Unpin tab':'Pin tab',()=>{
+  if(pinned.has(name))pinned.delete(name)
+  else pinned.add(name)
+  chromeUI()
+  focusTab(page)
+ })
+ choice('Open in new window',()=>request('detach',name))
+ choice('Close other tabs',()=>{
+  for(const n of tabs) if(!pinned.has(n)&&n!==name)tabs.delete(n)
+  chromeUI()
+  focusTab(name)
+ })
+ if(!pinned.has(name))choice('Close tab',()=>removeTab(name))
+ add(options,'p','Drag to reorder within a group, or use Alt + Left and Alt + Right.')
+}
+function tabKeys(e,name){
+ const order=tabOrder(), index=order.indexOf(name)
+ const offset=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0
+ if(offset){
+  if(e.altKey)moveTab(name,index+offset)
+  else focusTab(order[(index+offset+order.length)%order.length])
+ }else if(e.key==='Home')focusTab(order[0])
+ else if(e.key==='End')focusTab(order.at(-1))
+ else if(e.key==='Delete')removeTab(name)
+ else if(e.key==='F10'&&e.shiftKey)tabMenu(name)
+ else return
+ e.preventDefault()
+}
+function renderTabs(){
+ const bar=$('#tabs')
+ tabs.add(page)
+ const order=tabOrder()
+ localStorage.setItem(layoutKey(),JSON.stringify({tabs:order,pins:[...pinned],page}))
+ const strip=document.createElement('div')
+ strip.className='tab-strip'
+ strip.setAttribute('role','tablist')
+ strip.setAttribute('aria-label','Business workspace')
+ const scroll=bar.querySelector('.tab-strip')?.scrollLeft||0
+ bar.replaceChildren(strip)
+ for(const name of order){
+  const current=page===name
+  const tab=action(strip,display(name),()=>focusTab(name))
+  tab.id='tab-'+name.replaceAll(' ','-')
+  tab.setAttribute('role','tab')
+  tab.setAttribute('aria-selected',String(current))
+  tab.setAttribute('aria-controls',name==='Invoices'?'invoices':'module')
+  if(current){
+   const content=name==='Invoices'?$('#invoices'):panel
+   content.setAttribute('role','tabpanel')
+   content.setAttribute('aria-labelledby',tab.id)
+   content.tabIndex=0
+  }
+  tab.tabIndex=current?0:-1
+  tab.classList.toggle('active',current)
+  tab.classList.toggle('pinned',pinned.has(name))
+  tab.title=display(name)+(pinned.has(name)?' · Pinned':'')+' · Right-click for tab options'
+  tab.onkeydown=e=>tabKeys(e,name)
+  tab.oncontextmenu=e=>{e.preventDefault();tabMenu(name)}
+  tab.ondblclick=()=>request('detach',name)
+  tab.draggable=name!=='Overview'
+  tab.ondragstart=e=>{
+   draggingTab=name
+   e.dataTransfer.effectAllowed='move'
+   e.dataTransfer.setData('application/x-blizflow-tab',name)
+  }
+  tab.ondragend=()=>{draggingTab=null}
+  tab.ondragover=e=>{
+   if(draggingTab&&name!=='Overview'&&pinned.has(name)===pinned.has(draggingTab)){
+    e.preventDefault()
+    tab.classList.add('drop')
+   }
+  }
+  tab.ondragleave=()=>tab.classList.remove('drop')
+  tab.ondrop=e=>{
+   if(!draggingTab)return
+   e.stopPropagation()
+   e.preventDefault()
+   tab.classList.remove('drop')
+   const dragged=draggingTab
+   draggingTab=null
+   moveTab(dragged,order.indexOf(name))
+  }
+  if(!pinned.has(name)){
+   const close=action(strip,'×',()=>removeTab(name))
+   close.tabIndex=-1
+   close.title='Close '+display(name)
+   close.setAttribute('aria-label',close.title)
+   close.className='tab-close'
+  }
+ }
+ const open=action(bar,'Tabs ('+order.length+')',()=>{
+  const el=popup('Open tabs')
+  for(const name of order){
+   const line=add(el,'div','')
+   line.className='tab-row'
+   action(line,display(name),()=>{utility.close();focusTab(name)})
+   const opts=action(line,'Options',()=>tabMenu(name))
+   opts.setAttribute('aria-label','Options for '+display(name))
+  }
+ })
+ open.className='tab-overflow'
+ open.setAttribute('aria-haspopup','dialog')
+ strip.scrollLeft=scroll
+ strip.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+
+function layoutPreset(name){
+ const settings={
+  Standard:['on','on','on','comfortable','regular'],
+  Focus:['off','on','off','comfortable','regular'],
+  Ledger:['on','on','on','compact','regular'],
+  Touch:['off','on','on','spacious','large']
+ }[name]
+ ;['Sidebar','Toolbar','Status bar','density','size'].forEach((k,i)=>localStorage[k]=settings[i])
+ localStorage.removeItem('width')
+ $('aside').style.removeProperty('width')
+ styleUI()
+}
+
 function chromeUI(){
  $('#switch').textContent=db.business||'New business'
  $('#caption').textContent=display(page)+'   /   '+(db.business||'Local workspace')
- tabs.add(page)
- $('#tabs').replaceChildren()
- for(const name of tabs){
-  const tab=action($('#tabs'),display(name),()=>go(name))
-  tab.ondblclick=()=>request('detach',name)
-  tab.oncontextmenu=event=>{
-    event.preventDefault()
-    const options=popup(display(name))
-    action(options,'Open in new window',()=>{utility.close();request('detach',name)})
-    action(options,'Close other tabs',()=>{tabs.clear();tabs.add('Overview');utility.close();go(name)})
-  }
-  tab.classList.toggle('active',page===name)
-  if(name!=='Overview'){
-   const close=action($('#tabs'),'×',()=>{tabs.delete(name);go(page===name?'Overview':page)})
-   close.title='Close '+display(name)
-  }
- }
- $('#tabs button.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
+ renderTabs()
  for(const button of document.querySelectorAll('nav button'))button.classList.toggle('selected',button.dataset.page===page)
 }
 function styleUI(){
@@ -46,6 +195,10 @@ function styleUI(){
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',styleUI)
 function preferences(){
  const el=popup('Preferences')
+ const controls=add(el,'div','')
+ controls.className='presets'
+ for(const preset of ['Standard','Focus','Ledger','Touch'])action(controls,preset,()=>{layoutPreset(preset);preferences()})
+ action(controls,'Reset layout',()=>dispatch('Reset layout'))
  for(const [key,options] of Object.entries({scheme:['system','light','dark','contrast'],accent:['green','blue'],density:['comfortable','compact','spacious'],size:['regular','large'],motion:['on','off'],Sidebar:['on','off'],Toolbar:['on','off'],'Status bar':['on','off']})){
   const row=add(el,'label',key)
   const select=add(row,'select','')
@@ -67,7 +220,7 @@ function finder(){
  const input=add(el,'input','')
  input.placeholder='Search invoices, people, products and tools'
  const results=add(el,'div','')
- const choices=[...pages,'New invoice','New product','New client','Preferences','Labels','Hardware','Calculator','Guide'].map(n=>[display(n),()=>dispatch(n)])
+ const choices=[...pages,'New invoice','New product','New client','Preferences','Labels','Hardware','Calculator','Guide','Diagnostics','Reset layout'].map(n=>[display(n),()=>dispatch(n)])
  for(const i of db.invoices)choices.push([i.number+' · '+i.client+' · '+i.description,()=>{go('Invoices');$('#search').value=i.number;render()}])
  for(const c of db.clients)choices.push(['Client · '+c,()=>go('Clients')])
  for(const n in schemas)for(const i of records(n))choices.push([n+' · '+(i.title||i.description)+' '+(i.sku||''),()=>{query='';go(n);query=i.title||i.description;showPage()}])
@@ -82,11 +235,11 @@ function finder(){
 }
 function initialize(state){
  sessionInfo=state;db=state.data
- undo=[];redo=[];tabs.clear();tabs.add('Overview')
+ undo=[];redo=[];const restored=loadTabs()
  $('#search').value='';filter.value='All'
  $('#connection').textContent='Local database · '+(state.online?'Network available':'Offline')+' · v'+state.version
  notice(state.backupError?'Backup failed':'Saved locally · Revision '+state.rev)
- render();go('Overview')
+ render();go(pendingPage||restored);pendingPage=null
 }
 function acceptImport(data){
  if(!data||!window.validExtras(data))throw Error('Invalid records')
@@ -113,8 +266,7 @@ async function dispatch(command){
    case 'Theme':localStorage.scheme=document.body.classList.contains('dark')?'light':'dark';styleUI();return
    case 'Save':notice('Edits save when submitted. Reopen the business to refresh.');return
    case 'Reset layout':
-    for(const key of ['Toolbar','Sidebar','Status bar','width','density','size'])localStorage.removeItem(key)
-    $('aside').style.removeProperty('width');styleUI();tabs.clear();tabs.add('Overview');go('Overview');return
+    layoutPreset('Standard');localStorage.removeItem(layoutKey());loadTabs();go('Overview');return
    case 'Sync':{
     const el=popup('Sync with the website')
     add(el,'p','Sign in first. This requires the BlizFlow hosted connector. Only contacts and eligible single-item invoices can transfer. Nothing uploads until you confirm the account.')
@@ -160,7 +312,7 @@ async function dispatch(command){
    case 'Backup':if(await request('backup'))notice('Encrypted backup saved');return
    case 'Restore':{const data=await request('restore');if(data)acceptImport(data);return}
    case 'Split workspace':if(!await request('split'))alert('Split view needs at least 1800 logical pixels of screen width.');return
-   case 'Hardware':case 'Labels':case 'Calculator':case 'Guide':return go(command)
+   case 'Diagnostics':case 'Hardware':case 'Labels':case 'Calculator':case 'Guide':return go(command)
    case 'About':add(popup('BlizFlow Desktop'),'p','Version '+sessionInfo.version+' · © 2026 Subhan Haider · MIT. Third-party licenses are included with the release.');return
    case 'Check for updates':{
     const el=popup('Release check')
@@ -172,7 +324,16 @@ async function dispatch(command){
  }catch(e){alert('Cannot complete operation. '+e.message)}
 }
 async function start(){
- window.desktop.onCommand(dispatch)
+ window.desktop.onCommand(command=>{
+  if(!sessionInfo&&validTab(command)){pendingPage=command;return}
+  dispatch(command)
+ })
+ window.addEventListener('keydown',event=>{
+  if(event.key!=='Tab'||!event.ctrlKey||document.querySelector('dialog[open]'))return
+  event.preventDefault()
+  const order=tabOrder()
+  focusTab(order[(order.indexOf(page)+(event.shiftKey?-1:1)+order.length)%order.length])
+ })
  const state=await request('load')
  styleUI()
  const side=$('aside')
@@ -197,6 +358,7 @@ async function start(){
  window.ondragover=e=>e.preventDefault()
  window.ondrop=async e=>{
   e.preventDefault()
+  if(draggingTab){draggingTab=null;return}
   const file=e.dataTransfer.files[0]
   if(!file||!file.name.endsWith('.json')||file.size>16000000)return alert('Drop a BizFlow JSON backup here.')
   try{acceptImport(JSON.parse(await file.text()))}catch{alert('Invalid backup')}
