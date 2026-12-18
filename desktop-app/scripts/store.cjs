@@ -19,11 +19,11 @@ async function pack(){
  fs.writeFileSync(manifest,`<?xml version="1.0" encoding="utf-8"?>
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap rescap">
  <Identity Name="${name}" Publisher="${escape(publisher)}" Version="${version}" ProcessorArchitecture="x64"/>
- <Properties><DisplayName>BlizFlow Desktop</DisplayName><PublisherDisplayName>${escape(company)}</PublisherDisplayName><Logo>Assets\\Logo50.png</Logo></Properties>
+ <Properties><DisplayName>BlizFlow</DisplayName><PublisherDisplayName>${escape(company)}</PublisherDisplayName><Logo>Assets\\Logo50.png</Logo></Properties>
  <Resources><Resource Language="en-us"/></Resources>
  <Dependencies><TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0"/></Dependencies>
  <Applications><Application Id="BlizFlow" Executable="App\\BlizFlow.exe" EntryPoint="Windows.FullTrustApplication">
- <uap:VisualElements DisplayName="BlizFlow Desktop" Description="Business invoicing, inventory and cash sales" BackgroundColor="transparent" Square150x150Logo="Assets\\Logo150.png" Square44x44Logo="Assets\\Logo44.png"/>
+ <uap:VisualElements DisplayName="BlizFlow" Description="Business invoicing, inventory and cash sales" BackgroundColor="transparent" Square150x150Logo="Assets\\Logo150.png" Square44x44Logo="Assets\\Logo44.png"/>
  <Extensions><uap:Extension Category="windows.fileTypeAssociation"><uap:FileTypeAssociation Name="blizflow"><uap:SupportedFileTypes><uap:FileType>.blizflow</uap:FileType></uap:SupportedFileTypes></uap:FileTypeAssociation></uap:Extension></Extensions>
  </Application></Applications>
  <Capabilities><rescap:Capability Name="runFullTrust"/></Capabilities>
