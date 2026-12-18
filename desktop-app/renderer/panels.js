@@ -77,6 +77,11 @@ function inventory(card,bar) {
   panelExports(bar,'Inventory',head,results);
   action(bar,'+ product',()=>editRecord('Inventory'),true);
 
+  function linked(item){
+    return records('HeldSales').some(ticket=>ticket.items.some(line=>line.sku===item.sku))||db.invoices.some(b=>b.stockMoves?.some(m=>m.sku===item.sku))||
+      ['Quotes','Expenses','Orders','Deals'].some(key=>records(key).some(row=>row.sku===item.sku))||
+      sessionInfo.draft?.lines?.some(line=>line.sku===item.sku)||openCarts.get(sessionInfo.id)?.has(item.sku)
+  }
   function adjust(product){
     edit('Adjust stock · '+product.title,[
       ['direction','Adjustment',['Receive','Remove']],
@@ -107,6 +112,14 @@ function inventory(card,bar) {
     list(section,['Issued','Invoice','Client','Units'],sales,(cell,bill)=>action(cell,'Print',()=>printInvoices([bill])));
     const adjustments=Array.isArray(product.adjustments)?product.adjustments:[];
     add(section,'h3','Manual adjustments');
+    const supplier=records('Suppliers').find(s=>s.id===product.supplierId)
+    if(supplier)add(section,'p','Supplier · '+supplier.title+' · '+supplier.contact+' · '+supplier.email)
+    const orders=records('Orders').filter(o=>o.sku===product.sku)
+    if(orders.length)list(section,['Order','Client','Stage','Units','Invoice'],orders.map(o=>[o,[o.title,o.client,o.stage,o.quantity,o.invoiceNumber||'—']]))
+    add(section,'h3','Sales by SKU');
+    list(section,['Issued','Invoice','Client','Units'],sales,(cell,bill)=>action(cell,'Print',()=>printInvoices([bill])));
+    const adjustments=Array.isArray(product.adjustments)?product.adjustments:[];
+    add(section,'h3','Stock receipts and adjustments');
     list(section,['Date','SKU','Units','Reason'],adjustments.filter(a=>a&&typeof a.at==='string'&&Number.isSafeInteger(a.delta)).map(a=>
       [a,[new Date(a.at).toLocaleDateString(),a.sku,a.delta>0?'+'+a.delta:a.delta,a.reason]]));
     section.scrollIntoView?.({block:'nearest'});
@@ -118,6 +131,8 @@ function inventory(card,bar) {
     panelSummary(summary,[['Products',items.length],['Units',items.reduce((s,p)=>s+p.stock,0)],
       ['At or below threshold',items.filter(i=>i.stock<=i.threshold).length]]);
     list(table,head,rows,(cell,item)=>{
+      cell.parentElement.className='stock-row'
+      Array.from(cell.parentElement.cells).forEach((td,i)=>td.dataset.label=head[i]||'')
       action(cell,'History',()=>inspect(item));
       action(cell,'Adjust',()=>adjust(item));
       action(cell,'Edit',()=>{
@@ -129,6 +144,10 @@ function inventory(card,bar) {
         if(db.invoices.some(b=>b.stockMoves?.some(m=>m.sku===item.sku)))form.elements.sku.readOnly=true;
       });
       action(cell,'Delete',()=>{
+        if(linked(item)){form.elements.sku.readOnly=true;form.elements.currency.onchange=()=>{form.elements.currency.value=item.currency;alert('Linked products keep their original currency.')}}
+      });
+      action(cell,'Delete',()=>{
+        if(linked(item))return alert('This product is linked to a document or cart. Keep it for stock history.')
         if(confirm('Delete '+item.title+' and its manual adjustment history? Existing invoices will remain.'))
           save({...db,Inventory:products.filter(p=>p!==item)});
       });

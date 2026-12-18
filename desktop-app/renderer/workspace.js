@@ -2,11 +2,12 @@ const $ = selector => document.querySelector(selector);
 let db, sessionInfo, undo=[],redo=[]
 const request=window.desktop.request
 const today = () => new Date().toLocaleDateString('sv-SE');
-function save(next,record=true){
- const result=window.desktop.write('save',{rev:sessionInfo.rev,data:next})
+function save(next,record=true,invoiceSave=false){
+ const result=window.desktop.write('save',{rev:sessionInfo.rev,data:next,invoiceSave})
  if (result.error) {alert(result.error);return false}
  if(record){undo=[...undo.slice(-9),db];redo=[]}
  sessionInfo.rev=result.rev
+ if(sessionInfo.settings?.notifications&&next.invoices.length>db.invoices.length)request('notify','Invoice saved locally')
  db=next
  $('#saveState').textContent='Saved locally · Revision '+result.rev
  render()
@@ -57,6 +58,12 @@ $('#client').onclick = () => edit('Add client', [['client','Client name','text']
   return save({...db, clients: [...db.clients, client]});
 });
 
+function nextInvoiceNumber(){
+ const existing=new Set(db.invoices.map(b=>b.number))
+ let n=db.invoices.length+1
+ while(existing.has('LOCAL-'+String(n).padStart(4,'0')))n++
+ return 'LOCAL-'+String(n).padStart(4,'0')
+}
 function calculateInvoice(lines,discount,tax) {
   if(!lines.length||lines.some(l=>!Number.isInteger(l.quantity)||l.quantity<1||!Number.isFinite(l.price)||l.price<=0))return null;
   const subtotal=lines.reduce((sum,l)=>sum+l.quantity*Math.round(l.price*100),0);
@@ -75,7 +82,8 @@ function openInvoice(copy) {
   function readLines(){
     return Array.from(document.querySelectorAll('.line'),row=>{
       const [d,q,p]=row.querySelectorAll('input');
-      return {description:d.value.trim(),quantity:q.value,price:p.value};
+      const sku=row.querySelector('.sku-picker')?.value;
+      return {description:d.value.trim(),quantity:q.value,price:p.value,...(sku?{sku}:{})};
     })
   }
   function totals(){
@@ -92,9 +100,12 @@ function openInvoice(copy) {
     const result=totals();
     if(!result||result.lines.some(line=>!line.description))return alert('Check quantities, prices and total.');
     const invoice={...result,description:result.lines.map(l=>l.description).join(', '),client:values.client,due:values.due,
-      currency:values.currency,business:db.business,number:'LOCAL-' + String(db.invoices.length + 1).padStart(4,'0'), issued:today(), paid:false};
+      currency:values.currency,business:db.business,number:nextInvoiceNumber(), issued:today(), paid:false};
     $('#search').value = '';filter.value='All';invoicePage=0;
-    if(!save({...db,invoices:[invoice,...db.invoices]}))return false;
+    let next
+    try{next=window.stockLinks?window.stockLinks.invoiceStock(db,invoice):{...db,invoices:[invoice,...db.invoices]}}
+    catch(error){return alert(error.message)}
+    if(!save(next,true,true))return false;
     sessionInfo.draft=null;
     if(window.desktop.write('draft',null).error)alert('Invoice saved. Could not clear the earlier draft.');
     return true;
@@ -126,9 +137,23 @@ function openInvoice(copy) {
       input.maxLength=200;
       return input;
     }
-    field('Product or service','description','text',item.description);
+    const description=field('Product or service','description','text',item.description);
     Object.assign(field('Qty','quantity','number',item.quantity??1),{min:'1',max:'999999'});
     Object.assign(field('Unit price','amount','number',item.price),{min:'0.01',max:'999999999.99',step:'0.01'});
+    if(window.stockLinks&&(db.Inventory?.length||item.sku)){
+      const picker=window.stockLinks.productPicker(row,item.sku,p=>{
+        description.readOnly=!!p
+        if(p){
+          description.value=p.title
+          row.querySelectorAll('input')[2].value=p.amount
+          if([...lines.querySelectorAll('.sku-picker')].filter(el=>el.value).length===1)form.elements.currency.value=p.currency
+        }
+        update()
+      })
+      description.readOnly=!!item.sku
+      picker.parentElement.className='sku-field'
+      row.prepend(picker.parentElement)
+    }
     if(!first){
       const remove=add(row,'button','Remove');remove.type='button';
       remove.onclick=()=>{row.remove();update()};
@@ -143,30 +168,20 @@ function openInvoice(copy) {
 function money(i) { return i.currency + ' ' + i.amount.toFixed(2); }
 const status=(i,date=today())=>i.paid ? 'Paid' : i.due < date ? 'Overdue' : 'Unpaid';
 function printInvoices(items) {
-  $('article').replaceChildren();
-  for(const i of items){
-    const page=add($('article'),'section','');page.className='print-bill';
-    add(page,'b',i.business);
-    add(page,'h1','Invoice ' + i.number);
-    add(page,'p','Issued ' + i.issued + '     /     Due ' + i.due);
-    add(page,'h2','Bill to: ' + i.client);
-    if(Array.isArray(i.lines)){
-      const table=add(page,'table','');
-      const head=add(table,'tr','');
-      for(const h of ['Item','Qty','Unit price','Amount'])add(head,'th',h);
-      for(const l of i.lines){
-        const row=add(table,'tr','');
-        for(const value of [l.description,l.quantity,l.price.toFixed(2),(l.quantity*l.price).toFixed(2)])add(row,'td',value);
-      }
-      add(page,'p','Subtotal '+i.subtotal.toFixed(2)+' · Discount '+(i.discountCents/100).toFixed(2)+' · Tax '+(i.taxCents/100).toFixed(2));
-    }else add(page,'p',i.description);
-    if(db.note)add(page,'p',db.note);
-    add(page,'b','Total: ' + money(i));
-    add(page,'p',status(i));
-  }
-  window.print();
+  if(!items.length)return alert('No invoices to print')
+  const contacts=new Map((db.contacts||[]).map(c=>[c.client,c]))
+  window.invoiceOutput(items.map(i=>{
+    const contact=contacts.get(i.client)
+    return {...i,business:i.business||db.business,customerPhone:i.customerPhone??contact?.phone,
+      customerEmail:i.customerEmail??contact?.email,notes:i.notes??db.note,
+      invoiceDesign:i.invoiceDesign??db.invoiceDesign,logoUrl:i.logoUrl??db.logoUrl,
+      status:i.status||status(i).toLowerCase()}
+  }))
 }
 const batch=add($('#search').parentElement,'button','Print filtered');
+const currencyChoice=add($('#search').parentElement,'select','')
+currencyChoice.setAttribute('aria-label','Invoice currency')
+currencyChoice.onchange=resetInvoices
 const filter=add($('#search').parentElement,'select','');
 filter.setAttribute('aria-label','Invoice status');
 for(const name of ['All','Paid','Unpaid','Overdue'])filter.add(new Option(name));
@@ -183,12 +198,12 @@ function findInvoices(invoices,term,selection,date){
  return invoices.filter(i=>{
    const state=status(i,date);
    if(selection!=='All' && selection!==state)return false;
-   return !query || [i.number,i.client,i.issued,i.description,state].join(' ').toLowerCase().includes(query);
+   return !query || [i.number,i.client,i.issued,i.description,state,...(i.stockMoves||[]).map(m=>m.sku)].join(' ').toLowerCase().includes(query);
  });
 }
 function listInvoices(){
  const date=today();
- const matches=findInvoices(db.invoices,$('#search').value,filter.value,date);
+ const selected=currencyChoice.value;const matches=findInvoices(!selected||selected==='All'?db.invoices:db.invoices.filter(i=>i.currency===selected),$('#search').value,filter.value,date);
  batch.disabled=!matches.length;
  batch.onclick=()=>printInvoices(matches);
  function draw(index){
@@ -211,6 +226,7 @@ function resetInvoices(){
 }
 filter.onchange=resetInvoices;
 function render() {
+  const code=currencyChoice.value;currencyChoice.replaceChildren();currencyChoice.add(new Option('All currencies','All'));const codes=new Set(db.invoices.map(i=>i.currency));for(const c of codes)currencyChoice.add(new Option(c,c));currencyChoice.value=codes.has(code)?code:'All';currencyChoice.hidden=codes.size<2
   $('#name').textContent = db.business || 'Set up your business to get started';
   $('#stats').replaceChildren();
   for (const paid of [false,true]) {
@@ -227,7 +243,11 @@ function renderRows(items,date){
   body.replaceChildren();
   for(const i of items){
     const row = add(body,'tr','');
-    for (const value of [i.number,i.client,i.due,status(i,date),money(i)]) add(row,'td',value);
+    for (const value of [i.number,i.client,i.due]) add(row,'td',value)
+    const state=status(i,date)
+    add(add(row,'td',''),'span',state).className='bill-state '+state.toLowerCase()
+    add(row,'td',money(i))
+
     const cell = add(row,'td','');
     add(cell,'button',i.paid ? 'Mark unpaid' : 'Mark paid').onclick = () =>
       save({...db,invoices:db.invoices.map(item => item === i ? {...i,paid:!i.paid} : item)});

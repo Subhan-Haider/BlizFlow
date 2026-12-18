@@ -65,25 +65,44 @@ function trusted(e){
  return view
 }
 function child(id){
- const win=new BrowserWindow({width:1360,height:890,minWidth:900,minHeight:620,backgroundColor:'#f4f7fa',icon,show:false,
+ const saved=settings.window
+ const valid=saved&&['x','y','width','height'].every(k=>Number.isSafeInteger(saved[k]))
+ const work=valid?screen.getDisplayMatching(saved).workArea:screen.getPrimaryDisplay().workArea
+ const frame=valid&&!windows.size?{
+  width:Math.min(work.width,Math.max(saved.width,900)),height:Math.min(work.height,Math.max(saved.height,620))
+ }:{width:Math.min(1360,work.width),height:Math.min(890,work.height)}
+ if(valid&&!windows.size){
+  frame.x=Math.max(work.x,Math.min(saved.x,work.x+work.width-frame.width))
+  frame.y=Math.max(work.y,Math.min(saved.y,work.y+work.height-frame.height))
+ }
+ const win=new BrowserWindow({...frame,minWidth:900,minHeight:620,backgroundColor:'#f4f7fa',icon,show:false,
   title:'BlizFlow Desktop',titleBarStyle:'hidden',titleBarOverlay:{color:'#103831',symbolColor:'#ffffff',height:36},
   webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,preload:path.join(__dirname,'preload.cjs'),partition:'persist:desktop'}})
  const wc=win.webContents, key=wc.id
  windows.set(key,{win,id})
  active=win
  win.on('focus',()=>{active=win})
+ win.on('close',()=>{
+   if(windows.size===1){
+    settings.window=win.getNormalBounds()
+    settings.maximized=win.isMaximized()
+    settings.current=windows.get(key).id
+    persist()
+   }
+ })
  win.on('closed',()=>{
   windows.delete(key)
   if(active===win)active=[...windows.values()].at(-1)?.win
-  if(!windows.size){cloud?.close();app.quit()}
+  if(!windows.size){if(cloud&&!cloud.isDestroyed())cloud.close();app.quit()}
  })
  wc.setWindowOpenHandler(()=>({action:'deny'}))
  wc.on('will-navigate',e=>e.preventDefault())
+ wc.on('before-input-event',(event,input)=>{if(input.key==='Escape'&&win.isKiosk()){event.preventDefault();win.setKiosk(false)}})
  wc.on('context-menu',(_,p)=>Menu.buildFromTemplate(p.isEditable?
   ['undo','redo','cut','copy','paste','selectAll'].map(role=>({role})):
   [{role:'copy',enabled:!!p.selectionText},{label:'Find records',click:()=>command('find')},{label:'Print view',click:()=>command('print')}]).popup({window:win}))
  wc.on('render-process-gone',()=>{if(!win.isDestroyed()&&dialog.showMessageBoxSync(win,{message:'Workspace closed unexpectedly. Recover saved data?',buttons:['Reload','Close']})===0)win.reload();else win.close()})
- win.once('ready-to-show',()=>win.show())
+ win.once('ready-to-show',()=>{if(settings.maximized&&windows.size===1)win.maximize();win.show()})
  win.loadURL(home)
  if(process.platform==='win32'){
   const thumb=nativeImage.createFromPath(icon).resize({width:20,height:20})
@@ -100,9 +119,9 @@ function menu(){
  menu('Edit',[action('Undo record change','Ctrl+Alt+Z'),action('Redo record change','Ctrl+Alt+Y'),...roles('undo','redo','cut','copy','paste','selectAll'),action('Find','Ctrl+K')]),
  menu('View',[action('Sidebar','Ctrl+\\'),action('Toolbar'),action('Status bar'),action('Theme'),action('Reset layout'),...roles('zoomIn','zoomOut','resetZoom','togglefullscreen')]),
  menu('Business',['Overview','Invoices','Clients','Quotes','Inventory','Point of sale','Expenses','Accounting','Projects','Tasks','Reports','Employees','Suppliers','Deals','Orders'].map(x=>action(x))),
- menu('Tools',['Calculator','Labels','Hardware','History','Alerts'].map(x=>action(x))),
+ menu('Tools',['Diagnostics','Calculator','Labels','Hardware','History','Alerts'].map(x=>action(x))),
  menu('Settings',[action('Settings'),action('Preferences','Ctrl+,'), action('Sync'),{label:'Online account',click:()=>account()}]),
- menu('Window',[{label:'New window',accelerator:'Ctrl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
+ menu('Window',[{label:'New window',accelerator:'Ctrl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Cashier fullscreen (Esc to exit)',click:()=>{if(!active)return;command('Point of sale');active.setKiosk(true)}},{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
  menu('Help',[action('Guide','F1'),action('Check for updates'),action('About')])
  ]))
 }
@@ -130,6 +149,7 @@ async function setup(){
     event.returnValue={ok:true};return
    }
    if(action!=='save')throw Error('Unknown operation')
+   if(input.invoiceSave&&source.draftVersion!==draftVersions.get(id)&&draftVersions.has(id))throw Error('Invoice draft changed in another window. Reopen this business before saving.')
    const result=store.save(id,input.rev,input.data)
    changed(id,source.win)
    event.returnValue=result
@@ -139,6 +159,22 @@ async function setup(){
   const view=trusted(event),{id,win}=view
   switch(action){
    case 'load':return state(view)
+   case 'chartConfig':{
+    const config=view.chartConfig
+    delete view.chartConfig
+    return config??null
+   }
+   case 'chart':{
+    if(input?.action==='window'){
+     const config=input.config
+     if(!Array.isArray(config?.widgets)||JSON.stringify(config).length>65536)throw Error('Invalid chart configuration')
+     const tab=child(id)
+     windows.get(tab.webContents.id).chartConfig=config
+     return {opened:true}
+    }
+    return require('./chart.cjs')(win,input)
+   }
+   case 'devices':return require('./devices.cjs')(win,input,dir)
    case 'menu':{
     if(!Number.isInteger(input)||input<0||input>7)return
     Menu.getApplicationMenu().items[input].submenu.popup({window:win})
@@ -146,6 +182,7 @@ async function setup(){
    }
    case 'sync':return transfer(view,input)
    case 'restoreCopy':{
+    delete input.cloudBaseline
     const restored=store.restoreCopy(input)
     view.id=settings.current=restored.id;persist();changed(view.id,win)
     return state(view)
@@ -160,6 +197,7 @@ async function setup(){
     const next=input.create?store.create(input.create):store.read(input.id)
     view.id=settings.current=next.id;persist();return state(view)
    }
+   case 'list':return store.list()
    case 'history':return store.history(id)
    case 'previous':return store.read(id,input).data
    case 'online':account(input==='register'?'/sign-up':'/sign-in');return

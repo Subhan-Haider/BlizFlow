@@ -32,6 +32,13 @@ function operations(name,card,bar) {
     const term=search.value.trim().toLowerCase();
     return all.filter(item=>{
       if(term&&![item.title,item.client,item.project].some(s=>s?.toLowerCase().includes(term)))return false;
+  const linked=['Orders','Deals'].includes(name)&&all.some(i=>i.sku)
+  if(linked)heads.push('SKU','Units')
+  const cells=item=>fields.map(([key])=>item[key]).concat(linked?[item.sku||'—',item.quantity||'—']:[])
+  function filtered(){
+    const term=search.value.trim().toLowerCase();
+    return all.filter(item=>{
+      if(term&&![item.title,item.client,item.project,item.sku].some(s=>s?.toLowerCase().includes(term)))return false;
       if(stage.selectedIndex>0&&item.stage!==stage.value)return false;
       if(timing.value==='Closed')return closed.has(item.stage);
       if(timing.value==='Any deadline')return true;
@@ -46,12 +53,22 @@ function operations(name,card,bar) {
     if(!stages.includes(target)||item.stage===target)return;
     const next=all.map(row=>row===item?{...row,stage:target}:row);
     if(save({...db,[name]:next})){
+    if(name==='Orders'&&item.invoiceNumber&& !['Shipped','Completed'].includes(target)){
+      alert('This order is linked to '+item.invoiceNumber+'. Stock cannot be returned by changing the stage.')
+      draw();return
+    }
+    const next=all.map(row=>row===item?{...row,stage:target}:row);
+    let updated
+    try{updated=recordStock(db,name,item,{...item,stage:target})}
+    catch(error){alert(error.message);draw();return}
+    if(save({...updated,[name]:next})){
       const controls=[...document.querySelectorAll('.op-move')];
       const active=controls.find(s=>s.dataset.id===item.id);
       (active||document.querySelector('.op-filters input'))?.focus();
     }else draw();
   }
   function controls(parent,item){
+    if(['Orders','Deals'].includes(name)&&item.sku&&mode.value!=='Table')add(parent,'span',item.quantity+' × '+item.sku)
     const moveTo=select(parent,'Stage for '+item.title,stages);
     moveTo.className='op-move';
     moveTo.dataset.id=item.id;
@@ -62,6 +79,26 @@ function operations(name,card,bar) {
     buttons.className='bar';
     action(buttons,'Edit',()=>editRecord(name,item));
     action(buttons,'Delete',()=>{
+    if(name==='Orders'&&item.sku&&['Shipped','Completed'].includes(item.stage)){
+      if(item.invoiceNumber){
+        action(buttons,item.invoiceNumber,()=>{
+          go('Invoices');$('#search').value=item.invoiceNumber;currencyChoice.value='All';filter.value='All';resetInvoices()
+        })
+        return
+      }
+      action(buttons,'Invoice order',()=>{
+        if(!db.business)return $('#business').click()
+        if(!records('Orders').includes(item)||item.invoiceNumber)return
+        if(!confirm('Create an unpaid invoice for '+money(item)+'? Stock has already been deducted.'))return
+        const bill=invoice({client:item.client,currency:item.currency,amount:item.amount,due:item.due,paid:false,
+          description:item.quantity+' × '+item.title+' · '+item.sku,orderId:item.id})
+        const Orders=all.map(o=>o===item?{...o,invoiceNumber:bill.number}:o)
+        if(save({...db,Orders,invoices:[bill,...db.invoices]}))go('Invoices')
+      })
+    }
+    action(buttons,'Edit',()=>editRecord(name,item));
+    action(buttons,'Delete',()=>{
+      if(name==='Orders'&&item.sku&&['Shipped','Completed'].includes(item.stage))return alert('Cancel the order to return its units before deleting it.')
       if(confirm('Delete this '+labels[name]+'?'))save({...db,[name]:all.filter(row=>row!==item)});
     });
   }
@@ -75,6 +112,7 @@ function operations(name,card,bar) {
     content.className='';
     if(!rows.length){
       add(content,'p',all.length?'No matching records. Try another stage or deadline.':'Create your first '+labels[name]+' to start tracking progress.');
+      emptyModule(content,icons[pages.indexOf(name)],all.length?'No matches':'No '+labels[name]+'s yet',all.length?'Try another stage or deadline.':'Use + '+labels[name]+' above to start tracking progress.');
       return;
     }
     if(mode.value==='Table'){

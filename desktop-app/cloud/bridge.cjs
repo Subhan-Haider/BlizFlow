@@ -87,6 +87,10 @@ function plan(workspace, uid, remote) {
         if (original) merged.push(original);
         if (base) baseline.push(base);
       };
+      if(!client && (original?.orderId||original?.stockMoves?.length)&&theirs&&!equal({...ours,paid:theirs.paid},theirs)){
+        conflict("inventory-linked invoices are managed on this device")
+        continue
+      }
       if(!client && original?.lines && (original.lines.length!==1 || original.lines[0].quantity!==1 || original.taxCents || original.discountCents ||
           (theirs && !equal({...ours,paid:theirs.paid},theirs)))) {
         conflict("itemized, taxed, discounted or changed invoice");

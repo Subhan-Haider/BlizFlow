@@ -1,0 +1,104 @@
+/* Workspace chrome, register controls and financial status */
+@media screen {
+ body{--positive:#047857;--pending:#92400e;--late:#b42318;--info:#2563eb}
+ body.dark{--positive:#6ee7b7;--pending:#fcd34d;--late:#fda4af;--info:#93c5fd}
+ #switch{padding-left:42px;font-weight:650;background:var(--card)}
+ #switch:before, .metrics button:before,#stats>div:before{
+  content:"";display:block;width:18px;height:18px;position:absolute;
+  background:var(--icon-color,var(--primary));mask:var(--symbol) center/contain no-repeat
+ }
+ #switch:before{--symbol:url(building-2.svg);left:13px;top:50%;transform:translateY(-50%)}
+ nav button{position:relative;gap:11px}
+ nav button.selected:before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:3px;border-radius:2px;background:var(--primary)}
+ nav small{font-size:10px;letter-spacing:.09em;margin-top:18px}
+ nav small:first-child{margin-top:7px}
+ #theme{display:flex;align-items:center;gap:9px;justify-content:flex-start;padding:12px 10px 4px}
+ #tabs{background:var(--background);padding-inline:10px}
+ #tabs .tab-strip{scrollbar-width:thin}
+ #tabs .tab-strip button.active{background:var(--card)}
+ #tabs .tab-strip button.active+.tab-close{background:var(--card);color:var(--primary);box-shadow:inset 0 -2px var(--primary)}
+ #tabs .tab-strip button:hover{background:var(--tint)}
+ #find{display:flex;align-items:center;gap:10px}
+ #find kbd{margin-left:auto;padding:2px 6px;font:500 11px Inter;background:var(--card);border:1px solid var(--border);border-radius:4px}
+ main>section>.bar{align-items:center;row-gap:12px}
+ .page-heading{margin-right:auto}
+ .page-heading p{font-size:.96em;margin:3px 0 0}
+ #invoices>.bar .primary,#module>.bar .primary{order:2}
+ .metrics button,#stats>div{--symbol:url(circle-dollar-sign.svg);--icon-color:var(--positive);padding:16px 18px;font-weight:550}
+ .metrics button:nth-child(2){--symbol:url(users.svg);--icon-color:var(--info)}
+ .metrics button:nth-child(3),#stats>div:first-child{--symbol:url(clock-3.svg);--icon-color:var(--pending)}
+ .metrics button:nth-child(4){--symbol:url(circle-alert.svg);--icon-color:var(--late)}
+ .metrics button:before,#stats>div:before{top:17px;right:16px}
+ .metrics button:after{display:none}
+ .metrics button:hover{background:var(--card);border-color:var(--icon-color)}
+ .metrics b,#stats b{margin-top:11px;font-weight:650;font-size:clamp(18px,1.6vw,25px);letter-spacing:-.035em;overflow-wrap:anywhere}
+ .chart-board .chart-tools{padding-top:3px;margin-bottom:12px}
+ .chart-board .chart-tools h2{color:var(--foreground);font-size:1.2em}
+ .chart-head select{max-width:145px}
+ .chart-box .chart-head{row-gap:4px}
+ .activity-strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .activity-strip .bar{flex:1;min-width:240px;margin:0}
+ .activity-strip>button{margin:0}
+ .bill-state{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1.5;border-radius:30px;padding:3px 9px;
+  color:var(--pending);background:color-mix(in srgb,currentColor 10%,var(--card))}
+ .bill-state:before{content:"";border-radius:50%;background:currentColor;width:6px;height:6px}
+ .bill-state.paid{color:var(--positive)}
+ .bill-state.overdue{color:var(--late)}
+ #invoices :is(th,td):nth-child(5){text-align:right;font-weight:600}
+ #invoices .panel .bar:first-child{margin-bottom:16px}
+ #invoices .panel .bar:first-child>h2{margin-right:auto}
+ #invoices .panel .bar:first-child input{max-width:360px}
+ .record-tools,.record-filter,.op-filters{gap:10px}
+ :is(.record-tools,.record-filter,.op-filters) :is(input,button,select){min-height:37px}
+ .record-summary{background:var(--card);border-color:var(--border)}
+ .record-summary dd{font-size:1.42em;letter-spacing:-.03em}
+ .record-summary dt{font-weight:550}
+ #module th,#invoices th{background:var(--muted);font-size:.94em;color:var(--secondary);font-weight:600}
+ :is(#module,#invoices) tbody tr:hover{background:color-mix(in srgb,var(--primary) 4%,var(--card))}
+ #module .panel th[tabindex]{cursor:pointer}
+ #module .panel th[tabindex]:hover{color:var(--primary)}
+ .dark .module-empty img{background:#ecd8dc}
+ .cashier-layout.panel{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(345px,1fr);gap:var(--gap);padding:0;background:none;box-shadow:none;border:none;align-items:start}
+ .cashier-layout>div,.sale-basket{min-width:0;overflow:auto;background:var(--card);border:1px solid var(--border);padding:var(--gap);border-radius:var(--radius);box-shadow:var(--depth)}
+ .cashier-layout input{width:100%}
+ .cashier-layout p:empty{display:none}
+ .sale-basket .module-empty{padding:12px}
+ .sale-basket .bar{gap:10px}
+ .sale-basket td{min-width:42px}
+ .sale-basket td:has(button){min-width:112px}
+ @media(max-width:1260px){
+  .cashier-layout.panel{grid-template-columns:minmax(0,1fr)}
+  .sale-basket:has(.module-empty){display:none}
+  .sale-basket{grid-row:1}
+ }
+ @media(max-width:1100px){
+  .report-filter label{gap:5px}
+  .report-filter :is(button,input,select){padding-inline:7px;font-size:13px}
+  .page-heading p{display:none}
+  .metrics button,#stats>div{padding:12px}
+  .metrics button:before,#stats>div:before{position:static;float:right;width:16px;height:16px}
+  .metrics b{clear:both}
+  .chart-board .chart-tools h2{flex-basis:100%}
+ }
+ @media(max-width:980px){
+  aside{width:60px!important;min-width:60px;resize:none;padding-top:7px}
+  nav{padding-inline:6px}
+  nav button,#theme,#switch{font-size:0;justify-content:center;align-items:center;display:flex;gap:0;padding:10px 0}
+  #theme,#switch{margin:2px 7px;min-height:38px}
+  #switch:before{left:50%;transform:translate(-50%,-50%)}
+  #switch:after{display:none}
+  nav small{font-size:0;border-top:1px solid var(--border);margin:8px}
+  nav small:first-child{border:none}
+  nav button img{height:18px;width:18px}
+  #invoices td:last-child{min-width:165px}
+ }
+}
+
+.invoice-editor .line .sku-field{grid-column:1/-1}
+.sku-picker{width:100%;min-width:0}
+.invoice-editor .line:has(.sku-field){border-top:1px solid var(--border);padding-top:12px}
+
+.cash-total,.sale-confirmed{background:var(--tint);color:var(--foreground);padding:14px;border-radius:9px}
+.cash-total{display:block;font-size:16px;font-weight:650}
+.sale-confirmed{flex-basis:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;order:5}
+.sale-confirmed strong{color:var(--primary);margin-right:auto}
