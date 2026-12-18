@@ -304,7 +304,8 @@ async function dispatch(command){
     return
    }
    case 'print':case 'Print':{
-    const copy=(page==='Invoices'?$('#invoices'):panel).cloneNode(true)
+    if(page==='Invoices')return batch.click()
+    const copy=panel.cloneNode(true)
     copy.querySelectorAll('button,input,select').forEach(b=>b.remove())
     $('article').replaceChildren(copy);printOptions();return
    }

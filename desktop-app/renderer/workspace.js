@@ -150,28 +150,15 @@ function openInvoice(copy) {
 function money(i) { return i.currency + ' ' + i.amount.toFixed(2); }
 const status=(i,date=today())=>i.paid ? 'Paid' : i.due < date ? 'Overdue' : 'Unpaid';
 function printInvoices(items) {
-  $('article').replaceChildren();
-  for(const i of items){
-    const page=add($('article'),'section','');page.className='print-bill';
-    add(page,'b',i.business);
-    add(page,'h1','Invoice ' + i.number);
-    add(page,'p','Issued ' + i.issued + '     /     Due ' + i.due);
-    add(page,'h2','Bill to: ' + i.client);
-    if(Array.isArray(i.lines)){
-      const table=add(page,'table','');
-      const head=add(table,'tr','');
-      for(const h of ['Item','Qty','Unit price','Amount'])add(head,'th',h);
-      for(const l of i.lines){
-        const row=add(table,'tr','');
-        for(const value of [l.description,l.quantity,l.price.toFixed(2),(l.quantity*l.price).toFixed(2)])add(row,'td',value);
-      }
-      add(page,'p','Subtotal '+i.subtotal.toFixed(2)+' · Discount '+(i.discountCents/100).toFixed(2)+' · Tax '+(i.taxCents/100).toFixed(2));
-    }else add(page,'p',i.description);
-    if(db.note)add(page,'p',db.note);
-    add(page,'b','Total: ' + money(i));
-    add(page,'p',status(i));
-  }
-  if(window.showOutput)window.showOutput();else window.print();
+  if(!items.length)return alert('No invoices to print')
+  const contacts=new Map((db.contacts||[]).map(c=>[c.client,c]))
+  window.invoiceOutput(items.map(i=>{
+    const contact=contacts.get(i.client)
+    return {...i,business:i.business||db.business,customerPhone:i.customerPhone??contact?.phone,
+      customerEmail:i.customerEmail??contact?.email,notes:i.notes??db.note,
+      invoiceDesign:i.invoiceDesign??db.invoiceDesign,logoUrl:i.logoUrl??db.logoUrl,
+      status:i.status||status(i).toLowerCase()}
+  }))
 }
 const batch=add($('#search').parentElement,'button','Print filtered');
 const currencyChoice=add($('#search').parentElement,'select','')

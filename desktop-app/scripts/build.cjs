@@ -3,6 +3,8 @@ const sharp = require('sharp')
 const root='build/ui/'
 fs.mkdirSync(root,{recursive:true})
 async function build(){
+ require('esbuild').buildSync({entryPoints:['../src/lib/utils/invoice-pdf.ts'],platform:'node',bundle:true,outfile:root+'invoice.cjs',define:{'process.env.NEXT_PUBLIC_APP_URL':'"https://blizflow.subhanh.com"'}})
+ for(const file of ['pdf.min.mjs','pdf.worker.min.mjs'])fs.copyFileSync('node_modules/pdfjs-dist/build/'+file,root+file)
  fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',root+'inter.woff2')
  const iconsDir='node_modules/lucide-static/icons/'
  for(const name of 'layout-dashboard file-text users chart-column receipt package shopping-cart handshake clipboard-list notebook-pen folder-kanban settings history bell monitor calculator tags book-open truck contact wallet list-checks panel-left plus search arrow-up-right circle-help circle-dollar-sign percent chart-pie'.split(' ')){
@@ -26,7 +28,7 @@ async function build(){
  const result=require('esbuild').buildSync({stdin:{contents:['tools','shell','features','cashier','reports','panels','devices','operations','preferences','spreadsheet'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
  const worker=require('esbuild').buildSync({entryPoints:['renderer/workbook.worker.js'],outfile:root+'workbook.worker.js',bundle:true,metafile:true,minify:true})
  Object.assign(result.metafile.inputs,worker.metafile.inputs)
- const pkgs=new Set(['electron','@fontsource-variable/inter','lucide-static',...Object.keys(result.metafile.inputs).filter(f=>f.includes('node_modules/')).map(f=>f.split('node_modules/').pop().split('/').slice(0,f.split('node_modules/').pop().startsWith('@')?2:1).join('/'))])
+ const pkgs=new Set(['pdfjs-dist','electron','@fontsource-variable/inter','lucide-static',...Object.keys(result.metafile.inputs).filter(f=>f.includes('node_modules/')).map(f=>f.split('node_modules/').pop().split('/').slice(0,f.split('node_modules/').pop().startsWith('@')?2:1).join('/'))])
  const notices=[]
  for(const pkg of pkgs){
    const dir='node_modules/'+pkg+'/'

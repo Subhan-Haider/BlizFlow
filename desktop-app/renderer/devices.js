@@ -32,7 +32,7 @@ async function diagnostics(card){
   area.replaceChildren();deviceGrid(area,snapshot)
  }catch{area.textContent='Unable to read diagnostics. Try refreshing.'}
 }
-async function deviceForm(root,output){
+async function deviceForm(root,output,invoices){
  const area=add(root,'section','Getting printer preferences…')
  try{
   const {settings,printers,displays}=await request('devices',{action:'discover'})
@@ -52,8 +52,9 @@ async function deviceForm(root,output){
   const background=select('Background graphics',[['on','Include'],['off','Omit']],settings.background?'on':'off')
   if(!printers?.length)add(area,'p',printers?'Windows reported no installed printers. PDF export remains available.':'Printer discovery failed. PDF export remains available.')
   else if(printer.value!==settings.printer)add(area,'p','Saved printer unavailable. Using system default.')
-  const read=action=>request('devices',{action,printer:printer.value,size:size.value,landscape:orientation.value==='landscape',color:color.value==='color',background:background.value==='on'})
+  const read=action=>request('devices',{action,invoices:action==='save'?undefined:invoices,printer:printer.value,size:size.value,landscape:orientation.value==='landscape',color:color.value==='color',background:background.value==='on'})
   const actions=add(area,'div','');actions.className='device-actions'
+  if(invoices)invoicePreview(area,fields,actions,read)
   deviceAction(actions,'Save preferences',async()=>{await read('save');notice('Printer preferences saved')})
   async function printJob(mode){
    if(!output){
@@ -107,3 +108,55 @@ function printOptions(){
 }
 
 window.showOutput=printOptions
+window.invoiceOutput=invoices=>deviceForm(popup('Print or save PDF'),true,invoices)
+function invoicePreview(area,fields,actions,read){
+ const controls=add(area,'div','')
+ controls.className='device-actions'
+ const prev=add(controls,'button','Previous')
+ const label=add(controls,'span','')
+ const next=add(controls,'button','Next')
+ const canvas=add(area,'canvas','')
+ canvas.className='invoice-proof'
+ let task,index,busy=false,closed=false
+ utility.addEventListener('close',()=>{closed=true;task?.destroy();canvas.width=0},{once:true})
+ async function refresh(page){
+  if(busy||closed)return
+  busy=true
+  prev.disabled=next.disabled=true
+  for(const el of [...fields.querySelectorAll('select'),...actions.children])el.disabled=true
+  canvas.hidden=true
+  label.textContent='Preparing PDF…'
+  try{
+   if(!page){
+    await task?.destroy()
+    const modulePath='./pdf.min.mjs'
+    const pdf=await import(modulePath)
+    pdf.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'
+    const data=await read('preview')
+    if(closed)return
+    task=pdf.getDocument({data,isEvalSupported:false})
+   }
+   const doc=await task.promise
+   index=page||1
+   const sheet=await doc.getPage(index)
+   const viewport=sheet.getViewport({scale:2})
+   canvas.width=viewport.width
+   canvas.height=viewport.height
+   await sheet.render({canvas,viewport}).promise
+   canvas.hidden=false
+   canvas.dataset.ready='true'
+   label.textContent='Page '+index+' of '+doc.numPages
+   prev.disabled=index===1
+   next.disabled=index===doc.numPages
+  }catch(error){
+   if(!closed){label.textContent='PDF preview unavailable. Check the invoice and logo.';console.warn(error.message)}
+  }finally{
+   busy=false
+   for(const el of [...fields.querySelectorAll('select'),...actions.children])el.disabled=false
+  }
+ }
+ prev.onclick=()=>refresh(index-1)
+ next.onclick=()=>refresh(index+1)
+ fields.onchange=()=>refresh()
+ queueMicrotask(()=>refresh())
+}

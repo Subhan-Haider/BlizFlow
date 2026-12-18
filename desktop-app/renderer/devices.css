@@ -6,3 +6,4 @@
 .device-fields select{max-width:100%;width:100%}
 .device-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
 @media(max-width:700px){.device-fields{grid-template-columns:1fr}}
+.invoice-proof:not([hidden]){display:block;max-width:100%;max-height:52vh;margin:12px auto;box-shadow:0 1px 8px #0003}

@@ -63,6 +63,7 @@ module.exports=async function handle(win,input,dir){
  if(command==='directory')return shell.openPath(dir)
  if(jobs.has(win))throw Error('Finish the current operation first.')
  jobs.add(win)
+ let documentWindow
  try{
   if(command==='report')return await exportFile(win,'json',async()=>JSON.stringify(await health(win,dir),null,2))
   const cfg=options(input)
@@ -74,14 +75,17 @@ module.exports=async function handle(win,input,dir){
    }
   }
   const shared={landscape:cfg.landscape,pageSize:cfg.size,printBackground:cfg.background}
-  if(command==='pdf')return await exportFile(win,'pdf',()=>win.webContents.printToPDF(shared))
+  if(input.invoices)documentWindow=await require('./invoice.cjs').prepare(input.invoices)
+  const target=(documentWindow||win).webContents
+  if(command==='preview'&&documentWindow)return await target.printToPDF(shared)
+  if(command==='pdf')return await exportFile(win,'pdf',()=>target.printToPDF(shared))
   if(command==='print')return await new Promise((resolve,reject)=>{
-   win.webContents.print({...shared,color:cfg.color,deviceName:cfg.printer,silent:false},(ok,reason)=>{
+   target.print({...shared,color:cfg.color,deviceName:cfg.printer,silent:false},(ok,reason)=>{
     if(ok)resolve({printed:true})
     else if(/cancel/i.test(reason))resolve({cancelled:true})
     else reject(Error('Print failed. Check your Windows printer queue.'))
    })
   })
   throw Error('Unknown device action')
- } finally{jobs.delete(win)}
+ } finally{jobs.delete(win);documentWindow?.destroy()}
 }
