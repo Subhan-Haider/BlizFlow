@@ -63,6 +63,11 @@ module.exports=async function handle(win,input,dir){
  if(command==='directory')return shell.openPath(dir)
  if(jobs.has(win))throw Error('Finish the current operation first.')
  jobs.add(win)
+ try{
+  if(command==='report')return await exportFile(win,'json',async()=>JSON.stringify(await health(win,dir),null,2))
+  const cfg=options(input)
+  if(command==='save'||command==='print'){
+   if(cfg.printer && !(await devices(win)).some(p=>p.name===cfg.printer))throw Error('Printer no longer available. Refresh the list.')
  let documentWindow
  try{
   if(command==='report')return await exportFile(win,'json',async()=>JSON.stringify(await health(win,dir),null,2))
@@ -78,6 +83,9 @@ module.exports=async function handle(win,input,dir){
    }
   }
   const shared={landscape:cfg.landscape,pageSize:cfg.size,printBackground:cfg.background}
+  if(command==='pdf')return await exportFile(win,'pdf',()=>win.webContents.printToPDF(shared))
+  if(command==='print')return await new Promise((resolve,reject)=>{
+   win.webContents.print({...shared,color:cfg.color,deviceName:cfg.printer,silent:false},(ok,reason)=>{
   let mode=command
   if(command==='print'){
    // The Windows dialog cannot preview Electron print jobs. Use our rendered
@@ -106,5 +114,6 @@ module.exports=async function handle(win,input,dir){
    })
   })
   throw Error('Unknown device action')
+ } finally{jobs.delete(win)}
  } finally{jobs.delete(win);documentWindow?.destroy()}
 }
