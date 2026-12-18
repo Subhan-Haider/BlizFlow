@@ -42,6 +42,22 @@ jobs:
       - name: Install, audit, test, package, smoke test and checksum
         shell: pwsh
         run: ./desktop-app/scripts/release.ps1
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-Setup-windows-x64
+          path: desktop-app/dist/release/BlizFlow-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Upload portable executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-Portable-windows-x64
+          path: desktop-app/dist/release/BlizFlow-Portable.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - name: Retain verified release files for manual review
         uses: actions/upload-artifact@v4
         with:
@@ -50,3 +66,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Write download guide
+        shell: pwsh
+        run: |
+          @"
+          ## Windows desktop build
+          Download **BlizFlow-Setup-windows-x64** for the installer or **BlizFlow-Portable-windows-x64** for the portable executable from this run's Artifacts section.
+          Extract the downloaded archive before running the executable. The full release artifact includes MSI, documentation and SHA-256 checksums.
+          Packages are unsigned unless publisher signing is configured.
+          "@ >> $env:GITHUB_STEP_SUMMARY

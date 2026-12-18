@@ -11,3 +11,7 @@ Use Windows x64, Node 24, npm and PowerShell. Run from desktop-app. Do not copy 
 
 Use git log --oneline -- desktop-app .github/workflows/desktop.yml for the current local history. The branch is feature/desktop-app. No production deployment is part of the build.
 
+## Download Windows builds from GitHub
+
+Open Actions → BlizFlow Windows desktop → Run workflow and select the branch containing the workflow. After a successful run, download BlizFlow-Setup-windows-x64 or BlizFlow-Portable-windows-x64 from Artifacts and extract the archive. The full release artifact includes the MSI, documentation and checksums. Artifacts expire according to the workflow retention settings.
+
