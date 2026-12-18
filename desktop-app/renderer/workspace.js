@@ -2,11 +2,12 @@ const $ = selector => document.querySelector(selector);
 let db, sessionInfo, undo=[],redo=[]
 const request=window.desktop.request
 const today = () => new Date().toLocaleDateString('sv-SE');
-function save(next,record=true){
- const result=window.desktop.write('save',{rev:sessionInfo.rev,data:next})
+function save(next,record=true,invoiceSave=false){
+ const result=window.desktop.write('save',{rev:sessionInfo.rev,data:next,invoiceSave})
  if (result.error) {alert(result.error);return false}
  if(record){undo=[...undo.slice(-9),db];redo=[]}
  sessionInfo.rev=result.rev
+ if(sessionInfo.settings?.notifications&&next.invoices.length>db.invoices.length)request('notify','Invoice saved locally')
  db=next
  $('#saveState').textContent='Saved locally · Revision '+result.rev
  render()
@@ -94,7 +95,7 @@ function openInvoice(copy) {
     const invoice={...result,description:result.lines.map(l=>l.description).join(', '),client:values.client,due:values.due,
       currency:values.currency,business:db.business,number:'LOCAL-' + String(db.invoices.length + 1).padStart(4,'0'), issued:today(), paid:false};
     $('#search').value = '';filter.value='All';invoicePage=0;
-    if(!save({...db,invoices:[invoice,...db.invoices]}))return false;
+    if(!save({...db,invoices:[invoice,...db.invoices]},true,true))return false;
     sessionInfo.draft=null;
     if(window.desktop.write('draft',null).error)alert('Invoice saved. Could not clear the earlier draft.');
     return true;

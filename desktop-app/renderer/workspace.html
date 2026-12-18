@@ -6,8 +6,8 @@
 <div id="title"><img src="icon.png" alt="">BlizFlow <div id="menus"></div><span id="caption">Desktop</span></div>
 <section id="splash"><img src="icon.png" alt="" width="64"><h1>BlizFlow</h1><p>Opening your encrypted workspace…</p><progress></progress></section>
 <main hidden>
-<aside><button id="switch" title="Switch business"></button><nav></nav><button id="theme">Switch theme</button></aside>
-<header><button id="collapse" title="Toggle sidebar"><img src="panel-left.svg" alt="Toggle sidebar"></button>
+<aside><button id="switch" title="Switch business"></button><nav aria-label="Business modules"></nav><button id="theme">Switch theme</button></aside>
+<header aria-label="Workspace toolbar"><button id="collapse" title="Toggle sidebar"><img src="panel-left.svg" alt="Toggle sidebar"></button>
 <button id="find"><img src="search.svg" alt=""> Search workspace <kbd>Ctrl K</kbd></button>
 <button id="quick">+ New</button><button id="alerts"><img src="bell.svg" alt="Alerts"></button><button id="account">Online account ↗</button></header>
 <div id="tabs"></div>
@@ -19,7 +19,7 @@
 <p id="empty"></p></section>
 </section>
 <section id="module" hidden></section>
-<footer><span id="saveState"></span><small id="connection"></small><button id="folder">Backup folder</button><button id="backup">Backup</button><button id="restore">Restore</button></footer>
+<footer><span role="status" id="saveState"></span><small id="connection"></small><button id="folder">Backup folder</button><button id="backup">Backup</button><button id="restore">Restore</button></footer>
 </main>
 <dialog><form><h2></h2><div id="fields"></div><div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
 <dialog id="utility"><div class="bar"><h2></h2><button aria-label="Close">×</button></div><section></section></dialog><article></article>
