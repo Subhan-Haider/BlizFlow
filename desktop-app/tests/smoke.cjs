@@ -85,11 +85,40 @@ app.once('browser-window-created',(_,win)=>{
   for(let i=0;i<100&&!await run("document.querySelector('#utility canvas')?.dataset.ready");i++)await new Promise(r=>setTimeout(r,100))
   assert(await run("document.querySelector('#utility canvas')?.dataset.ready"),await run("document.querySelector('#utility').innerText"))
   assert(await run("document.querySelector('#utility').open && document.querySelector('#utility canvas').getBoundingClientRect().height>0"))
+  await run(`(()=>{
+    const printer=document.querySelector('.print-settings select')
+    printer.value=[...printer.options].find(opt=>opt.value==='Microsoft Print to PDF')?.value||''
+    printer.dispatchEvent(new Event('change',{bubbles:true}))
+  })()`)
+  assert.equal(await run("document.querySelector('.print-settings .device-actions button:nth-child(2)').hidden"),true)
+  await run("document.querySelector('#utility').getAnimations().forEach(a=>a.finish())")
+  win.setSize(1220,850)
+  await new Promise(r=>setTimeout(r,650))
+  fs.writeFileSync(path.resolve('build/print-layout.png'),(await wc.capturePage()).toPNG())
   fs.writeFileSync(path.resolve('build/invoice-preview.png'),Buffer.from(await run("document.querySelector('#utility canvas').toDataURL().split(',')[1]"),'base64'))
   await run("[...document.querySelectorAll('#utility button')].find(b=>b.textContent==='Save PDF…').click()")
   for(let i=0;i<100&&(!fs.existsSync(invoice)||fs.statSync(invoice).size<4);i++)await new Promise(r=>setTimeout(r,50))
   assert.equal(fs.readFileSync(invoice).subarray(0,4).toString(),'%PDF')
-  await run("document.querySelector('nav [data-page=Overview]').click()")
+  await run("document.querySelector('#utility').close();choose('Print filtered')")
+  async function waitProof(){
+   for(let i=0;i<150;i++){
+    if(await run("!!document.querySelector('.print-proof canvas[data-ready]')"))return
+    await new Promise(r=>setTimeout(r,60))
+   }
+   throw Error(await run("document.querySelector('#utility').innerText"))
+  }
+  await waitProof()
+  assert.match(await run("document.querySelector('.print-proof').innerText"),/Page 1 of 3/)
+  await run("choose('Next')")
+  await waitProof()
+  assert.match(await run("document.querySelector('.print-proof').innerText"),/Page 2 of 3/)
+  await run("choose('Previous')")
+  await waitProof()
+  await run("(()=>{const s=document.querySelectorAll('.print-settings select')[2];s.value='landscape';s.dispatchEvent(new Event('change',{bubbles:true}))})()")
+  await waitProof()
+  assert(await run("(()=>{const c=document.querySelector('.print-proof canvas');return c.width>c.height})()"))
+  await run("document.querySelector('#utility').close();document.querySelector('nav [data-page=Overview]').click()")
+  console.log('PASS invoice print preview, multi-page navigation and landscape')
   await require('./chart-ui.cjs')(win,run,dir)
   await wc.loadURL(wc.getURL())
   await ready()

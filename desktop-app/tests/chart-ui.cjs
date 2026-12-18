@@ -4,7 +4,7 @@ module.exports=async function checkCharts(win,run,dir){
  const pause=ms=>new Promise(r=>setTimeout(r,ms))
  const wait=async fn=>{
   for(let i=0;i<100;i++){if(await fn())return;await pause(45)}
-  throw Error('Missing chart state '+fn+' '+await run("document.querySelector('.chart-board')?.innerText"))
+  throw Error('Missing chart state '+fn+' '+await run("document.querySelector('#utility')?.innerText"))
  }
  await run(`window.setChart=(selector,value)=>{
   const el=document.querySelector(selector)
@@ -71,6 +71,13 @@ module.exports=async function checkCharts(win,run,dir){
   assert(fs.statSync(file).size>200)
   if(mode==='svg')assert.match(fs.readFileSync(file,'utf8'),/Financial performance/)
  }
+ await run("chartMenu();choose('Print…')")
+ await wait(()=>run("!!document.querySelector('.print-proof canvas[data-ready]')"))
+ await run("document.querySelector('#utility').close()")
+ await run("choose('Reports');document.querySelector('.report-block .bar button:last-child').click()")
+ await wait(()=>run("!!document.querySelector('.print-proof canvas[data-ready]')"))
+ await run("document.querySelector('#utility').close();choose('Dashboard')")
+ await wait(()=>run('chartReady()'))
  const previous=BrowserWindow.getAllWindows()
  await run("chartMenu();choose('Open in new window')")
  const child=BrowserWindow.getAllWindows().find(w=>!previous.includes(w))

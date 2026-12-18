@@ -31,8 +31,20 @@ app.whenReady().then(async()=>{
  app.once('browser-window-created',(_,win)=>{
   win.webContents.print=(opts,callback)=>{options=opts;callback(false,'cancelled')}
  })
- assert.deepEqual(await chart(owner,{action:'print',svg}),{cancelled:true})
- assert.equal(options.silent,false)
+ const devices=require('../main/devices.cjs')
+ owner.webContents={getPrintersAsync:async()=>[{name:'Test queue',isDefault:true},{name:'Microsoft Print to PDF'}]}
+ dialog.showMessageBox=async()=>({response:1})
+ assert.deepEqual(await devices(owner,{action:'print',chart:svg}),{cancelled:true})
+ assert.equal(options.silent,true)
+ assert.equal(options.deviceName,'Test queue')
+ dialog.showMessageBox=async()=>({response:0})
+ assert.deepEqual(await devices(owner,{action:'print',printer:'Test queue'}),{cancelled:true})
+ await assert.rejects(devices(owner,{action:'print',printer:'Removed'}),/no longer available/)
+ const target=path.resolve('build','direct-print.pdf')
+ dialog.showSaveDialog=async()=>({filePath:target})
+ await devices(owner,{action:'print',printer:'Microsoft Print to PDF',invoices:[{client:'Buyer',amount:1}]})
+ assert.equal((await fs.readFile(target)).subarray(0,4).toString(),'%PDF')
+ await assert.rejects(chart(owner,{action:'print',svg}),/Invalid chart/)
  assert.equal(options.printBackground,true)
  if(process.env.CHART_MATRIX){
   const source=await fs.readFile('renderer/chart-options.js','utf8')

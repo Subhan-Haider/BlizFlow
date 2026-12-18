@@ -67,20 +67,39 @@ module.exports=async function handle(win,input,dir){
  try{
   if(command==='report')return await exportFile(win,'json',async()=>JSON.stringify(await health(win,dir),null,2))
   const cfg=options(input)
+  let destination
   if(command==='save'||command==='print'){
-   if(cfg.printer && !(await devices(win)).some(p=>p.name===cfg.printer))throw Error('Printer no longer available. Refresh the list.')
+   const available=await devices(win)
+   destination=available.find(p=>cfg.printer?p.name===cfg.printer:p.default)
+   if(cfg.printer&&!destination)throw Error('Printer no longer available. Refresh the list.')
    if(command==='save'){
     await fs.writeFile(path.join(dir,'devices.json'),JSON.stringify(cfg))
     return true
    }
   }
   const shared={landscape:cfg.landscape,pageSize:cfg.size,printBackground:cfg.background}
+  let mode=command
+  if(command==='print'){
+   // The Windows dialog cannot preview Electron print jobs. Use our rendered
+   // proof, then explicitly confirm the destination before dispatching.
+   if(!destination)throw Error('Select a printer first.')
+   if(/Microsoft Print to PDF/i.test(destination.name))mode='pdf'
+   else{
+    const answer=await dialog.showMessageBox(win,{type:'question',title:'Print document',
+     message:'Print to '+destination.label+'?',detail:[cfg.size,cfg.landscape?'Landscape':'Portrait',cfg.color?'Color':'Grayscale','All pages'].join(' · '),
+     buttons:['Cancel','Print'],defaultId:0,cancelId:0})
+    if(answer.response!==1)return {cancelled:true}
+   }
+  }
+  const output={...shared,color:cfg.color,deviceName:destination?.name,silent:true}
+  if(input.chart&&['print','preview','pdf'].includes(mode))
+   return await require('./chart.cjs')(win,{action:mode,svg:input.chart},mode==='print'?output:shared)
   if(input.invoices)documentWindow=await require('./invoice.cjs').prepare(input.invoices)
   const target=(documentWindow||win).webContents
-  if(command==='preview'&&documentWindow)return await target.printToPDF(shared)
-  if(command==='pdf')return await exportFile(win,'pdf',()=>target.printToPDF(shared))
-  if(command==='print')return await new Promise((resolve,reject)=>{
-   target.print({...shared,color:cfg.color,deviceName:cfg.printer,silent:false},(ok,reason)=>{
+  if(mode==='preview')return await target.printToPDF(shared)
+  if(mode==='pdf')return await exportFile(win,'pdf',()=>target.printToPDF(shared))
+  if(mode==='print')return await new Promise((resolve,reject)=>{
+   target.print(output,(ok,reason)=>{
     if(ok)resolve({printed:true})
     else if(/cancel/i.test(reason))resolve({cancelled:true})
     else reject(Error('Print failed. Check your Windows printer queue.'))

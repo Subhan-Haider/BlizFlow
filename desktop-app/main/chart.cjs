@@ -56,15 +56,15 @@ async function render(source,format){
  return width>height
 }
 
-module.exports=async function chart(win,input){
+module.exports=async function chart(win,input,preferences){
  const {action,svg}=input||{}
- if(!['png','svg','pdf','print'].includes(action)||typeof svg!=='string'||svg.length>16*1024*1024||/<!DOCTYPE/i.test(svg))throw Error('Invalid chart')
+ if((['print','preview'].includes(action)&&!preferences)||!['png','svg','pdf','print','preview'].includes(action)||typeof svg!=='string'||svg.length>16*1024*1024||/<!DOCTYPE/i.test(svg))throw Error('Invalid chart')
  if(pending.has(win))throw Error('Chart export already running')
  pending.add(win)
  let page
  try{
   let target
-  if(action!=='print'){
+  if(action!=='print'&&action!=='preview'){
    const pick=await dialog.showSaveDialog(win,{defaultPath:'BlizFlow-Chart.'+action,filters:[{name:action.toUpperCase(),extensions:[action]}]})
    if(pick.canceled)return {cancelled:true}
    target=pick.filePath
@@ -76,8 +76,9 @@ module.exports=async function chart(win,input){
   const html='<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; base-uri \'none\'"><title>BlizFlow Chart</title>'
   await page.loadURL('data:text/html,'+encodeURIComponent(html))
   const output=await wc.executeJavaScript('('+render.toString()+')('+JSON.stringify(svg)+','+JSON.stringify(action)+')')
-  const opts={printBackground:true,pageSize:'A4',landscape:output===true}
-  if(action==='print')return await new Promise((resolve,reject)=>wc.print({...opts,silent:false},(ok,reason)=>{
+  const opts=preferences||{printBackground:true,pageSize:'A4',landscape:output===true}
+  if(action==='preview')return await wc.printToPDF(opts)
+  if(action==='print')return await new Promise((resolve,reject)=>wc.print(opts,(ok,reason)=>{
    if(ok)resolve({printed:true})
    else if(/cancel/i.test(reason))resolve({cancelled:true})
    else reject(Error('Printer unavailable'))

@@ -227,6 +227,7 @@ function mountCharts(parent,state,currency,draw){
       const start=raw.indexOf('>')+1
       const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+(h+46)+'" viewBox="0 0 '+w+' '+(h+46)+'">'+
        heading.outerHTML+'<g transform="translate(0,46)">'+raw.slice(start,raw.lastIndexOf('</svg>'))+'</g></svg>'
+      if(mode==='print')return deviceForm(popup('Print chart'),true,undefined,svg)
       const result=await request('chart',{action:mode,svg})
       if(!result.cancelled){notice(result.name?'Saved '+result.name:'Print request submitted');utility.close()}
      }catch{add(el,'p','Could not export. Check the output location or printer.')}
