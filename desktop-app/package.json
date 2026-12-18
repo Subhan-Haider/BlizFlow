@@ -13,6 +13,7 @@
     "test": "node --test tests/*.test.cjs",
     "pack": "npm run prepare:ui && node scripts/package.cjs --win dir --x64",
     "release": "npm run prepare:ui && node scripts/package.cjs --win nsis portable msi --x64",
+    "release:unix": "npm run prepare:ui && node scripts/release-unix.cjs",
     "test:charts": "node scripts/build.cjs && electron tests/chart-native.cjs && electron tests/smoke.cjs",
     "test:pdf": "node scripts/build.cjs && electron tests/pdf-parity.cjs",
     "smoke": "electron tests/smoke.cjs"
@@ -51,6 +52,18 @@
         "nsis",
         "portable"
       ]
+    },
+    "linux": {
+      "icon": "assets/blizflow.png",
+      "category": "Office",
+      "target": ["AppImage", "tar.gz"],
+      "artifactName": "BlizFlow-${version}-linux-${arch}.${ext}"
+    },
+    "mac": {
+      "icon": "assets/blizflow.png",
+      "category": "public.app-category.business",
+      "target": ["dmg", "zip"],
+      "artifactName": "BlizFlow-${version}-mac-${arch}.${ext}"
     },
     "nsis": {
       "artifactName": "BlizFlow-Setup.exe",

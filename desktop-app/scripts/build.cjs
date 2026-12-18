@@ -22,6 +22,7 @@ async function build(){
   header.writeUInt32LE(offset,p+12); offset+=data.length
  })
  fs.writeFileSync('assets/blizflow.ico',Buffer.concat([header,...icons]))
+ await sharp('assets/mark.svg',{density:320}).resize(1024,1024).png().toFile('assets/blizflow.png')
  fs.writeFileSync(root+'icon.png',icons.at(-1))
  for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
  for(const f of ['tabs','panels','devices','operations','preferences','charts','workspace-design'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
