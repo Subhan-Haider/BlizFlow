@@ -1,31 +1,17 @@
 const $ = selector => document.querySelector(selector);
-const key = 'bizflow-v1';
-const offline = location.hash === '#offline';
-$('#choose').hidden = offline;
-$('main').hidden = !offline;
-document.querySelectorAll('[data-mode]').forEach(button => {
-  button.onclick = () => window.desktop.select(button.dataset.mode);
-});
-
+let db, sessionInfo, undo=[],redo=[]
+const request=window.desktop.request
 const today = () => new Date().toLocaleDateString('sv-SE');
-let db = JSON.parse(localStorage.getItem(key) || 'null') || { business: '', clients: [], invoices: [] };
-function save(next) {
-  const previous = localStorage.getItem(key);
-  try {
-    localStorage.setItem(key, JSON.stringify(next));
-  } catch {
-    alert('Storage unavailable. Your changes were not saved.');
-    return false;
-  }
-  if (previous && window.desktop?.snapshot) {
-    window.desktop.snapshot(previous).catch(() => {
-      $('#folder').textContent = 'Backup failed';
-    });
-  }
-  db = next;
-  render();
-  window.refreshPage?.();
-  return true;
+function save(next,record=true){
+ const result=window.desktop.write('save',{rev:sessionInfo.rev,data:next})
+ if (result.error) {alert(result.error);return false}
+ if(record){undo=[...undo.slice(-9),db];redo=[]}
+ sessionInfo.rev=result.rev
+ db=next
+ $('#saveState').textContent='Saved locally · Revision '+result.rev
+ render()
+ window.refreshPage?.()
+ return true
 }
 function add(parent, tag, value) {
   const element = document.createElement(tag);
@@ -54,10 +40,17 @@ function edit(title, fields, submit) {
     if (name === 'quantity') Object.assign(input,{min:'1',step:'1'});
     if (value != null) input.value = value;
   }
+  form.oninput=()=>{
+    if(title==='New invoice') {
+     sessionInfo.draft=Object.fromEntries(new FormData(form)); const result=window.desktop.write('draft',sessionInfo.draft)
+     if(result.error) $('#saveState').textContent=result.error
+     else $('#saveState').textContent='Draft saved'
+    }
+  }
   form.onsubmit = event => {
     event.preventDefault();
     const values = Object.fromEntries([...new FormData(form)].map(([k,v]) => [k,v.trim()]));
-    if (submit(values)) $('dialog').close();
+    if (submit(values)) {if(title==='New invoice'){sessionInfo.draft=null;window.desktop.write('draft',null);}$('dialog').close();}
   };
   $('dialog').showModal();
 }
@@ -71,11 +64,12 @@ $('#client').onclick = () => edit('Add client', [['client','Client name','text']
 $('#newInvoice').onclick = () => {
   if (!db.business) return $('#business').click();
   if (!db.clients.length) return $('#client').click();
+  const draft=sessionInfo.draft||{};
   edit('New invoice', [
     ['client','Client',db.clients], ['description','Product or service','text'],
     ['amount','Total','number'], ['currency','Currency',['CAD','USD','EUR','GBP','INR','AUD','PKR']],
     ['due','Due date','date',today()]
-  ], values => {
+  ].map(([k,l,t,v])=>[k,l,t,draft[k]??v]), values => {
     const invoice = {...values, amount:Number(values.amount), business:db.business,
       number:'LOCAL-' + String(db.invoices.length + 1).padStart(4,'0'), issued:today(), paid:false};
     $('#search').value = '';
@@ -107,7 +101,7 @@ function render() {
       sums.set(i.currency,(sums.get(i.currency)||0) + Math.round(i.amount*100));
     add(card,'b',[...sums].map(([code,n]) => code+' '+(n/100).toFixed(2)).join(' · ') || '—');
   }
-  const body = $('tbody');
+  const body = $('#invoices tbody');
   body.replaceChildren();
   for (const i of db.invoices) {
     if (!(i.number+' '+i.client).toLowerCase().includes($('#search').value.toLowerCase())) continue;
@@ -122,27 +116,3 @@ function render() {
     !db.business ? 'Start with Business, then add a client.' : !db.clients.length ? 'Add your first client.' : 'Create your first invoice.';
 }
 $('#search').oninput = render;
-$('#backup').onclick = () => {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(db)], {type:'application/json'}));
-  link.download = 'BizFlow-backup-'+today()+'.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href),30000);
-};
-$('#restore').onclick = () => $('#file').click();
-$('#file').onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  event.target.value = '';
-  try {
-    const data = JSON.parse(await file.text());
-    const text = value => typeof value === 'string' && value.trim().length > 0;
-    if (typeof data.business !== 'string' || !Array.isArray(data.clients) || !data.clients.every(text) ||
-        !Array.isArray(data.invoices) || !data.invoices.every(i =>
-          [i.business,i.number,i.client,i.issued,i.due,i.currency,i.description].every(text) &&
-          typeof i.paid === 'boolean' && Number.isFinite(i.amount) && i.amount > 0)) throw Error();
-    if (!window.validExtras(data)) throw Error();
-    if (confirm('Replace all local records with this backup? Save a copy of current records first.')) save(data);
-  } catch { alert('This is not a valid BizFlow desktop backup.'); }
-};
-render();

@@ -1,6 +1,6 @@
 import writeExcel from 'write-excel-file/browser';
 
-const pages = ['Overview','Invoices','Clients','Quotes','Inventory','Point of sale','Expenses','Projects','Tasks','Notes','Reports','Settings'];
+const pages = ['Overview','Invoices','Clients','Reports','Expenses','Inventory','Point of sale','Deals','Profit split','Quotes','Orders','Projects','Tasks','Notes','Suppliers','Employees','Accounting','Alerts','History','Settings'];
 const currencies = ['CAD','USD','EUR','GBP','INR','AUD','PKR'];
 const currency = ['currency','Currency',currencies];
 const amount = ['amount','Amount','number'];
@@ -8,6 +8,11 @@ const due = ['due','Due date','date'];
 const title = ['title','Title','text'];
 const details = ['details','Details','textarea'];
 const schemas = {
+  Deals:[title,['client','Client',[]],amount,currency,['stage','Stage',['Lead','Qualified','Proposal','Won','Lost']],due],
+  Orders:[title,['client','Client',[]],amount,currency,['stage','Stage',['Received','In progress','Shipped','Completed','Cancelled']],due],
+  Suppliers:[title,['contact','Contact','text'],['email','Email','email']],
+  Employees:[title,['department','Department','text'],['email','Email','email']],
+  Accounting:[title,['date','Date','date'],['debit','Debit account','text'],['credit','Credit account','text'],amount,currency],
   Quotes: [['client','Client',[]],['description','Product or service','text'],amount,currency,due],
   Inventory: [['title','Product','text'],['sku','SKU or barcode','text'],['stock','Units available','number'],
     ['threshold','Low stock threshold','number',3],['amount','Unit price','number'],currency],
@@ -16,7 +21,7 @@ const schemas = {
   Tasks: [title,['project','Project',[]],due,['stage','Stage',['To do','In progress','Done']]],
   Notes: [title,details]
 };
-const labels = {Quotes:'quote',Inventory:'product',Expenses:'expense',Projects:'project',Tasks:'task',Notes:'note'};
+const labels = {Accounting:'journal entry',Employees:'employee',Suppliers:'supplier',Orders:'order',Deals:'deal',Quotes:'quote',Inventory:'product',Expenses:'expense',Projects:'project',Tasks:'task',Notes:'note'};
 const records = name => db[name] || [];
 const panel = $('#module');
 let page = 'Overview';
@@ -37,7 +42,7 @@ window.validExtras = data => Object.entries(schemas).every(([name, fields]) => {
   typeof c?.client === 'string' && typeof c.email === 'string' && typeof c.phone === 'string')));
 
 function editRecord(name, current) {
-  if (['Projects','Quotes'].includes(name) && !db.clients.length) return $('#client').click();
+  if (['Projects','Quotes','Deals','Orders'].includes(name) && !db.clients.length) return $('#client').click();
   const fields = schemas[name].map(([key,label,type,value]) => {
     if (key === 'client') type = db.clients;
     if (key === 'project') type = [...new Set(['General', ...records('Projects').map(p=>p.title),current?.project].filter(Boolean))];
@@ -45,6 +50,7 @@ function editRecord(name, current) {
   });
   edit((current ? 'Edit ' : 'New ') + labels[name],fields,values => {
     for (const [field,,kind] of fields) if (kind === 'number') values[field] = Number(values[field]);
+    if(name==='Accounting'&&values.debit.toLowerCase()===values.credit.toLowerCase())return alert('Select distinct debit and credit accounts.');
     const list = records(name);
     if (name === 'Inventory' && list.some(p => p !== current && p.sku === values.sku))
       return alert('This SKU already exists.');
@@ -119,13 +125,15 @@ function exportsFor(bar,name,head,rows) {
   });
 }
 function showPage() {
+  chromeUI();
   $('#invoices').hidden = page !== 'Invoices';
   panel.hidden = page === 'Invoices';
   for (const button of document.querySelectorAll('nav button')) button.classList.toggle('active',button.textContent === page);
   if (page === 'Invoices') return;
   panel.replaceChildren();
+  if(special())return;
   const bar = add(panel,'div',''); bar.className = 'bar';
-  add(bar,'h1',page);
+  add(bar,'h1',display(page));
   const card = add(panel,'div',''); card.className = 'panel';
   if (page === 'Overview' || page === 'Reports') {
     const rows = totals();
@@ -153,8 +161,9 @@ function showPage() {
     add(card,'h2',db.business || 'Business details');
     action(card,'Edit business',()=>$('#business').click());
     action(card,'Invoice footer',()=>edit('Invoice footer',[['note','Message (optional)','textarea',db.note]],v=>save({...db,...v})));
+    action(card,'Preferences',()=>dispatch('Preferences'));action(card,'New business',()=>dispatch('New business'));action(card,'Hardware',()=>go('Hardware'));
     add(card,'h2','Desktop backups');
-    add(card,'p','The last state before a change is kept in a local file for each weekday. The next change that weekday replaces it. Use Save backup for permanent copies. Files are unencrypted.');
+    add(card,'p','The last state before a change is kept in a local file for each weekday. The next change that weekday replaces it. Use Save backup for permanent copies. Backups are encrypted for this Windows user.');
     add(card,'p','Offline records stay on this computer. Online mode uses your separate website account.');
   } else if (page === 'Clients') {
     action(bar,'+ Client',()=>$('#client').click(),true);
@@ -213,22 +222,5 @@ function showPage() {
 function go(name) {
   page = name;
   query = '';
-  showPage();
-}
-if (offline) {
-  pages.forEach(name=>action($('nav'),name,()=>go(name)));
-  $('#folder').onclick = async()=>{if(await window.desktop.folder()) alert('Unable to open backup folder.');};
-  document.body.classList.toggle('dark',localStorage.getItem('dark')==='true');
-  $('#theme').onclick = ()=>localStorage.setItem('dark',String(document.body.classList.toggle('dark')));
-  window.refreshPage = showPage;
-  document.addEventListener('keydown',event=>{
-    if (!(event.ctrlKey||event.metaKey) || $('dialog').open) return;
-    const key = event.key.toLowerCase();
-    if (key==='n') $('#newInvoice').click();
-    else if (key==='k') { go('Invoices'); $('#search').focus(); }
-    else if (key==='b' && event.shiftKey) $('#backup').click();
-    else return;
-    event.preventDefault();
-  });
   showPage();
 }

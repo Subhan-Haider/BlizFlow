@@ -8,7 +8,7 @@ import { db } from '@/firebase';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
-import { Plus, Download, Trash2, Mail, Edit, CheckCircle, CircleDashed, FileCode2, Receipt, RefreshCw, Filter, Ban, Eye, X, Ellipsis, FileText } from 'lucide-react';
+import { Plus, FileSpreadsheet, Download, Trash2, Mail, Edit, CheckCircle, CircleDashed, FileCode2, Receipt, RefreshCw, Filter, Ban, Eye, X, Ellipsis, FileText } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { downloadInvoiceAsPDF, downloadInvoiceAsHTML, generateInvoiceHTML } from '@/lib/utils/invoice-pdf';
 import { sendInvoiceEmail } from '@/lib/utils/invoice-email';
@@ -361,6 +361,26 @@ function InvoicesContent() {
     return invoiceStatus === statusFilter;
   }) || [];
 
+  const [exporting, setExporting] = useState<'pdf' | 'xlsx' | null>(null);
+
+  async function exportList(format: 'pdf' | 'xlsx') {
+    if (exporting || !filteredInvoices.length) return;
+    setExporting(format);
+    try {
+      const { createReport } = await import('@/lib/utils/invoice-report');
+      const blob = await createReport(filteredInvoices, statusFilter, format);
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `invoices-${statusFilter}-${new Date().toISOString().slice(0, 10)}.${format}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    } catch {
+      toast.error('Could not export invoices. Please try again.');
+    } finally {
+      setExporting(null);
+    }
+  }
+
   const statusCounts = {
     all: invoices?.length || 0,
     paid: invoices?.filter((inv: any) => (inv.status || 'sent').toLowerCase() === 'paid').length || 0,
@@ -394,10 +414,18 @@ function InvoicesContent() {
               <p className="text-muted-foreground mt-2 text-sm sm:text-base">Create invoices and track payments.</p>
             </div>
             {statusCounts.all > 0 && (
-              <Link href="/invoices/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button variant="outline" className="min-h-11" disabled={!!exporting || !filteredInvoices.length} onClick={() => exportList('pdf')} title="Download filtered invoices as PDF">
+                  <FileText aria-hidden="true" /> {exporting === 'pdf' ? 'Preparing…' : 'PDF'}
+                </Button>
+                <Button variant="outline" className="min-h-11" disabled={!!exporting || !filteredInvoices.length} onClick={() => exportList('xlsx')} title="Download filtered invoices as Excel">
+                  <FileSpreadsheet aria-hidden="true" /> {exporting === 'xlsx' ? 'Preparing…' : 'Excel'}
+                </Button>
+                <Link href="/invoices/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors hover:bg-emerald-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                 <Plus aria-hidden="true" className="size-4" />
-                Create invoice
-              </Link>
+                  Create invoice
+                </Link>
+              </div>
             )}
           </div>
 

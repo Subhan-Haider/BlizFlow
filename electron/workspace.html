@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'; base-uri 'none'">
+<title>BizFlow Desktop</title><link rel="stylesheet" href="workspace.css"><script defer src="workspace.js"></script><script defer src="desktop.bundle.js"></script></head>
+<body>
+<section id="choose" hidden>
+<strong class="brand">BizFlow</strong><h1>Where would you like to work?</h1>
+<p>Your choice is saved. Switch anytime from the Workspace menu.</p>
+<div class="columns"><button data-mode="offline"><b>Offline</b>Run your business with local records, reports and backups. No sign-in required.</button>
+<button data-mode="online"><b>Online</b>Sign in to the full BizFlow website and access your cloud records.</button></div>
+<p>These workspaces are separate. Records do not sync between them.</p>
+</section>
+<main hidden>
+<aside><strong class="brand">BizFlow</strong><nav></nav><button id="theme">Switch theme</button></aside>
+<header><span>● Offline · This computer only</span><button data-mode="online">Go online ↗</button><button id="folder">Backup folder</button></header><section id="invoices">
+<div class="bar"><h1>Invoices</h1><button id="business">Business</button><button id="client">+ Client</button><button class="primary" id="newInvoice">+ New invoice</button></div>
+<div class="columns" id="stats"></div>
+<section class="panel"><div class="bar"><h2 id="name"></h2><input id="search" placeholder="Find invoice or client" aria-label="Search invoices"></div>
+<table><thead><tr><th>Invoice</th><th>Client</th><th>Due</th><th>Status</th><th>Total</th><th></th></tr></thead><tbody></tbody></table>
+<p id="empty"></p></section>
+</section>
+<section id="module" hidden></section>
+<footer><small>Local records are available to anyone using this computer account. Ctrl+N invoice · Ctrl+K search · Ctrl+Shift+B backup</small>
+<button id="backup">Save backup</button><button id="restore">Restore</button><input hidden type="file" accept=".json" id="file"></footer>
+</main>
+<dialog><form><h2></h2><div id="fields"></div><div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Save</button></div></form></dialog>
+<article></article>
+</body></html>

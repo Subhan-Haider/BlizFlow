@@ -1,72 +1,73 @@
 {
- "name": "blizflow-desktop",
- "productName": "BlizFlow",
- "description": "BlizFlow Desktop business workspace",
- "author": "Subhan Haider",
- "version": "2.0.0",
- "private": true,
- "license": "MIT",
- "main": "main/index.cjs",
- "scripts": {
-  "prepare:ui": "node scripts/build.cjs",
-  "start": "npm run prepare:ui && electron .",
-  "test": "node --test tests/*.test.cjs",
-  "pack": "npm run prepare:ui && electron-builder --win dir --x64",
-  "release": "npm run prepare:ui && electron-builder --win nsis portable --x64",
-  "smoke": "electron tests/smoke.cjs"
- },
- "devDependencies": {
-  "electron": "45.8.2",
-  "electron-builder": "26.18.0",
-  "esbuild": "0.25.12",
-  "jsbarcode": "3.12.3",
-  "lucide-static": "1.94.0",
-  "prettier": "3.10.3",
-  "qrcode": "1.5.4",
-  "sharp": "0.35.6",
-  "write-excel-file": "4.1.18"
- },
- "build": {
-  "appId": "com.subhanh.blizflow.desktop",
+  "name": "blizflow-desktop",
   "productName": "BlizFlow",
-  "files": [
-   "main/**",
-   "build/ui/**",
-   "LICENSE",
-   "docs/Notices.txt"
-  ],
-  "directories": {
-   "buildResources": "assets",
-   "output": "dist"
+  "description": "BlizFlow Desktop business workspace",
+  "author": "Subhan Haider",
+  "version": "2.0.0",
+  "private": true,
+  "license": "MIT",
+  "main": "main/index.cjs",
+  "scripts": {
+    "prepare:ui": "node scripts/build.cjs",
+    "start": "npm run prepare:ui && electron .",
+    "test": "node --test tests/*.test.cjs",
+    "pack": "npm run prepare:ui && node scripts/package.cjs --win dir --x64",
+    "release": "npm run prepare:ui && node scripts/package.cjs --win nsis portable --x64",
+    "smoke": "electron tests/smoke.cjs"
   },
-  "win": {
-   "icon": "assets/blizflow.ico",
-   "target": [
-    "nsis",
-    "portable"
-   ]
+  "devDependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.25.12",
+    "jsbarcode": "3.12.3",
+    "lucide-static": "1.94.0",
+    "prettier": "3.10.3",
+    "qrcode": "1.5.4",
+    "sharp": "0.35.6",
+    "write-excel-file": "4.1.18"
   },
-  "nsis": {
-   "artifactName": "BlizFlow-Setup.exe",
-   "oneClick": false,
-   "allowToChangeInstallationDirectory": true,
-   "allowElevation": false,
-   "perMachine": false,
-   "createDesktopShortcut": true,
-   "createStartMenuShortcut": true,
-   "license": "LICENSE",
-   "deleteAppDataOnUninstall": false,
-   "runAfterFinish": true
-  },
-  "portable": {
-   "artifactName": "BlizFlow-Portable.exe"
-  },
-  "fileAssociations": [
-   {
-    "ext": "blizflow",
-    "name": "BlizFlow encrypted backup",
-    "role": "Editor"
-   }
-  ]
- }
+  "build": {
+    "appId": "com.subhanh.blizflow.desktop",
+    "productName": "BlizFlow",
+    "files": [
+      "main/**",
+      "build/ui/**",
+      "LICENSE",
+      "docs/Notices.txt"
+    ],
+    "directories": {
+      "buildResources": "assets",
+      "output": "dist"
+    },
+    "win": {
+      "icon": "assets/blizflow.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "artifactName": "BlizFlow-Setup.exe",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "license": "LICENSE",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "BlizFlow-Portable.exe"
+    },
+    "fileAssociations": [
+      {
+        "ext": "blizflow",
+        "name": "BlizFlow encrypted backup",
+        "role": "Editor"
+      }
+    ]
+  }
 }
