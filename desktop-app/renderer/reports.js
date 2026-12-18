@@ -103,12 +103,16 @@ function reports(card, bar) {
         list(recent,['Invoice','Client','Status','Total'],bills.slice(0,5).map(i =>
           [i,[i.number,i.client,status(i,date),format(i.amount)]]));
         [...recent.querySelectorAll('tbody tr')].forEach(row=>{
+          const badge=row.cells[2],state=badge.textContent
+          badge.replaceChildren()
+          add(badge,'span',state).className='bill-state '+state.toLowerCase()
           const cell=row.cells[0], number=cell.textContent;
           cell.replaceChildren();
           action(cell,number,()=>showBills(number));
         });
       }
       const [tasks,tools]=block(body,'Business activity');
+      tasks.classList.add('activity-strip')
       action(tools,'View history',()=>go('History'));
       action(tasks,'Low stock · '+records('Inventory').filter(p=>p.stock<=p.threshold).length,()=>go('Inventory'));
       action(tasks,'Open tasks · '+records('Tasks').filter(t=>t.stage!=='Done').length,()=>go('Tasks'));

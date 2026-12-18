@@ -7,7 +7,7 @@ async function build(){
  for(const file of ['pdf.min.mjs','pdf.worker.min.mjs'])fs.copyFileSync('node_modules/pdfjs-dist/build/'+file,root+file)
  fs.copyFileSync('node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',root+'inter.woff2')
  const iconsDir='node_modules/lucide-static/icons/'
- for(const name of 'layout-dashboard file-text users chart-column receipt package shopping-cart handshake clipboard-list notebook-pen folder-kanban settings history bell monitor calculator tags book-open truck contact wallet list-checks panel-left plus search arrow-up-right circle-help circle-dollar-sign percent chart-pie'.split(' ')){
+ for(const name of 'layout-dashboard file-text users chart-column receipt package shopping-cart handshake clipboard-list notebook-pen folder-kanban settings history bell monitor calculator tags book-open truck contact wallet list-checks panel-left sun-moon building-2 clock-3 circle-alert plus search arrow-up-right circle-help circle-dollar-sign percent chart-pie'.split(' ')){
  fs.copyFileSync(iconsDir+name+'.svg',root+name+'.svg')}
  const sizes=[16,24,32,48,64,128,256]
  const icons=await Promise.all(sizes.map(n=>sharp('assets/mark.svg',{density:320}).resize(n,n).png().toBuffer()))
@@ -24,7 +24,7 @@ async function build(){
  fs.writeFileSync('assets/blizflow.ico',Buffer.concat([header,...icons]))
  fs.writeFileSync(root+'icon.png',icons.at(-1))
  for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
- for(const f of ['tabs','panels','devices','operations','preferences','charts'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
+ for(const f of ['tabs','panels','devices','operations','preferences','charts','workspace-design'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
  const result=require('esbuild').buildSync({stdin:{contents:['tools','shell','features','cashier','reports','panels','devices','operations','preferences','spreadsheet','chart-data','chart-options','charts'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
  const charts=require('esbuild').buildSync({stdin:{contents:"export {init,getInstanceByDom} from 'echarts'",resolveDir:process.cwd()},format:'esm',bundle:true,minify:true,metafile:true,outfile:root+'charts.mjs',legalComments:'inline'})
  Object.assign(result.metafile.inputs,charts.metafile.inputs)

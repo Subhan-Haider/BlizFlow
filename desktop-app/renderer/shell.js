@@ -179,6 +179,7 @@ function layoutPreset(name){
 
 function chromeUI(){
  $('#switch').textContent=db.business||'New business'
+ $('#switch').title='Switch business · '+$('#switch').textContent
  $('#caption').textContent=display(page)+'   /   '+(db.business||'Local workspace')
  renderTabs()
  for(const button of document.querySelectorAll('nav button'))button.classList.toggle('selected',button.dataset.page===page)
@@ -349,9 +350,10 @@ async function start(){
  side.addEventListener('pointerup',()=>{localStorage.width=side.offsetWidth})
  ;['File','Edit','View','Business','Tools','Settings','Window','Help'].forEach((label,i)=>action($('#menus'),label,()=>request('menu',i)))
  pages.forEach((name,i)=>{
-  if([0,4,17].includes(i))add($('nav'),'small',i===0?'Core':i===4?'Business':'System')
+  const groups={0:'Workspace',4:'Business',11:'Work management',16:'Administration'}
+  if(groups[i])add($('nav'),'small',groups[i])
   const button=action($('nav'),display(name),()=>go(name))
-  button.title=display(name);button.dataset.page=name
+  button.title=display(name);button.dataset.page=name;button.setAttribute('aria-label',display(name))
   const image=document.createElement('img')
   image.alt='';image.src=icons[i]+'.svg';button.prepend(image)
  })

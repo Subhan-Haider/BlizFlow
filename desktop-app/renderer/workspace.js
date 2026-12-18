@@ -225,7 +225,11 @@ function renderRows(items,date){
   body.replaceChildren();
   for(const i of items){
     const row = add(body,'tr','');
-    for (const value of [i.number,i.client,i.due,status(i,date),money(i)]) add(row,'td',value);
+    for (const value of [i.number,i.client,i.due]) add(row,'td',value)
+    const state=status(i,date)
+    add(add(row,'td',''),'span',state).className='bill-state '+state.toLowerCase()
+    add(row,'td',money(i))
+
     const cell = add(row,'td','');
     add(cell,'button',i.paid ? 'Mark unpaid' : 'Mark paid').onclick = () =>
       save({...db,invoices:db.invoices.map(item => item === i ? {...i,paid:!i.paid} : item)});

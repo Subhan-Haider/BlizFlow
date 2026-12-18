@@ -123,6 +123,26 @@ function showPage() {
   if(special())return;
   const bar = add(panel,'div',''); bar.className = 'bar';
   add(bar,'h1',display(page));
+  const descriptions={
+   Overview:'Revenue, outstanding balances and recent activity',
+   Reports:'Compare performance and export financial records',
+   Clients:'Contact details, invoices and payment history',
+   Inventory:'Stock levels, pricing and reorder thresholds',
+   Expenses:'Payments by date, category and currency',
+   Deals:'Track opportunities from first contact to close',
+   Orders:'Order progress and delivery deadlines',
+   Quotes:'Estimates and invoice conversions',
+   Projects:'Client work, milestones and deadlines',
+   Tasks:'Project assignments and due dates',
+   Accounting:'Debit and credit entries by account'
+  }
+  if(descriptions[page]){
+   const heading=add(bar,'div','')
+   heading.className='page-heading'
+   bar.prepend(heading)
+   heading.append(bar.querySelector('h1'))
+   add(heading,'p',descriptions[page])
+  }
   chartShortcut(bar,page)
   const card = add(panel,'div',''); card.className = 'panel';
   if (page === 'Overview' || page === 'Reports') {

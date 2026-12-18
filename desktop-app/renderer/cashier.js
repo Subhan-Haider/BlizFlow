@@ -7,14 +7,18 @@ function cashier(card, bar) {
   const products = records('Inventory');
   const inventory = new Map(products.map(p => [p.sku, p]));
   action(bar, '+ product', () => editRecord('Inventory'));
-  add(card, 'p', 'Record cash already received. No card is charged. Carts last until this window closes.');
-  const scan = add(card, 'input', '');
+  card.classList.add('cashier-layout')
+  const counter=add(card,'div','')
+  add(counter,'h2','Product catalog')
+  add(counter, 'p', 'Record cash already received. No card is charged. Carts last until this window closes.');
+  const scan = add(counter, 'input', '');
   scan.placeholder = 'Scan SKU or find product';
   scan.setAttribute('aria-label', 'Scan SKU or find product');
-  const message = add(card, 'p', '');
+  const message = add(counter, 'p', '');
   message.setAttribute('role', 'status');
   const basket = add(card, 'section', '');
-  const catalog = add(card, 'section', '');
+  const catalog = add(counter, 'section', '');
+  basket.className='sale-basket';
 
   function summary(items) {
     if (inventory.size !== products.length) throw Error('Resolve duplicate SKUs before selling.');
@@ -83,7 +87,11 @@ function cashier(card, bar) {
 
   function drawCart() {
     basket.replaceChildren();
-    if (!cart.size) return;
+    if (!cart.size){
+      add(basket,'h2','Cart')
+      emptyModule(basket,'shopping-cart','Cart is empty','Scan a SKU or select Add to start a sale.')
+      return
+    }
     const row = add(basket, 'div', '');
     row.className = 'bar';
     add(row, 'h2', 'Cart');
