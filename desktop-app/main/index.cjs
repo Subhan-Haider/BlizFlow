@@ -159,6 +159,21 @@ async function setup(){
   const view=trusted(event),{id,win}=view
   switch(action){
    case 'load':return state(view)
+   case 'chartConfig':{
+    const config=view.chartConfig
+    delete view.chartConfig
+    return config??null
+   }
+   case 'chart':{
+    if(input?.action==='window'){
+     const config=input.config
+     if(!Array.isArray(config?.widgets)||JSON.stringify(config).length>65536)throw Error('Invalid chart configuration')
+     const tab=child(id)
+     windows.get(tab.webContents.id).chartConfig=config
+     return {opened:true}
+    }
+    return require('./chart.cjs')(win,input)
+   }
    case 'devices':return require('./devices.cjs')(win,input,dir)
    case 'menu':{
     if(!Number.isInteger(input)||input<0||input>7)return

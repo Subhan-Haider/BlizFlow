@@ -106,6 +106,7 @@ function exportsFor(bar,name,head,rows) {
   });
 }
 function showPage() {
+  disposeCharts()
   chromeUI();
   $('#invoices').hidden = page !== 'Invoices';
   panel.hidden = page === 'Invoices';
@@ -115,6 +116,7 @@ function showPage() {
   if(special())return;
   const bar = add(panel,'div',''); bar.className = 'bar';
   add(bar,'h1',display(page));
+  chartShortcut(bar,page)
   const card = add(panel,'div',''); card.className = 'panel';
   if (page === 'Overview' || page === 'Reports') {
     reports(card,bar)

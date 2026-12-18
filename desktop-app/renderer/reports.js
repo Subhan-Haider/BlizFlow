@@ -20,7 +20,7 @@ function reports(card, bar) {
   const overview = page === 'Overview';
   const date = today();
   const expenses = records('Expenses');
-  const codes = [...new Set([...db.invoices, ...expenses].map(i => i.currency))].sort();
+  const codes = [...new Set([...db.invoices, ...expenses,...['Inventory','Deals','Orders','Quotes','Accounting'].flatMap(records)].map(i => i.currency).filter(Boolean))].sort();
   const decimal = new Intl.NumberFormat(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
   const format = value => typeof value === 'number' ? decimal.format(value) : value;
   card.classList.add('report-shell');
@@ -35,15 +35,23 @@ function reports(card, bar) {
   const code = field('Currency');
   if (!overview || !codes.length) code.add(new Option('All currencies', ''));
   codes.forEach(c => code.add(new Option(c, c)));
-  if (overview) code.disabled = codes.length < 2;
-  const start = overview ? null : field('From', 'date');
-  const end = overview ? null : field('Through', 'date');
+  if (overview) {
+    code.disabled = codes.length < 2
+    code.value=db.invoices[0]?.currency||expenses[0]?.currency||codes[0]||''
+  }
+  const start = field('From', 'date');
+  const end = field('Through', 'date');
+  const layout=chartLayout(page)
+  start.value=layout.from||''
+  end.value=layout.to||''
+  if([...code.options].some(o=>o.value===layout.currency))code.value=layout.currency
   if (overview) {
     action(bar,'+ New invoice',()=>$('#newInvoice').click(),true);
     if (!db.business) action(filters,'Set up your business',()=>$('#business').click(),true);
+    action(filters,'Clear dates',()=>{start.value=end.value='';layout.compare=false;draw()})
     action(filters,'View reports',()=>go('Reports'));
   } else {
-    action(filters,'Reset',()=>{start.value = end.value = code.value = '';draw()});
+    action(filters,'Reset',()=>{start.value = end.value = code.value = '';layout.compare=false;draw()});
     add(card,'p','Invoices use issue date and current payment status. Expenses use the payment date.');
   }
   const body = add(card,'div','');
@@ -65,7 +73,12 @@ function reports(card, bar) {
     add(parent,'p',text).className = 'report-empty';
   }
   function draw() {
+    disposeCharts()
     body.replaceChildren();
+    Object.assign(layout,{currency:code.value,from:start.value,to:end.value})
+    function graphs(){
+      mountCharts(body,layout,code.value||db.invoices[0]?.currency||codes[0]||'',draw)
+    }
     const from = start?.value || '', to = end?.value || '';
     if (from && to && from > to) return empty(body,'Choose a start date on or before the end date.');
     const {bills,costs,totals} = reportSnapshot(db.invoices,expenses,from,to,code.value);
@@ -80,8 +93,8 @@ function reports(card, bar) {
         ['Outstanding',formatted(amounts[2]),()=>go('Reports')],
         ['Overdue invoices',overdue.length,()=>showBills('','Overdue')]
       ]) add(action(metrics,label,handler),'b',value);
-      const pair = add(body,'div',''); pair.className = 'report-pair';
-      const [recent,heading] = block(pair,'Recent invoices');
+      graphs()
+      const [recent,heading] = block(body,'Recent invoices');
       action(heading,'View all',()=>showBills());
       if (!bills.length) {
         empty(recent,db.invoices.length?'No invoices in this currency.':'Create your first invoice to track payments.');
@@ -94,34 +107,6 @@ function reports(card, bar) {
           cell.replaceChildren();
           action(cell,number,()=>showBills(number));
         });
-      }
-      const [revenue] = block(pair,'Revenue overview');
-      add(revenue,'p','Paid invoices by month issued · Last six months');
-      const current = new Date();
-      const monthly = new Map();
-      for (const bill of bills) if (bill.paid) {
-        const month = bill.issued.slice(0,7);
-        monthly.set(month,(monthly.get(month)||0)+Math.round(bill.amount*100));
-      }
-      const months = Array.from({length:6},(_,i)=>{
-        const d = new Date(current.getFullYear(),current.getMonth()-5+i,1);
-        const month = d.toLocaleDateString('sv-SE').slice(0,7);
-        return [month,d.toLocaleDateString(undefined,{month:'short'}),monthly.get(month)||0];
-      });
-      const max = Math.max(...months.map(row=>row[2]));
-      if(!max) empty(revenue,'No paid invoices issued in this period.');
-      else {
-        const plot=add(revenue,'div','');plot.className='revenue-bars'
-        for (const [month,label,sum] of months) {
-          const button=action(plot,'',()=>showBills(month,'Paid'))
-          button.disabled=!sum
-          button.title=label+' · '+formatted(sum/100)
-          add(button,'span',format(sum/100))
-          const track=add(button,'div','')
-          const fill=add(track,'div','')
-          fill.style.height=(100*sum/max)+'%'
-          add(button,'small',label)
-        }
       }
       const [tasks,tools]=block(body,'Business activity');
       action(tools,'View history',()=>go('History'));
@@ -158,6 +143,7 @@ function reports(card, bar) {
       drawPage();
     }
     register('Business summary',['Currency','Received','Outstanding','Expenses','Received less expenses'],totals);
+    graphs()
     register('Invoice register',['Invoice','Client','Issued','Due','Status','Currency','Total'],
       bills.map(i=>[i.number,i.client,i.issued,i.due,status(i,date),i.currency,i.amount]));
     register('Expense register',['Date','Description','Category','Currency','Total'],

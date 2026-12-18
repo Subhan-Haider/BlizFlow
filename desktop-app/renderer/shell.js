@@ -192,7 +192,7 @@ function styleUI(){
  for(const item of ['Sidebar','Toolbar','Status bar','motion'])document.body.classList.toggle(item.replace(' ',''),localStorage[item]==='off')
  document.body.classList.toggle('dark',attr.scheme==='dark'||(attr.scheme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches))
 }
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',styleUI)
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{styleUI();if(activeCharts.size)showPage()})
 function preferences(){
  const el=popup('Preferences')
  const controls=add(el,'div','')
@@ -256,14 +256,19 @@ function acceptImport(data){
 }
 async function dispatch(command){
  try{
-  if(command==='stale'){notice('Newer version available · Reload to update');return}
+  if(command==='stale'){
+   if(['Reports','Overview'].includes(page)&&!document.querySelector('dialog[open]')){
+    const fresh=await request('load')
+    if(fresh.id===sessionInfo.id&&fresh.rev>sessionInfo.rev&&['Reports','Overview'].includes(page)&&!document.querySelector('dialog[open]')){pendingPage=page;initialize(fresh);return}
+   }
+   notice('Newer version available · Reload to update');return}
   if(command==='backupError'){notice('Backup failed · Check storage');return}
   if($('dialog').open){if(command==='Save')$('form').requestSubmit();return}
   if(utility.open)utility.close()
   if(pages.includes(command))return go(command)
   switch(command){
    case 'Sidebar':case 'Toolbar':case 'Status bar':localStorage[command]=localStorage[command]==='off'?'on':'off';styleUI();return
-   case 'Theme':localStorage.scheme=document.body.classList.contains('dark')?'light':'dark';styleUI();return
+   case 'Theme':localStorage.scheme=document.body.classList.contains('dark')?'light':'dark';styleUI();if(activeCharts.size)showPage();return
    case 'Save':notice('Edits save when submitted. Reopen the business to refresh.');return
    case 'Reset layout':
     layoutPreset('Standard');localStorage.removeItem(layoutKey());loadTabs();go('Overview');return
@@ -336,6 +341,8 @@ async function start(){
   focusTab(order[(order.indexOf(page)+(event.shiftKey?-1:1)+order.length)%order.length])
  })
  const state=await request('load')
+ const chart=await request('chartConfig')
+ if(chart){chartSession.set(state.id+':Reports',chart);pendingPage='Reports'}
  styleUI()
  const side=$('aside')
  if(Number(localStorage.width)>0)side.style.width=Number(localStorage.width)+'px'
@@ -349,6 +356,7 @@ async function start(){
   image.alt='';image.src=icons[i]+'.svg';button.prepend(image)
  })
  window.refreshPage=showPage
+ chartShortcut($('#invoices>.bar'),'Invoices')
  for(const [id,name] of Object.entries({switch:'Switch business',collapse:'Sidebar',find:'Find',theme:'Theme',alerts:'Alerts',backup:'Backup',restore:'Restore'}))$('#'+id).onclick=()=>dispatch(name)
  $('#account').onclick=()=>request('online')
  $('#folder').onclick=async()=>{if(await request('folder'))alert('Unable to open backup folder')}
