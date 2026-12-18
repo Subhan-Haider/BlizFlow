@@ -92,3 +92,5 @@ debug.log
 # Firebase large files
 firestore-debug.log
 firebase-debug.log
+
+electron/desktop.bundle.js

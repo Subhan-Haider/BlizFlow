@@ -1,0 +1,26 @@
+{
+  "name": "bizflow-desktop",
+  "version": "1.0.0",
+  "productName": "BizFlow",
+  "description": "BizFlow desktop workspace",
+  "author": "BizFlow",
+  "main": "main.js",
+  "build": {
+    "appId": "com.subhanh.bizflow.desktop",
+    "electronVersion": "42.11.16",
+    "files": [
+      "main.js",
+      "preload.js",
+      "workspace.*",
+      "desktop.bundle.js",
+      "backups.js"
+    ],
+    "directories": {
+      "output": "../dist/desktop"
+    },
+    "win": {
+      "target": "dir",
+      "signAndEditExecutable": false
+    }
+  }
+}

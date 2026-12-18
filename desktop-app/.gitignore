@@ -1,0 +1,17 @@
+node_modules/
+build/
+dist/
+coverage/
+.env*
+*.sqlite*
+*.db*
+*.blizflow
+*.pfx
+*.pem
+*.key
+*.log
+*.tmp
+*service-account*
+backups/
+data/
+

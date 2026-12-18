@@ -1,0 +1,22 @@
+BizFlow Desktop | Windows x64
+
+Keep this folder together. Open BizFlow.exe. Choose a workspace from the first screen or switch later from Workspace in the menu bar. Save edits before switching.
+
+OFFLINE
+1. Open Settings to name your business and add a footer to invoices.
+2. Open Clients and add a customer. Add contact details if needed.
+3. Create a quote and click Invoice to convert it, or create an invoice directly in Invoices. Each invoice records a single description and total.
+4. Record payments with Mark paid. Use Print / PDF and select Microsoft Print to PDF to save a copy.
+5. Add products under Inventory. Point of sale accepts typed SKUs and keyboard-style barcode scanners. Sell records a payment already received and deducts stock. It does not charge a card. Changing a payment status does not reverse stock.
+6. Use Reports for all-time cash totals by currency. Excel downloads a workbook. Expenses, tasks, notes, projects and inventory also have Excel exports.
+
+Ctrl+N   New invoice
+Ctrl+K   Find an invoice
+Ctrl+Shift+B   Save a backup
+
+DATA
+Offline records are stored in this Windows user's local app profile, separate from your online account. They are not synced or encrypted by BizFlow. Browser storage limits apply. Use a private Windows account. Avoid shared computers.
+Save backup creates a JSON copy. Keep a copy outside the computer. Restore replaces the entire offline workspace. Save a current copy first. Backup folder opens the automatic copies, one slot per weekday, overwritten before each change. These do not protect against disk failure.
+
+ONLINE
+Online mode opens the hosted BizFlow site and requires internet access. Use it for website services such as cloud accounts and customer access. Local invoices are not uploaded. Pop-up windows are blocked in this desktop version.
