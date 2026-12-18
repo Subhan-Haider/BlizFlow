@@ -1,0 +1,32 @@
+const fs = require('node:fs')
+const sharp = require('sharp')
+const root='build/ui/'
+fs.mkdirSync(root,{recursive:true})
+async function build(){
+ const sizes=[16,24,32,48,64,128,256]
+ const icons=await Promise.all(sizes.map(n=>sharp('assets/mark.svg',{density:320}).resize(n,n).png().toBuffer()))
+ const header=Buffer.alloc(6+sizes.length*16)
+ header[2]=1; header[4]=sizes.length
+ let offset=header.length
+ icons.forEach((data,i)=>{
+  const p=6+16*i
+  header[p]=header[p+1]=sizes[i]%256
+  header[p+4]=1; header[p+6]=32
+  header.writeUInt32LE(data.length,p+8)
+  header.writeUInt32LE(offset,p+12); offset+=data.length
+ })
+ fs.writeFileSync('assets/blizflow.ico',Buffer.concat([header,...icons]))
+ fs.writeFileSync(root+'icon.png',icons.at(-1))
+ for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
+ const result=require('esbuild').buildSync({entryPoints:['renderer/tools.js'],outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
+ const pkgs=new Set(['electron','lucide-static',...Object.keys(result.metafile.inputs).filter(f=>f.includes('node_modules/')).map(f=>f.split('node_modules/').pop().split('/').slice(0,f.split('node_modules/').pop().startsWith('@')?2:1).join('/'))])
+ const notices=[]
+ for(const pkg of pkgs){
+   const dir='node_modules/'+pkg+'/'
+   const {version,license}=JSON.parse(fs.readFileSync(dir+'package.json'))
+   const licenseFile=fs.readdirSync(dir).find(f=>/^licen[sc]e(\.md|\.txt)?$/i.test(f))
+   notices.push(pkg+' '+version+' '+license+'\n'+(licenseFile?fs.readFileSync(dir+licenseFile,'utf8'):'https://www.npmjs.com/package/'+pkg))
+ }
+ fs.writeFileSync('docs/Notices.txt',notices.join('\n\n'))
+}
+build().catch(e=>{console.error(e);process.exitCode=1})

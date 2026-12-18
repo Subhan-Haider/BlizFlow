@@ -1,0 +1,726 @@
+# Source inventory
+
+Baseline 167c4e0 plus local changes before desktop-app. Automated file and import scan. Route presence does not certify access, implementation or parity.
+
+## Website routes
+
+- [ ] / — verify authenticated desktop parity
+- [ ] /account-deleted — verify authenticated desktop parity
+- [ ] /activate-admin — verify authenticated desktop parity
+- [ ] /admin — verify authenticated desktop parity
+- [ ] /admin/invoices — verify authenticated desktop parity
+- [ ] /admin/super-admin-settings — verify authenticated desktop parity
+- [ ] /admin/user-roles — verify authenticated desktop parity
+- [ ] /branding — verify authenticated desktop parity
+- [ ] /business — verify authenticated desktop parity
+- [ ] /changelog — verify authenticated desktop parity
+- [ ] /clients — verify authenticated desktop parity
+- [ ] /clients/new — verify authenticated desktop parity
+- [ ] /crm — verify authenticated desktop parity
+- [ ] /customer-portal — verify authenticated desktop parity
+- [ ] /customer-portal/orders — verify authenticated desktop parity
+- [ ] /dashboard — verify authenticated desktop parity
+- [ ] /expenses — verify authenticated desktop parity
+- [ ] /features — verify authenticated desktop parity
+- [ ] /forgot-password — verify authenticated desktop parity
+- [ ] /init-admin — verify authenticated desktop parity
+- [ ] /inventory — verify authenticated desktop parity
+- [ ] /invoices — verify authenticated desktop parity
+- [ ] /invoices/[invoiceId] — verify authenticated desktop parity
+- [ ] /invoices/[invoiceId]/edit — verify authenticated desktop parity
+- [ ] /invoices/new — verify authenticated desktop parity
+- [ ] /invoices/payment-success — verify authenticated desktop parity
+- [ ] /invoices/public/[id] — verify authenticated desktop parity
+- [ ] /notes — verify authenticated desktop parity
+- [ ] /notifications — verify authenticated desktop parity
+- [ ] /offline — verify authenticated desktop parity
+- [ ] /payments/methods — verify authenticated desktop parity
+- [ ] /payments/transactions — verify authenticated desktop parity
+- [ ] /pos — verify authenticated desktop parity
+- [ ] /pos/receipt/[receiptId] — verify authenticated desktop parity
+- [ ] /pos/settings — verify authenticated desktop parity
+- [ ] /pos/settings/gift-cards-coupons — verify authenticated desktop parity
+- [ ] /privacy — verify authenticated desktop parity
+- [ ] /productivity — verify authenticated desktop parity
+- [ ] /profile — verify authenticated desktop parity
+- [ ] /profile/permissions — verify authenticated desktop parity
+- [ ] /profit-split — verify authenticated desktop parity
+- [ ] /projects — verify authenticated desktop parity
+- [ ] /reports — verify authenticated desktop parity
+- [ ] /reset-password — verify authenticated desktop parity
+- [ ] /settings — verify authenticated desktop parity
+- [ ] /settings/appearance — verify authenticated desktop parity
+- [ ] /settings/changelog — verify authenticated desktop parity
+- [ ] /settings/integrations — verify authenticated desktop parity
+- [ ] /settings/notifications — verify authenticated desktop parity
+- [ ] /settings/profile — verify authenticated desktop parity
+- [ ] /settings/security — verify authenticated desktop parity
+- [ ] /settings/security/activity — verify authenticated desktop parity
+- [ ] /settings/security/alerts — verify authenticated desktop parity
+- [ ] /settings/security/api-keys — verify authenticated desktop parity
+- [ ] /settings/security/devices — verify authenticated desktop parity
+- [ ] /shared/[token] — verify authenticated desktop parity
+- [ ] /sign-in — verify authenticated desktop parity
+- [ ] /sign-up — verify authenticated desktop parity
+- [ ] /store/[...segments] — verify authenticated desktop parity
+- [ ] /store/[ownerId] — verify authenticated desktop parity
+- [ ] /store/[ownerId]/[slug] — verify authenticated desktop parity
+- [ ] /store/[ownerId]/[slug]/cart — verify authenticated desktop parity
+- [ ] /store/[ownerId]/[slug]/product/[productId] — verify authenticated desktop parity
+- [ ] /store/[ownerId]/invoice/[invoiceId] — verify authenticated desktop parity
+- [ ] /store/[ownerId]/order/[orderId] — verify authenticated desktop parity
+- [ ] /store/[ownerId]/order/history — verify authenticated desktop parity
+- [ ] /terms — verify authenticated desktop parity
+- [ ] /verify-code — verify authenticated desktop parity
+- [ ] /verify-email — verify authenticated desktop parity
+- [ ] /verify-otp — verify authenticated desktop parity
+
+## Server routes
+
+- src/app/api/account/delete/route.ts POST
+- src/app/api/admin/create-admin/route.ts POST
+- src/app/api/admin/delete-user/route.ts POST
+- src/app/api/admin/enable-email-type/route.ts POST
+- src/app/api/admin/refund/route.ts POST
+- src/app/api/admin/smtp-accounts/create-default/route.ts POST
+- src/app/api/admin/test-api/route.ts POST
+- src/app/api/admin/test-email/route.ts POST
+- src/app/api/admin/test-payment/route.ts POST
+- src/app/api/admin/test-smtp/route.ts POST
+- src/app/api/admin/test-webhook/route.ts POST
+- src/app/api/auth/passkey/route.ts POST
+- src/app/api/auth/resend-code/route.ts POST
+- src/app/api/auth/send-verification-code/route.ts POST
+- src/app/api/auth/send-verification-email/route.ts POST
+- src/app/api/auth/two-factor/route.ts POST
+- src/app/api/auth/verify-code/route.ts POST
+- src/app/api/automations/send-email/route.ts POST
+- src/app/api/calendly/token/route.ts POST
+- src/app/api/calendly/webhook/route.ts POST
+- src/app/api/contact/route.ts POST
+- src/app/api/dataconnect/[action]/route.ts POST
+- src/app/api/debug-smtp/route.ts GET
+- src/app/api/email/chat-notification/route.ts POST
+- src/app/api/email/process-queue/route.ts POST
+- src/app/api/email/send-automated/route.ts POST
+- src/app/api/email/send/route.ts POST
+- src/app/api/emails/bulk-send/route.ts POST
+- src/app/api/emails/campaigns/[id]/start/route.ts POST
+- src/app/api/emails/campaigns/create/route.ts POST
+- src/app/api/emails/schedule/route.ts POST
+- src/app/api/extension/add-client/route.ts POST
+- src/app/api/extension/capture-receipt/route.ts POST
+- src/app/api/extension/create-invoice/route.ts POST
+- src/app/api/extension/stats/route.ts POST
+- src/app/api/generate-invoice-pdf/route.ts POST
+- src/app/api/health/route.ts GET
+- src/app/api/icons/[size]/route.ts GET
+- src/app/api/invoices/[invoiceId]/pdf/route.ts GET
+- src/app/api/invoices/public/[invoiceId]/route.ts GET
+- src/app/api/invoices/send-email/route.ts POST
+- src/app/api/mobile/events/route.ts GET
+- src/app/api/newsletter/subscribe/route.ts POST
+- src/app/api/payments/paypal/capture-order/route.ts POST
+- src/app/api/payments/paypal/create-order/route.ts POST
+- src/app/api/pos/generate-receipt-png/route.ts POST
+- src/app/api/pos/receipt/[id]/route.ts GET
+- src/app/api/public/invoices/[id]/download/route.ts GET
+- src/app/api/reset-password/route.ts POST
+- src/app/api/reset-password/verify/route.ts POST
+- src/app/api/seed/demo/route.ts POST
+- src/app/api/seed/route.ts POST, GET
+- src/app/api/send-automated-email/route.ts POST
+- src/app/api/send-invoice-email/route.ts POST
+- src/app/api/send-marketing-email/route.ts POST
+- src/app/api/send-otp/route.ts POST
+- src/app/api/shared/[token]/route.ts GET
+- src/app/api/shopify/auth/route.ts GET
+- src/app/api/shopify/callback/route.ts GET
+- src/app/api/smtp-accounts/route.ts GET, POST, PUT, DELETE
+- src/app/api/smtp-accounts/test/route.ts POST
+- src/app/api/storage/invoice-logos/[id]/route.ts GET
+- src/app/api/storage/invoice-logos/route.ts POST
+- src/app/api/storage/upload/route.ts POST
+- src/app/api/store/get-invoice/route.ts GET
+- src/app/api/stripe/publishable-key/route.ts GET
+- src/app/api/stripe/webhook/route.ts POST
+- src/app/api/surveys/submit/route.ts POST
+- src/app/store/[ownerId]/checkout/route.ts GET
+
+## Project files
+
+- electron/Quick-start.txt (1813 bytes)
+- electron/backups.js (981 bytes)
+- electron/build.cjs (224 bytes)
+- electron/package-lock.json (193 bytes)
+- electron/package-win.ps1 (795 bytes)
+- electron/package.json (536 bytes)
+- electron/smoke.cjs (4396 bytes)
+- electron/tools.js (12166 bytes)
+- electron/workspace.css (3644 bytes)
+- electron/workspace.html (2302 bytes)
+- electron/workspace.js (6634 bytes)
+- src/lib/utils/invoice-report.ts (2128 bytes)
+- .cursorignore (83 bytes)
+- .eslintrc.json (399 bytes)
+- .firebaserc (103 bytes)
+- .gitattributes (43 bytes)
+- .gitignore (1198 bytes)
+- .hintrc (44 bytes)
+- .lighthouserc.json (621 bytes)
+- .nextignore (87 bytes)
+- DOMAIN_SETUP_GUIDE.html (7965 bytes)
+- ENVIRONMENT_SETUP.txt (3338 bytes)
+- LICENSE (1091 bytes)
+- README.md (5467 bytes)
+- SECURITY.md (9446 bytes)
+- android-app/.gitignore (57 bytes)
+- android-app/build-apk.ps1 (7095 bytes)
+- android-app/build.gradle (2665 bytes)
+- android-app/gradle/wrapper/gradle-wrapper.jar (43583 bytes)
+- android-app/gradle/wrapper/gradle-wrapper.properties (258 bytes)
+- android-app/gradlew.bat (999 bytes)
+- android-app/settings.gradle (261 bytes)
+- android-app/src/main/AndroidManifest.xml (2145 bytes)
+- android-app/src/main/java/com/blizflow/mobile/Alerts.java (5607 bytes)
+- android-app/src/main/java/com/blizflow/mobile/BuildConfig.java (619 bytes)
+- android-app/src/main/java/com/blizflow/mobile/DashboardSummary.java (2677 bytes)
+- android-app/src/main/java/com/blizflow/mobile/DocumentEmail.java (5871 bytes)
+- android-app/src/main/java/com/blizflow/mobile/InboxFilter.java (471 bytes)
+- android-app/src/main/java/com/blizflow/mobile/InvoiceDetails.java (11173 bytes)
+- android-app/src/main/java/com/blizflow/mobile/InvoicePdf.java (6467 bytes)
+- android-app/src/main/java/com/blizflow/mobile/InvoiceShareProvider.java (3214 bytes)
+- android-app/src/main/java/com/blizflow/mobile/MainActivity.java (140275 bytes)
+- android-app/src/main/java/com/blizflow/mobile/OfflineSync.java (3052 bytes)
+- android-app/src/main/java/com/blizflow/mobile/PhotoScan.java (4315 bytes)
+- android-app/src/main/java/com/blizflow/mobile/QuickWidget.java (1167 bytes)
+- android-app/src/main/java/com/blizflow/mobile/ReceiptDraft.java (1158 bytes)
+- android-app/src/main/java/com/blizflow/mobile/SessionVault.java (4136 bytes)
+- android-app/src/main/java/com/blizflow/mobile/WorkspaceApi.java (35588 bytes)
+- android-app/src/main/java/com/blizflow/mobile/WorkspaceSearch.java (1475 bytes)
+- android-app/src/main/res/drawable/app_icon.xml (451 bytes)
+- android-app/src/main/res/layout/quick_widget.xml (1361 bytes)
+- android-app/src/main/res/values/styles.xml (494 bytes)
+- android-app/src/main/res/xml/quick_widget.xml (302 bytes)
+- database.rules.json (24688 bytes)
+- dataconnect/.dataconnect/schema/main/implicit.gql (2076 bytes)
+- dataconnect/.dataconnect/schema/main/input.gql (57975 bytes)
+- dataconnect/.dataconnect/schema/main/mutation.gql (17602 bytes)
+- dataconnect/.dataconnect/schema/main/query.gql (6590 bytes)
+- dataconnect/.dataconnect/schema/main/relation.gql (28798 bytes)
+- dataconnect/.dataconnect/schema/prelude.gql (75413 bytes)
+- dataconnect/dataconnect.yaml (449 bytes)
+- dataconnect/example/connector.yaml (1473 bytes)
+- dataconnect/example/queries.gql (1100 bytes)
+- dataconnect/schema/schema.gql (875 bytes)
+- dataconnect/seed_data.gql (1935 bytes)
+- electron/main.js (3630 bytes)
+- electron/preload.js (270 bytes)
+- firebase.json (402 bytes)
+- firestore.indexes.json (28937 bytes)
+- firestore.rules (215734 bytes)
+- functions/.eslintrc.js (520 bytes)
+- functions/.gitignore (22 bytes)
+- functions/index.js (1510 bytes)
+- functions/package-lock.json (149430 bytes)
+- functions/package.json (691 bytes)
+- functions/src/genkit-sample.ts (3205 bytes)
+- functions/src/index.ts (1479 bytes)
+- functions/tsconfig.dev.json (47 bytes)
+- functions/tsconfig.json (340 bytes)
+- jest.config.js (1180 bytes)
+- jest.setup.js (1491 bytes)
+- microsoft-identity-association.json (228 bytes)
+- next.config.js (7012 bytes)
+- package-lock.json (907950 bytes)
+- package.json (4401 bytes)
+- postcss.config.js (90 bytes)
+- public/.well-known/microsoft-identity-association.json (117 bytes)
+- public/apple-touch-icon.png (3394 bytes)
+- public/blizflow-icon-192.png (2603 bytes)
+- public/blizflow-icon-512.png (10483 bytes)
+- public/favicon.ico (1973 bytes)
+- public/icons/generate-icons.html (1962 bytes)
+- public/images/features/ai_insights_visualization_mockup_v2_1766766927320.png (736430 bytes)
+- public/images/features/hr_payroll_dashboard_mockup_1766766907632.png (535125 bytes)
+- public/images/features/online_store_storefront_mockup_v2_1766766941375.png (510432 bytes)
+- public/images/features/pos_retail_dashboard_mockup_1766766892337.png (510859 bytes)
+- public/images/features/uploaded_image_1766766873787.png (126166 bytes)
+- public/images/features/uploaded_image_1766767084671.png (79028 bytes)
+- public/images/features/uploaded_image_1766767291340.png (73567 bytes)
+- public/images/log1o.png (15439 bytes)
+- public/log1o.png (15439 bytes)
+- public/log1o1.png (2546 bytes)
+- public/logo.png (13868 bytes)
+- public/logo.svg (343 bytes)
+- public/logo11.svg (1026 bytes)
+- public/logo1111.svg (21689 bytes)
+- public/logo_old.png (15439 bytes)
+- public/manifest.json (1286 bytes)
+- public/preview-dashboard.png (77642 bytes)
+- public/preview-invoice.png (29869 bytes)
+- public/preview-pos.png (52732 bytes)
+- public/robots.txt (314 bytes)
+- public/screenshots/dashboard.png (453616 bytes)
+- public/screenshots/invoice.png (415213 bytes)
+- public/sw.js (3697 bytes)
+- public/uploads/1796961877673-426165957-apps.20732.6add5547-6a2f-4b2b-9889-32b196f7046a.387ccd4b-092c-4fe6-9261-795f695bfd44.jpg (4176 bytes)
+- scripts/seed-firestore.ts (8561 bytes)
+- scripts/update-payment-keys.ts (3143 bytes)
+- src/app/(app)/account-deleted/page.tsx (2364 bytes)
+- src/app/(app)/admin/invoices/page.tsx (25192 bytes)
+- src/app/(app)/admin/page.tsx (14123 bytes)
+- src/app/(app)/admin/super-admin-settings/page.tsx (13126 bytes)
+- src/app/(app)/admin/user-roles/page.tsx (116 bytes)
+- src/app/(app)/branding/page.tsx (16624 bytes)
+- src/app/(app)/business/components/CustomersTab.tsx (9030 bytes)
+- src/app/(app)/business/components/OrdersTab.tsx (26170 bytes)
+- src/app/(app)/business/components/ProductPagesTab.tsx (111210 bytes)
+- src/app/(app)/business/components/PurchasesTab.tsx (22866 bytes)
+- src/app/(app)/business/components/SuppliersTab.tsx (16463 bytes)
+- src/app/(app)/business/components/VaultTab.tsx (15750 bytes)
+- src/app/(app)/business/page.tsx (2865 bytes)
+- src/app/(app)/changelog/page.tsx (3835 bytes)
+- src/app/(app)/clients/new/page.tsx (5795 bytes)
+- src/app/(app)/clients/page.tsx (36465 bytes)
+- src/app/(app)/crm/page.tsx (21068 bytes)
+- src/app/(app)/customer-portal/orders/page.tsx (8318 bytes)
+- src/app/(app)/customer-portal/page.tsx (13876 bytes)
+- src/app/(app)/dashboard/page.test.tsx (2035 bytes)
+- src/app/(app)/dashboard/page.tsx (28645 bytes)
+- src/app/(app)/dashboard/use-dashboard-records.ts (1282 bytes)
+- src/app/(app)/expenses/page.tsx (22652 bytes)
+- src/app/(app)/inventory/page.tsx (69914 bytes)
+- src/app/(app)/invoices/[invoiceId]/edit/page.tsx (50772 bytes)
+- src/app/(app)/invoices/new/page.tsx (58141 bytes)
+- src/app/(app)/invoices/page.tsx (32331 bytes)
+- src/app/(app)/invoices/payment-success/page.tsx (3493 bytes)
+- src/app/(app)/layout.tsx (25832 bytes)
+- src/app/(app)/loading.tsx (38 bytes)
+- src/app/(app)/notes/page.tsx (8858 bytes)
+- src/app/(app)/notifications/page.tsx (34110 bytes)
+- src/app/(app)/payments/methods/page.tsx (12712 bytes)
+- src/app/(app)/payments/transactions/page.tsx (9482 bytes)
+- src/app/(app)/pos/components/CouponsTab.tsx (30772 bytes)
+- src/app/(app)/pos/components/GiftCardsTab.tsx (27323 bytes)
+- src/app/(app)/pos/page.tsx (94500 bytes)
+- src/app/(app)/pos/settings/gift-cards-coupons/page.tsx (94303 bytes)
+- src/app/(app)/pos/settings/page.tsx (120 bytes)
+- src/app/(app)/productivity/components/CalendarTab.tsx (11055 bytes)
+- src/app/(app)/productivity/components/TasksTab.tsx (10660 bytes)
+- src/app/(app)/productivity/components/TimeTrackingTab.tsx (12208 bytes)
+- src/app/(app)/productivity/page.tsx (1878 bytes)
+- src/app/(app)/profile/page.tsx (126 bytes)
+- src/app/(app)/profile/permissions/page.tsx (131 bytes)
+- src/app/(app)/profit-split/page.tsx (28898 bytes)
+- src/app/(app)/projects/page.tsx (15463 bytes)
+- src/app/(app)/reports/page.tsx (14281 bytes)
+- src/app/(app)/settings/appearance/page.tsx (14524 bytes)
+- src/app/(app)/settings/changelog/page.tsx (3790 bytes)
+- src/app/(app)/settings/integrations/page.tsx (29782 bytes)
+- src/app/(app)/settings/layout.tsx (1635 bytes)
+- src/app/(app)/settings/notifications/page.tsx (9474 bytes)
+- src/app/(app)/settings/page.tsx (28998 bytes)
+- src/app/(app)/settings/profile/page.test.tsx (1991 bytes)
+- src/app/(app)/settings/profile/page.tsx (20623 bytes)
+- src/app/(app)/settings/security/activity/page.tsx (8361 bytes)
+- src/app/(app)/settings/security/alerts/page.tsx (11222 bytes)
+- src/app/(app)/settings/security/api-keys/page.tsx (23725 bytes)
+- src/app/(app)/settings/security/devices/page.tsx (10373 bytes)
+- src/app/(app)/settings/security/page.tsx (24808 bytes)
+- src/app/(auth)/forgot-password/page.tsx (8024 bytes)
+- src/app/(auth)/init-admin/page.tsx (118 bytes)
+- src/app/(auth)/layout.tsx (125 bytes)
+- src/app/(auth)/reset-password/page.tsx (4738 bytes)
+- src/app/(auth)/sign-in/page.tsx (1075 bytes)
+- src/app/(auth)/sign-up/page.tsx (8384 bytes)
+- src/app/(auth)/verify-code/page.tsx (11995 bytes)
+- src/app/(auth)/verify-email/page.tsx (18685 bytes)
+- src/app/(auth)/verify-otp/page.tsx (4807 bytes)
+- src/app/activate-admin/page.tsx (118 bytes)
+- src/app/api/__tests__/health.test.ts (1027 bytes)
+- src/app/api/__tests__/reset-password.test.ts (2795 bytes)
+- src/app/api/account/delete/route.ts (2965 bytes)
+- src/app/api/admin/create-admin/route.ts (141 bytes)
+- src/app/api/admin/delete-user/route.ts (4071 bytes)
+- src/app/api/admin/enable-email-type/route.ts (1590 bytes)
+- src/app/api/admin/refund/route.ts (1489 bytes)
+- src/app/api/admin/smtp-accounts/create-default/route.ts (1884 bytes)
+- src/app/api/admin/test-api/route.ts (22727 bytes)
+- src/app/api/admin/test-email/route.ts (1720 bytes)
+- src/app/api/admin/test-payment/route.ts (1057 bytes)
+- src/app/api/admin/test-smtp/route.ts (1862 bytes)
+- src/app/api/admin/test-webhook/route.ts (1480 bytes)
+- src/app/api/auth/passkey/route.ts (2819 bytes)
+- src/app/api/auth/resend-code/route.ts (2799 bytes)
+- src/app/api/auth/send-verification-code/route.ts (1749 bytes)
+- src/app/api/auth/send-verification-email/route.ts (5045 bytes)
+- src/app/api/auth/two-factor/route.ts (9736 bytes)
+- src/app/api/auth/verify-code/route.ts (2032 bytes)
+- src/app/api/automations/send-email/route.ts (1787 bytes)
+- src/app/api/calendly/token/route.ts (2852 bytes)
+- src/app/api/calendly/webhook/route.ts (2222 bytes)
+- src/app/api/contact/route.ts (11807 bytes)
+- src/app/api/dataconnect/[action]/route.ts (2063 bytes)
+- src/app/api/debug-smtp/route.ts (1100 bytes)
+- src/app/api/email/chat-notification/route.ts (4300 bytes)
+- src/app/api/email/process-queue/route.ts (5929 bytes)
+- src/app/api/email/send-automated/route.ts (8311 bytes)
+- src/app/api/email/send/route.test.ts (1230 bytes)
+- src/app/api/email/send/route.ts (2457 bytes)
+- src/app/api/emails/bulk-send/route.ts (2942 bytes)
+- src/app/api/emails/campaigns/[id]/start/route.ts (1058 bytes)
+- src/app/api/emails/campaigns/create/route.ts (1592 bytes)
+- src/app/api/emails/schedule/route.ts (1476 bytes)
+- src/app/api/extension/add-client/route.ts (1108 bytes)
+- src/app/api/extension/capture-receipt/route.ts (1579 bytes)
+- src/app/api/extension/create-invoice/route.ts (2324 bytes)
+- src/app/api/extension/stats/route.ts (1982 bytes)
+- src/app/api/generate-invoice-pdf/route.ts (1220 bytes)
+- src/app/api/health/route.ts (203 bytes)
+- src/app/api/icons/[size]/route.ts (1568 bytes)
+- src/app/api/invoices/[invoiceId]/pdf/route.ts (6523 bytes)
+- src/app/api/invoices/public/[invoiceId]/route.ts (4256 bytes)
+- src/app/api/invoices/send-email/route.ts (8005 bytes)
+- src/app/api/mobile/events/route.ts (2534 bytes)
+- src/app/api/newsletter/subscribe/route.ts (4038 bytes)
+- src/app/api/payments/paypal/capture-order/route.ts (187 bytes)
+- src/app/api/payments/paypal/create-order/route.ts (183 bytes)
+- src/app/api/pos/generate-receipt-png/route.ts (1468 bytes)
+- src/app/api/pos/receipt/[id]/route.ts (3653 bytes)
+- src/app/api/public/invoices/[id]/download/route.ts (3751 bytes)
+- src/app/api/reset-password/route.ts (14957 bytes)
+- src/app/api/reset-password/verify/route.ts (280 bytes)
+- src/app/api/seed/demo/route.ts (13301 bytes)
+- src/app/api/seed/route.ts (15170 bytes)
+- src/app/api/send-automated-email/route.ts (3879 bytes)
+- src/app/api/send-invoice-email/route.ts (1689 bytes)
+- src/app/api/send-marketing-email/route.ts (6182 bytes)
+- src/app/api/send-otp/route.ts (8860 bytes)
+- src/app/api/shared/[token]/route.ts (4596 bytes)
+- src/app/api/shopify/auth/route.ts (2844 bytes)
+- src/app/api/shopify/callback/route.ts (3824 bytes)
+- src/app/api/smtp-accounts/route.ts (6833 bytes)
+- src/app/api/smtp-accounts/test/route.ts (2498 bytes)
+- src/app/api/storage/invoice-logos/[id]/route.ts (860 bytes)
+- src/app/api/storage/invoice-logos/route.ts (2374 bytes)
+- src/app/api/storage/invoice-logos/storage.ts (244 bytes)
+- src/app/api/storage/upload/route.ts (1546 bytes)
+- src/app/api/store/get-invoice/route.ts (2201 bytes)
+- src/app/api/stripe/publishable-key/route.ts (591 bytes)
+- src/app/api/stripe/webhook/route.ts (11507 bytes)
+- src/app/api/surveys/submit/route.ts (3581 bytes)
+- src/app/favicon old.ico (205256 bytes)
+- src/app/favicon_new_32.png (2490 bytes)
+- src/app/favicon_old_3.ico (15770 bytes)
+- src/app/favicon_png.png (8639 bytes)
+- src/app/features/page.tsx (2917 bytes)
+- src/app/globals.css (5826 bytes)
+- src/app/icon.png (628 bytes)
+- src/app/invoices/[invoiceId]/page.tsx (10137 bytes)
+- src/app/invoices/public/[id]/page.tsx (11018 bytes)
+- src/app/layout.tsx (4337 bytes)
+- src/app/loading.tsx (302 bytes)
+- src/app/not-found.tsx (1560 bytes)
+- src/app/offline/page.tsx (2296 bytes)
+- src/app/page.tsx (4911 bytes)
+- src/app/pos/receipt/[receiptId]/page.tsx (6867 bytes)
+- src/app/privacy/page.tsx (5001 bytes)
+- src/app/shared/[token]/page.tsx (24614 bytes)
+- src/app/sitemap.ts (714 bytes)
+- src/app/store/[...segments]/page.tsx (12063 bytes)
+- src/app/store/[ownerId]/[slug]/cart/page.tsx (14173 bytes)
+- src/app/store/[ownerId]/[slug]/page.tsx (52719 bytes)
+- src/app/store/[ownerId]/[slug]/product/[productId]/page.tsx (47671 bytes)
+- src/app/store/[ownerId]/checkout/route.ts (73 bytes)
+- src/app/store/[ownerId]/invoice/[invoiceId]/page.tsx (11267 bytes)
+- src/app/store/[ownerId]/order/[orderId]/page.tsx (18882 bytes)
+- src/app/store/[ownerId]/order/history/page.tsx (14030 bytes)
+- src/app/store/[ownerId]/page.tsx (4335 bytes)
+- src/app/store/components/CustomerLoginDialog.tsx (17212 bytes)
+- src/app/store/components/StoreFooter.tsx (4429 bytes)
+- src/app/store/components/StoreHeader.tsx (10211 bytes)
+- src/app/store/components/store-product-images.ts (559 bytes)
+- src/app/sw.ts (106 bytes)
+- src/app/template.tsx (440 bytes)
+- src/app/terms/page.tsx (3933 bytes)
+- src/components/AdBlockerDetector.tsx (5001 bytes)
+- src/components/AdDebugInfo.tsx (4453 bytes)
+- src/components/AdDisplay.tsx (24968 bytes)
+- src/components/AdSense.tsx (1142 bytes)
+- src/components/AppearanceSync.test.tsx (1785 bytes)
+- src/components/AppearanceSync.tsx (3255 bytes)
+- src/components/AutoUpdater.tsx (2651 bytes)
+- src/components/BlogEditor.tsx (7240 bytes)
+- src/components/BrandLogo.tsx (2718 bytes)
+- src/components/ClientOnlyComponents.tsx (558 bytes)
+- src/components/ConnectionStatus.tsx (1823 bytes)
+- src/components/CookieConsent.tsx (2771 bytes)
+- src/components/CookieConsentWrapper.tsx (424 bytes)
+- src/components/DesktopNotification.tsx (424 bytes)
+- src/components/DownloadSection.tsx (13524 bytes)
+- src/components/DynamicBranding.tsx (1583 bytes)
+- src/components/FeatureLock.tsx (909 bytes)
+- src/components/FirstInvoiceGuide.test.tsx (2039 bytes)
+- src/components/FirstInvoiceGuide.tsx (4784 bytes)
+- src/components/Footer.tsx (1100 bytes)
+- src/components/GlobalNotes.tsx (28710 bytes)
+- src/components/GlobalSearch.test.tsx (2241 bytes)
+- src/components/GlobalSearch.tsx (18867 bytes)
+- src/components/GoogleAdSense.tsx (2230 bytes)
+- src/components/Header.module.css (2609 bytes)
+- src/components/Header.tsx (10679 bytes)
+- src/components/InvoiceDesigner.tsx (5468 bytes)
+- src/components/InvoiceWelcome.tsx (3786 bytes)
+- src/components/LandingAnnouncement.tsx (956 bytes)
+- src/components/MarkdownContent.tsx (2035 bytes)
+- src/components/NotificationCenter.tsx (12728 bytes)
+- src/components/PWARegister.tsx (581 bytes)
+- src/components/PaymentConfirmation.tsx (4631 bytes)
+- src/components/PolicyLayout.tsx (2474 bytes)
+- src/components/ProductPreview.tsx (3235 bytes)
+- src/components/PublicAccountLink.tsx (856 bytes)
+- src/components/PublicHeader.tsx (1206 bytes)
+- src/components/QRCodeDisplay.tsx (416 bytes)
+- src/components/RobustCamera.tsx (10982 bytes)
+- src/components/SetupProgress.tsx (719 bytes)
+- src/components/ShareDialog.tsx (25836 bytes)
+- src/components/Sidebar.tsx (21971 bytes)
+- src/components/ThemeProvider.tsx (267 bytes)
+- src/components/TrustedPartners.tsx (2927 bytes)
+- src/components/admin/ContentTab.tsx (25108 bytes)
+- src/components/admin/DownloadLinksPreview.tsx (4627 bytes)
+- src/components/admin/FeaturesTab.tsx (6329 bytes)
+- src/components/admin/InvoiceThemesTab.tsx (20192 bytes)
+- src/components/admin/PromoCodesTab.tsx (32357 bytes)
+- src/components/admin/SettingsTab.tsx (12687 bytes)
+- src/components/auth/AnimatedCharacters.tsx (5169 bytes)
+- src/components/auth/AuthShell.tsx (2942 bytes)
+- src/components/auth/SignInContent.tsx (19393 bytes)
+- src/components/dashboard/EmptyInvoices.tsx (2572 bytes)
+- src/components/dashboard/simple-chart.tsx (1649 bytes)
+- src/components/feature-placeholder.tsx (1149 bytes)
+- src/components/no-code/FormBuilder.tsx (24766 bytes)
+- src/components/performance/ImageOptimizer.tsx (1925 bytes)
+- src/components/performance/LazyLoader.tsx (797 bytes)
+- src/components/performance/OptimizedList.tsx (3845 bytes)
+- src/components/performance/VirtualizedList.tsx (2044 bytes)
+- src/components/pos/BarcodeScanner.tsx (13830 bytes)
+- src/components/pos/DigitalRewardCard.tsx (9286 bytes)
+- src/components/pos/ReceiptTemplate.tsx (32030 bytes)
+- src/components/pos/RegisterHardware.tsx (4172 bytes)
+- src/components/professional/AnimatedCard.tsx (996 bytes)
+- src/components/professional/ConfirmationDialog.tsx (1906 bytes)
+- src/components/professional/DataTable.tsx (7861 bytes)
+- src/components/professional/DataTableWrapper.tsx (138 bytes)
+- src/components/professional/EmptyState.tsx (1117 bytes)
+- src/components/professional/ErrorBoundary.tsx (3897 bytes)
+- src/components/professional/FeatureCard.tsx (2033 bytes)
+- src/components/professional/HeroSection.tsx (5826 bytes)
+- src/components/professional/LoadingSkeleton.tsx (2669 bytes)
+- src/components/professional/MetricCard.tsx (2106 bytes)
+- src/components/professional/PremiumPageLayout.tsx (3443 bytes)
+- src/components/professional/ProgressBar.tsx (1509 bytes)
+- src/components/professional/StatCard.tsx (1843 bytes)
+- src/components/professional/StatsSection.tsx (2930 bytes)
+- src/components/professional/StatusBadge.tsx (1667 bytes)
+- src/components/professional/TestimonialCard.tsx (1265 bytes)
+- src/components/professional/ToastNotification.tsx (1976 bytes)
+- src/components/professional/Tooltip.tsx (1785 bytes)
+- src/components/settings-links.ts (845 bytes)
+- src/components/ui/IconText.tsx (1093 bytes)
+- src/components/ui/__tests__/alert.test.tsx (1072 bytes)
+- src/components/ui/__tests__/badge.test.tsx (1088 bytes)
+- src/components/ui/__tests__/card.test.tsx (1417 bytes)
+- src/components/ui/__tests__/checkbox.test.tsx (1411 bytes)
+- src/components/ui/__tests__/input.test.tsx (1704 bytes)
+- src/components/ui/__tests__/progress.test.tsx (1292 bytes)
+- src/components/ui/__tests__/select.test.tsx (1611 bytes)
+- src/components/ui/__tests__/switch.test.tsx (1094 bytes)
+- src/components/ui/__tests__/textarea.test.tsx (1311 bytes)
+- src/components/ui/alert-dialog.tsx (4029 bytes)
+- src/components/ui/alert.tsx (1643 bytes)
+- src/components/ui/badge.tsx (1173 bytes)
+- src/components/ui/button.test.tsx (1387 bytes)
+- src/components/ui/button.tsx (3336 bytes)
+- src/components/ui/card.tsx (2120 bytes)
+- src/components/ui/checkbox.tsx (798 bytes)
+- src/components/ui/dialog.tsx (4996 bytes)
+- src/components/ui/input.tsx (1014 bytes)
+- src/components/ui/label.tsx (527 bytes)
+- src/components/ui/motion.tsx (2944 bytes)
+- src/components/ui/progress.tsx (917 bytes)
+- src/components/ui/radio-group.tsx (1639 bytes)
+- src/components/ui/scroll-area.tsx (1704 bytes)
+- src/components/ui/select.tsx (5868 bytes)
+- src/components/ui/separator.tsx (622 bytes)
+- src/components/ui/skeleton.tsx (278 bytes)
+- src/components/ui/slider.tsx (1307 bytes)
+- src/components/ui/switch.tsx (1231 bytes)
+- src/components/ui/tabs.tsx (2062 bytes)
+- src/components/ui/textarea.tsx (1657 bytes)
+- src/config/domain.ts (1176 bytes)
+- src/dataconnect-admin-generated/esm/index.esm.js (1513 bytes)
+- src/dataconnect-admin-generated/esm/package.json (17 bytes)
+- src/dataconnect-admin-generated/index.cjs.js (1713 bytes)
+- src/dataconnect-admin-generated/index.d.ts (4135 bytes)
+- src/dataconnect-admin-generated/package.json (656 bytes)
+- src/dataconnect-generated/.guides/config.json (245 bytes)
+- src/dataconnect-generated/.guides/setup.md (1744 bytes)
+- src/dataconnect-generated/.guides/usage.md (2556 bytes)
+- src/dataconnect-generated/README.md (23365 bytes)
+- src/dataconnect-generated/esm/index.esm.js (1905 bytes)
+- src/dataconnect-generated/esm/package.json (17 bytes)
+- src/dataconnect-generated/index.cjs.js (2212 bytes)
+- src/dataconnect-generated/index.d.ts (4546 bytes)
+- src/dataconnect-generated/package.json (894 bytes)
+- src/dataconnect-generated/react/README.md (29242 bytes)
+- src/dataconnect-generated/react/esm/index.esm.js (1705 bytes)
+- src/dataconnect-generated/react/esm/package.json (17 bytes)
+- src/dataconnect-generated/react/index.cjs.js (1806 bytes)
+- src/dataconnect-generated/react/index.d.ts (2274 bytes)
+- src/dataconnect-generated/react/package.json (476 bytes)
+- src/firebase/auth/googleAuth.ts (5691 bytes)
+- src/firebase/auth/remember-me.ts (1523 bytes)
+- src/firebase/auth/session-recovery.test.tsx (6576 bytes)
+- src/firebase/auth/two-factor.ts (2287 bytes)
+- src/firebase/auth/use-user.tsx (808 bytes)
+- src/firebase/auth/workspace-account.tsx (1221 bytes)
+- src/firebase/client.ts (1816 bytes)
+- src/firebase/firestore/use-collection.tsx (5934 bytes)
+- src/firebase/index.ts (2323 bytes)
+- src/hooks/useFeatureAccess.ts (463 bytes)
+- src/hooks/useOptimizedCollection.ts (4695 bytes)
+- src/lib/__tests__/arrayUtils.test.ts (3019 bytes)
+- src/lib/__tests__/calculations.test.ts (3017 bytes)
+- src/lib/__tests__/dateUtils.test.ts (2517 bytes)
+- src/lib/__tests__/firebasePermissions.test.ts (2421 bytes)
+- src/lib/__tests__/objectUtils.test.ts (2739 bytes)
+- src/lib/__tests__/stringUtils.test.ts (2725 bytes)
+- src/lib/__tests__/validation.test.ts (3035 bytes)
+- src/lib/api-auth.ts (1286 bytes)
+- src/lib/api/duckduckgo.ts (1291 bytes)
+- src/lib/api/huggingface.ts (4537 bytes)
+- src/lib/api/openrouter.ts (4221 bytes)
+- src/lib/api/wikipedia.ts (1760 bytes)
+- src/lib/bundle-analyzer.ts (1380 bytes)
+- src/lib/cookies.ts (5873 bytes)
+- src/lib/desktop.ts (8472 bytes)
+- src/lib/email-request.ts (334 bytes)
+- src/lib/extension.ts (2744 bytes)
+- src/lib/firebase-admin.ts (8271 bytes)
+- src/lib/icon-loader.ts (1236 bytes)
+- src/lib/invoice-design.test.ts (1727 bytes)
+- src/lib/invoice-design.ts (1396 bytes)
+- src/lib/invoice-mail-attachments.ts (1281 bytes)
+- src/lib/landing-announcement.ts (490 bytes)
+- src/lib/mailhub.ts (3037 bytes)
+- src/lib/offline.ts (3866 bytes)
+- src/lib/optimizations.ts (3220 bytes)
+- src/lib/performance-config.ts (1318 bytes)
+- src/lib/performance.ts (3947 bytes)
+- src/lib/query-optimizer.ts (2505 bytes)
+- src/lib/service-worker.ts (2580 bytes)
+- src/lib/services/businessSummaryTemplates.ts (13685 bytes)
+- src/lib/services/summaryTemplates.ts (36053 bytes)
+- src/lib/stripe/stripe-client.ts (1134 bytes)
+- src/lib/stripe/stripe-server.ts (361 bytes)
+- src/lib/totp.ts (1126 bytes)
+- src/lib/utils.test.ts (935 bytes)
+- src/lib/utils.ts (174 bytes)
+- src/lib/utils/browserStorage.ts (5207 bytes)
+- src/lib/utils/emailNotifications.ts (23409 bytes)
+- src/lib/utils/imageCompression.ts (4623 bytes)
+- src/lib/utils/imageOptimizer.ts (5660 bytes)
+- src/lib/utils/imageUpload.ts (6056 bytes)
+- src/lib/utils/invoice-email.ts (7139 bytes)
+- src/lib/utils/invoice-pdf.ts (14927 bytes)
+- src/lib/utils/mobile.ts (2116 bytes)
+- src/lib/utils/paySlipPDF.ts (4053 bytes)
+- src/lib/utils/payment-receipt.test.ts (1067 bytes)
+- src/lib/utils/payment-receipt.ts (2155 bytes)
+- src/lib/utils/premium-email.ts (3726 bytes)
+- src/lib/utils/server-pdf.ts (8023 bytes)
+- src/lib/utils/surveyEmailTemplate.ts (6650 bytes)
+- src/lib/utils/textSummarizer.ts (7345 bytes)
+- src/lib/utils/uploadInvoiceLogo.test.ts (1787 bytes)
+- src/lib/utils/uploadInvoiceLogo.ts (1183 bytes)
+- src/lib/verify-request.test.ts (1801 bytes)
+- src/lib/verify-request.ts (1051 bytes)
+- src/services/__tests__/currencyTaxService.test.ts (2944 bytes)
+- src/services/__tests__/emailTemplateService.test.ts (6140 bytes)
+- src/services/__tests__/featureManagementService.test.ts (1688 bytes)
+- src/services/__tests__/invoiceNumberService.test.ts (2331 bytes)
+- src/services/__tests__/orderService.test.ts (2731 bytes)
+- src/services/__tests__/partialPaymentService.test.ts (4490 bytes)
+- src/services/__tests__/promoCodeService.test.ts (4679 bytes)
+- src/services/__tests__/retiredCheckout.test.ts (724 bytes)
+- src/services/__tests__/workspaceAccess.test.ts (1252 bytes)
+- src/services/accountDeletionService.ts (5532 bytes)
+- src/services/activityService.ts (1875 bytes)
+- src/services/adsService.ts (11420 bytes)
+- src/services/announcementService.ts (4077 bytes)
+- src/services/appearanceCustomizationService.ts (10429 bytes)
+- src/services/blogService.ts (9368 bytes)
+- src/services/bulkEmailService.ts (12782 bytes)
+- src/services/cloudStorageService.ts (12131 bytes)
+- src/services/contentManagerService.ts (3883 bytes)
+- src/services/couponService.ts (14142 bytes)
+- src/services/currencyTaxService.ts (4971 bytes)
+- src/services/customBrandingService.ts (3859 bytes)
+- src/services/customerService.ts (2735 bytes)
+- src/services/downloadLinksService.ts (6055 bytes)
+- src/services/emailAutomationService.ts (26300 bytes)
+- src/services/emailRoutingService.ts (22353 bytes)
+- src/services/emailTemplateGenerator.ts (18772 bytes)
+- src/services/emailTemplateLibrary.ts (16821 bytes)
+- src/services/emailTemplateService.ts (3258 bytes)
+- src/services/emailThemeService.ts (34673 bytes)
+- src/services/featureManagementService.ts (10587 bytes)
+- src/services/formBuilderService.ts (4213 bytes)
+- src/services/giftCardCouponSettingsService.ts (17086 bytes)
+- src/services/giftCardService.ts (12492 bytes)
+- src/services/globalSettingsService.ts (4000 bytes)
+- src/services/guidesService.ts (6685 bytes)
+- src/services/headerFooterBuilderService.ts (7500 bytes)
+- src/services/invoiceNumberService.ts (6829 bytes)
+- src/services/invoiceThemeService.ts (12529 bytes)
+- src/services/landingPageBuilderService.ts (7324 bytes)
+- src/services/loginActivityService.ts (5485 bytes)
+- src/services/loginAttemptService.ts (5543 bytes)
+- src/services/lootopsStorageService.ts (2081 bytes)
+- src/services/notificationTemplateService.ts (2956 bytes)
+- src/services/orderService.ts (14695 bytes)
+- src/services/otpService.ts (4199 bytes)
+- src/services/partialPaymentService.ts (7572 bytes)
+- src/services/passkeyService.ts (11524 bytes)
+- src/services/payPalService.ts (2910 bytes)
+- src/services/paymentMethodService.ts (4456 bytes)
+- src/services/paymentMethodsService.ts (4113 bytes)
+- src/services/paymentReminderService.ts (4151 bytes)
+- src/services/personalizationService.ts (10157 bytes)
+- src/services/posReceiptService.ts (12487 bytes)
+- src/services/posService.ts (36035 bytes)
+- src/services/productPageService.ts (10814 bytes)
+- src/services/promoCodeService.ts (4559 bytes)
+- src/services/pushNotificationService.ts (11064 bytes)
+- src/services/receiptScannerService.ts (8127 bytes)
+- src/services/receiptThemeService.ts (16863 bytes)
+- src/services/recurringBillingService.ts (4706 bytes)
+- src/services/roleService.ts (695 bytes)
+- src/services/sendGridService.ts (7184 bytes)
+- src/services/sharingService.ts (16863 bytes)
+- src/services/smtpAccountService.client.ts (3541 bytes)
+- src/services/smtpAccountService.ts (9293 bytes)
+- src/services/storeOrderService.ts (2891 bytes)
+- src/services/stripeIntegrationService.ts (2573 bytes)
+- src/services/superAdminService.ts (1807 bytes)
+- src/services/transactionHistoryService.ts (4632 bytes)
+- src/services/trustedPartnersService.ts (3005 bytes)
+- src/services/twoFactorService.ts (5978 bytes)
+- src/services/videoDemoService.ts (2592 bytes)
+- src/services/whiteLabelService.ts (2265 bytes)
+- storage.rules (3367 bytes)
+- tailwind.config.ts (3563 bytes)
+- tsconfig.json (911 bytes)
+- vercel.json (356 bytes)
