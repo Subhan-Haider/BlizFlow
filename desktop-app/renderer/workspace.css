@@ -175,3 +175,18 @@ dialog.invoice-editor{width:min(720px,95vw)}
  article>.print-bill+.print-bill{break-before:page}
  .print-bill>b{display:block;font-size:15pt;color:#065846;margin:12pt 0}
 }
+
+#menus{display:flex;gap:1px;app-region:no-drag}
+#menus button{background:transparent;box-shadow:none;border:0;border-radius:4px;font-size:12px;color:white;padding:4px 8px}
+#menus button:hover,#menus button:focus-visible{background:#ffffff26;outline-color:white}
+#caption{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.report-shell.panel{padding:0;background:transparent;box-shadow:none;border:0;overflow:visible}
+.report-filter{align-items:center;margin:0 0 16px;flex-wrap:wrap}
+.report-filter label{display:flex;align-items:center;gap:10px;margin:0;color:var(--secondary)}
+.report-filter label:first-child{margin-right:auto}
+.report-pair{display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:16px}
+.report-block{margin-bottom:16px}
+.report-block .bar{margin-bottom:16px}
+.report-pair .plot{grid-template-columns:repeat(3,1fr)}
+.report-empty{padding:26px 12px;border-radius:10px;text-align:center;background:var(--background)}
+@media(max-width:1190px){.report-pair{grid-template-columns:minmax(0,1fr)}}

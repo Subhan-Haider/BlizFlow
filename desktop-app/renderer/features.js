@@ -72,29 +72,3 @@ function special(){
  }
  return true
 }
-function chart(card){
- const codes=[...new Set(db.invoices.map(i=>i.currency))]
- if(!codes.length)return
- const line=add(card,'div','');line.className='bar'
- add(line,'h2','Revenue overview')
- const currency=add(line,'select','');currency.ariaLabel='Chart currency'
- for(const code of codes)currency.add(new Option(code))
- const plot=add(card,'div','');plot.className='plot'
- currency.onchange=()=>{
-  plot.replaceChildren()
-  const now=new Date()
-  const months=Array.from({length:6},(_,i)=>{
-    const date=new Date(now.getFullYear(),now.getMonth()-5+i,1)
-    const month=date.toLocaleDateString('sv-SE').slice(0,7)
-    const sum=db.invoices.filter(b=>b.paid&&b.currency===currency.value&&b.issued.startsWith(month)).reduce((n,i)=>n+Math.round(i.amount*100),0)
-    return {month,sum}
-  })
-  for(const {month,sum} of months){
-   const bar=action(plot,month,()=>{go('Invoices');$('#search').value=month;render()})
-   bar.title='Paid invoices issued in '+month+' · '+currency.value+' '+(sum/100).toFixed(2)
-   const meter=add(bar,'progress','');meter.max=Math.max(...months.map(m=>m.sum),1);meter.value=sum
-   add(bar,'span',(sum/100).toFixed(2))
-  }
- }
- currency.onchange()
-}

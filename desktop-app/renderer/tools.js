@@ -69,30 +69,6 @@ function convert(quote) {
   if (save({...db, invoices:[bill,...db.invoices], Quotes:records('Quotes').map(q=>
     q === quote ? {...q,converted:bill.number} : q)})) go('Invoices');
 }
-function sell(product) {
-  if (!db.business) return $('#business').click();
-  edit(product.title+' · '+money(product),[
-    ['quantity','Quantity available: '+product.stock,'number',1],
-    ['client','Customer',['Walk-in',...db.clients]]
-  ],({quantity,client}) => {
-    const count = Number(quantity);
-    if (!Number.isInteger(count) || count < 1 || count > product.stock) return alert('Check the quantity available.');
-    const bill = invoice({client,description:count+' × '+product.title+' @ '+money(product),
-      amount:Math.round(product.amount*100)*count/100,currency:product.currency,paid:true,due:today()});
-    return save({...db, invoices:[bill,...db.invoices], Inventory:records('Inventory').map(p =>
-      p === product ? {...p,stock:p.stock-count} : p)});
-  });
-}
-function totals() {
-  const sums = new Map();
-  function record(item,index) {
-    if (!sums.has(item.currency)) sums.set(item.currency,[0,0,0]);
-    sums.get(item.currency)[index] += Math.round(item.amount*100);
-  }
-  db.invoices.forEach(i => record(i,i.paid ? 0 : 1));
-  records('Expenses').forEach(i => record(i,2));
-  return [...sums].map(([code,[paid,pending,cost]]) => [code,paid/100,pending/100,cost/100,(paid-cost)/100]);
-}
 function list(parent,head,rows,buttons) {
   const table = add(parent,'table','');
   const header = add(add(table,'thead',''),'tr','');
@@ -149,36 +125,18 @@ function showPage() {
   add(bar,'h1',display(page));
   const card = add(panel,'div',''); card.className = 'panel';
   if (page === 'Overview' || page === 'Reports') {
-    const rows = totals();
-    const head = ['Currency','Received','Outstanding','Expenses','Net cash'];
-    if (page === 'Overview') {
-      action(bar,'+ New invoice',()=>$('#newInvoice').click(),true);
-      const metrics = add(card,'div',''); metrics.className='metrics';
-      for (const [label,value,target] of [
-        ['Clients',db.clients.length,'Clients'],['Overdue',db.invoices.filter(i=>status(i)==='Overdue').length,'Invoices'],
-        ['Low stock',records('Inventory').filter(p=>p.stock<=p.threshold).length,'Inventory'],
-        ['Open tasks',records('Tasks').filter(t=>t.stage!=='Done').length,'Tasks']]) {
-        add(action(metrics,label,()=>go(target)),'b',value);
-      }
-      if (!db.business) action(card,'Set up your business',()=>$('#business').click(),true);
-    } else exportsFor(bar,'Cash summary',head,rows);
-    add(card,'h2','Cash summary · all time');
-    list(card,head,rows.map(row=>[null,row]));
-    chart(card);
-    const tools = add(card,'div',''); tools.className='bar';
-    add(tools,'h2',page === 'Overview' ? 'Recent invoices' : 'Invoice register');
-    const columns = ['Invoice','Client','Issued','Due','Status','Currency','Total'];
-    const bills = db.invoices.map(i=>[i,[i.number,i.client,i.issued,i.due,status(i),i.currency,i.amount]]);
-    if (page==='Reports') exportsFor(tools,'Invoices',columns,bills.map(r=>r[1]));
-    list(card,columns,page==='Overview' ? bills.slice(0,5) : bills);
+    reports(card,bar)
+  } else if(page==='Point of sale'){
+    cashier(card,bar)
   } else if (page === 'Settings') {
     add(card,'h2',db.business || 'Business details');
     action(card,'Edit business',()=>$('#business').click());
     action(card,'Invoice footer',()=>edit('Invoice footer',[['note','Message (optional)','textarea',db.note]],v=>save({...db,...v})));
     action(card,'Preferences',()=>dispatch('Preferences'));action(card,'New business',()=>dispatch('New business'));action(card,'Hardware',()=>go('Hardware'));
+    action(card,'Sync with website',()=>dispatch('Sync'));
     add(card,'h2','Desktop backups');
-    add(card,'p','The last state before a change is kept in a local file for each weekday. The next change that weekday replaces it. Use Save backup for permanent copies. Backups are encrypted for this Windows user.');
-    add(card,'p','Offline records stay on this computer. Online mode uses your separate website account.');
+    add(card,'p','BlizFlow takes a local snapshot after edits and every 30 minutes while open. Each weekday has one rotating slot. Use Backup for a separate permanent copy. Backups are encrypted for this Windows user.');
+    add(card,'p','Offline records stay here unless you explicitly sync eligible records using the hosted connector.');
   } else if (page === 'Clients') {
     action(bar,'+ Client',()=>$('#client').click(),true);
     const rows = db.clients.map(client=>{
@@ -191,13 +149,11 @@ function showPage() {
       ['email','Email (optional)','email',c.email],['phone','Phone (optional)','tel',c.phone]
     ],v=>save({...db,contacts:[{...c,...v},...records('contacts').filter(item=>item.client!==c.client)]}))));
   } else {
-    const sale = page==='Point of sale';
-    const name = sale ? 'Inventory' : page;
+    const name = page;
     const fields = schemas[name];
-    if (sale) add(card,'p','Record an in-person payment already received. Each sale deducts stock and creates a paid invoice.');
     action(bar,'+ '+labels[name],()=>editRecord(name),true);
     const input = add(card,'input','');
-    input.placeholder = sale ? 'Scan SKU or find product' : 'Search '+name.toLowerCase();
+    input.placeholder = 'Search '+name.toLowerCase();
     input.value = query;
     input.oninput = () => {query=input.value;draw();};
     const target = add(card,'div','');
@@ -210,18 +166,10 @@ function showPage() {
         return [item,row];
       }).filter(([,row])=>row.join(' ').toLowerCase().includes(query.toLowerCase()));
     }
-    if (sale) input.onkeydown = e=>{
-      const match=records(name).find(p=>p.sku===input.value);
-      if(e.key==='Enter' && match && match.stock>0) sell(match);
-    };
     action(bar,'Excel',()=>excel(name,head,filtered().map(r=>r[1])));
     function draw() {
       target.replaceChildren();
       list(target,head,filtered(),(cell,item)=>{
-        if (sale) {
-          action(cell,'Sell',()=>sell(item),true).disabled = item.stock<1;
-          return;
-        }
         if(item.converted) return add(cell,'span',item.converted);
         if(name==='Quotes') action(cell,'Invoice',()=>convert(item));
         action(cell,'Edit',()=>editRecord(name,item));

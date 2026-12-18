@@ -18,12 +18,20 @@ function chromeUI(){
  $('#tabs').replaceChildren()
  for(const name of tabs){
   const tab=action($('#tabs'),display(name),()=>go(name))
+  tab.ondblclick=()=>request('detach',name)
+  tab.oncontextmenu=event=>{
+    event.preventDefault()
+    const options=popup(display(name))
+    action(options,'Open in new window',()=>{utility.close();request('detach',name)})
+    action(options,'Close other tabs',()=>{tabs.clear();tabs.add('Overview');utility.close();go(name)})
+  }
   tab.classList.toggle('active',page===name)
   if(name!=='Overview'){
    const close=action($('#tabs'),'×',()=>{tabs.delete(name);go(page===name?'Overview':page)})
    close.title='Close '+display(name)
   }
  }
+ $('#tabs button.active')?.scrollIntoView({block:'nearest',inline:'nearest'})
  for(const button of document.querySelectorAll('nav button'))button.classList.toggle('selected',button.dataset.page===page)
 }
 function styleUI(){
@@ -75,14 +83,23 @@ function finder(){
 function initialize(state){
  sessionInfo=state;db=state.data
  undo=[];redo=[];tabs.clear();tabs.add('Overview')
- $('#search').value=''
+ $('#search').value='';filter.value='All'
  $('#connection').textContent='Local database · '+(state.online?'Network available':'Offline')+' · v'+state.version
  notice(state.backupError?'Backup failed':'Saved locally · Revision '+state.rev)
  render();go('Overview')
 }
 function acceptImport(data){
  if(!data||!window.validExtras(data))throw Error('Invalid records')
- if(confirm('Replace this business with the selected backup? Export the current records first.'))save(data)
+ delete data.cloudBaseline
+ if(!Array.isArray(data.clients)||!Array.isArray(data.invoices))throw Error('Invalid backup')
+ const el=popup('Review backup')
+ add(el,'h2',data.business||'Untitled business')
+ add(el,'p',data.clients.length+' clients · '+data.invoices.length+' invoices')
+ add(el,'p','Restore as a new local business. Existing records will stay intact. The restored copy has no cloud connection.')
+ action(el,'Restore a separate copy',async()=>{
+   try{initialize(await request('restoreCopy',data));utility.close();notice('Backup restored as a new workspace')}
+   catch{alert('Invalid backup. No records were replaced.')}
+ },true)
 }
 async function dispatch(command){
  try{
@@ -94,7 +111,27 @@ async function dispatch(command){
   switch(command){
    case 'Sidebar':case 'Toolbar':case 'Status bar':localStorage[command]=localStorage[command]==='off'?'on':'off';styleUI();return
    case 'Theme':localStorage.scheme=document.body.classList.contains('dark')?'light':'dark';styleUI();return
-   case 'Save':notice('Saved locally · Revision '+sessionInfo.rev);return
+   case 'Save':notice('Edits save when submitted. Reopen the business to refresh.');return
+   case 'Reset layout':
+    for(const key of ['Toolbar','Sidebar','Status bar','width','density','size'])localStorage.removeItem(key)
+    $('aside').style.removeProperty('width');styleUI();tabs.clear();tabs.add('Overview');go('Overview');return
+   case 'Sync':{
+    const el=popup('Sync with the website')
+    add(el,'p','Sign in first. This requires the BlizFlow hosted connector. Only contacts and eligible single-item invoices can transfer. Nothing uploads until you confirm the account.')
+    action(el,'Sign in',()=>request('online'))
+    action(el,'Review connection',async()=>{
+     const btn=el.querySelector('button:last-child');btn.disabled=true
+     try{
+       const result=await request('sync',sessionInfo.rev)
+       initialize(result.state)
+       el.replaceChildren()
+       add(el,'p','Sync completed. Skipped records: '+result.conflicts.length)
+       result.conflicts.forEach(c=>add(el,'p',c))
+     }catch{add(el,'p','Sync cancelled or unavailable. Check sign-in, two-factor verification, connector deployment and business pairing. Reopen this business before retrying.')}
+     finally{btn.disabled=false}
+    },true)
+    return
+   }
    case 'Find':case 'find':return finder()
    case 'Preferences':return preferences()
    case 'New invoice':case 'New client':case 'New product':
@@ -135,8 +172,13 @@ async function dispatch(command){
  }catch(e){alert('Cannot complete operation. '+e.message)}
 }
 async function start(){
+ window.desktop.onCommand(dispatch)
  const state=await request('load')
  styleUI()
+ const side=$('aside')
+ if(Number(localStorage.width)>0)side.style.width=Number(localStorage.width)+'px'
+ side.addEventListener('pointerup',()=>{localStorage.width=side.offsetWidth})
+ ;['File','Edit','View','Business','Tools','Settings','Window','Help'].forEach((label,i)=>action($('#menus'),label,()=>request('menu',i)))
  pages.forEach((name,i)=>{
   if([0,4,17].includes(i))add($('nav'),'small',i===0?'Core':i===4?'Business':'System')
   const button=action($('nav'),display(name),()=>go(name))
@@ -145,7 +187,6 @@ async function start(){
   image.alt='';image.src=icons[i]+'.svg';button.prepend(image)
  })
  window.refreshPage=showPage
- window.desktop.onCommand(dispatch)
  for(const [id,name] of Object.entries({switch:'Switch business',collapse:'Sidebar',find:'Find',theme:'Theme',alerts:'Alerts',backup:'Backup',restore:'Restore'}))$('#'+id).onclick=()=>dispatch(name)
  $('#account').onclick=()=>request('online')
  $('#folder').onclick=async()=>{if(await request('folder'))alert('Unable to open backup folder')}

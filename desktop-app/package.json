@@ -34,7 +34,8 @@
       "main/**",
       "build/ui/**",
       "LICENSE",
-      "docs/Notices.txt"
+      "docs/Notices.txt",
+      "cloud/bridge.cjs"
     ],
     "directories": {
       "buildResources": "assets",
@@ -60,7 +61,8 @@
       "runAfterFinish": true
     },
     "portable": {
-      "artifactName": "BlizFlow-Portable.exe"
+      "artifactName": "BlizFlow-Portable.exe",
+      "requestExecutionLevel": "user"
     },
     "fileAssociations": [
       {
@@ -68,6 +70,13 @@
         "name": "BlizFlow encrypted backup",
         "role": "Editor"
       }
-    ]
+    ],
+    "compression": "store"
+  },
+  "overrides": {
+    "tar@7": "8.1.9",
+    "semver@7": "7.8.6",
+    "minimatch@9": "11.0.18",
+    "minimatch@10": "11.0.18"
   }
 }

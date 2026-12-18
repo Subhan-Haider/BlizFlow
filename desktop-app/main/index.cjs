@@ -7,6 +7,36 @@ const origin='https://blizflow.subhanh.com'
 const dir=app.getPath('userData')
 const prefs=path.join(dir,'settings.json')
 const windows=new Map()
+const syncing=new Set(), draftVersions=new Map()
+const bridge=require('../cloud/bridge.cjs')
+const version=require('../package.json').version
+function changed(id,win){
+ for(const view of windows.values()) if(view.id===id&&view.win!==win) view.win.webContents.send('command','stale')
+ clearTimeout(scheduled);scheduled=setTimeout(rotate,2500)
+}
+async function transfer(view,expected){
+ const {id,win}=view
+ if(syncing.size)throw Error('Another transfer is in progress.')
+ if(!cloud||cloud.isDestroyed()){account();throw Error('Sign in to your verified account, then choose Sync again.')}
+ const workspace=store.read(id)
+ if(workspace.rev!==expected)throw Error('Workspace changed. Reopen this business first.')
+ syncing.add(id)
+ try{
+  const wc=cloud.webContents
+  await wc.loadURL(bridge.URL)
+  const {data,conflicts}=await bridge.sync(wc,workspace,async({uid,email})=>{
+   if(store.list().some(other=>other.id!==id&&store.read(other.id).data.cloudBaseline?.some(x=>x.uid===uid)))throw Error('This account is paired with a different business.')
+   if(workspace.data.cloudBaseline?.some(x=>x.uid!==uid))throw Error('Wrong account for this workspace.')
+   return (await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Sync this business'],defaultId:0,cancelId:0,
+    message:'Exchange data with '+(email||uid)+'?',
+    detail:'Business: '+workspace.data.business+'\nLocal client contacts and eligible single-line invoice summaries will be exchanged with this website account. Review the account before continuing. Itemized, discounted, taxed or conflicted records are skipped.'})).response===1
+  })
+  store.save(id,expected,data)
+  changed(id,win)
+  return {state:stateFor(view),conflicts}
+ }finally{syncing.delete(id)}
+}
+let stateFor
 let store,tray,cloud,settings={},active,scheduled,backupError=false
 let pending=process.argv.find(a=>a.endsWith('.blizflow'))
 try{settings=JSON.parse(fs.readFileSync(prefs,'utf8'))}catch{}
@@ -68,33 +98,40 @@ function menu(){
  Menu.setApplicationMenu(Menu.buildFromTemplate([
  menu('File',[action('New business'),action('Switch business'),action('New invoice','Ctrl+N'),action('New client'),action('New product'),action('Save','Ctrl+S'),action('Backup','Ctrl+Shift+B'),action('Restore'),action('Export'),action('Print','Ctrl+P'),{role:'quit'}]),
  menu('Edit',[action('Undo record change','Ctrl+Alt+Z'),action('Redo record change','Ctrl+Alt+Y'),...roles('undo','redo','cut','copy','paste','selectAll'),action('Find','Ctrl+K')]),
- menu('View',[action('Sidebar','Ctrl+\\'),action('Toolbar'),action('Status bar'),action('Theme'),...roles('zoomIn','zoomOut','resetZoom','togglefullscreen')]),
+ menu('View',[action('Sidebar','Ctrl+\\'),action('Toolbar'),action('Status bar'),action('Theme'),action('Reset layout'),...roles('zoomIn','zoomOut','resetZoom','togglefullscreen')]),
  menu('Business',['Overview','Invoices','Clients','Quotes','Inventory','Point of sale','Expenses','Accounting','Projects','Tasks','Reports','Employees','Suppliers','Deals','Orders'].map(x=>action(x))),
  menu('Tools',['Calculator','Labels','Hardware','History','Alerts'].map(x=>action(x))),
- menu('Settings',[action('Settings','Ctrl+,'),action('Preferences'),{label:'Online account',click:()=>account()}]),
- menu('Window',[{label:'New window',accelerator:'Ctrl+Shift+N',click:()=>child(settings.current)},action('Split workspace'),{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
+ menu('Settings',[action('Settings'),action('Preferences','Ctrl+,'), action('Sync'),{label:'Online account',click:()=>account()}]),
+ menu('Window',[{label:'New window',accelerator:'Ctrl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
  menu('Help',[action('Guide','F1'),action('Check for updates'),action('About')])
  ]))
 }
-function setup(){
- store=vaultFactory()
+async function setup(){
+ store=await require('./vault.cjs').openVault(dir,safeStorage)
  const local=session.fromPartition('persist:desktop')
  local.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!/^(file|blob|data):/.test(d.url)}))
  for(const partition of [local,session.fromPartition('persist:account')])partition.setPermissionRequestHandler((_,__,cb)=>cb(false))
  const all=store.list()
  if(!all.some(w=>w.id===settings.current))settings.current=all[0]?.id||store.create('').id
  function state(view){
+  view.draftVersion=draftVersions.get(view.id)||0
   const id=view.id
-  return {...store.read(id),list:store.list(),draft:store.draft(id),version:app.getVersion(),settings,online:net.isOnline(),backupError,associated:!!pending}
+  return {...store.read(id),list:store.list(),draft:store.draft(id),installed:app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR,version,settings,online:net.isOnline(),backupError,associated:!!pending}
  }
+ stateFor=state
  ipcMain.on('write',(event,action,input)=>{
   try{
-   const {id}=trusted(event)
-   if(action==='draft'){store.draft(id,input);event.returnValue={ok:true};return}
+   const source=trusted(event), {id}=source
+   if(syncing.has(id))throw Error('Sync in progress. Retry after completion.')
+   if(action==='draft'){
+    if(source.draftVersion!==(draftVersions.get(id)||0))throw Error('Draft changed in another window. Reopen business.')
+    store.draft(id,input)
+    draftVersions.set(id,++source.draftVersion)
+    event.returnValue={ok:true};return
+   }
    if(action!=='save')throw Error('Unknown operation')
    const result=store.save(id,input.rev,input.data)
-   for(const view of windows.values())if(view.id===id&&event.sender!==view.win.webContents)view.win.webContents.send('command','stale')
-   clearTimeout(scheduled);scheduled=setTimeout(rotate,2500)
+   changed(id,source.win)
    event.returnValue=result
   }catch(e){event.returnValue={error:e.message}}
  })
@@ -102,6 +139,23 @@ function setup(){
   const view=trusted(event),{id,win}=view
   switch(action){
    case 'load':return state(view)
+   case 'menu':{
+    if(!Number.isInteger(input)||input<0||input>7)return
+    Menu.getApplicationMenu().items[input].submenu.popup({window:win})
+    return
+   }
+   case 'sync':return transfer(view,input)
+   case 'restoreCopy':{
+    const restored=store.restoreCopy(input)
+    view.id=settings.current=restored.id;persist();changed(view.id,win)
+    return state(view)
+   }
+   case 'detach':{
+    if(typeof input!=='string'||input.length>40)throw Error('Invalid tab')
+    const tab=child(id)
+    tab.webContents.once('did-finish-load',()=>command(input,tab))
+    return
+   }
    case 'business':{
     const next=input.create?store.create(input.create):store.read(input.id)
     view.id=settings.current=next.id;persist();return state(view)
@@ -124,7 +178,7 @@ function setup(){
    case 'folder':return shell.openPath(store.folder)
    case 'backup':{
     const pick=await dialog.showSaveDialog(win,{defaultPath:'BlizFlow-'+new Date().toISOString().slice(0,10)+'.blizflow',filters:[{name:'Windows user encrypted backup',extensions:['blizflow']}]})
-    if(!pick.canceled)await fs.promises.writeFile(pick.filePath,store.backup(id))
+    if(!pick.canceled)await fs.promises.writeFile(pick.filePath,await store.backup(id))
     return !pick.canceled
    }
    case 'restore':{
@@ -133,14 +187,16 @@ function setup(){
     if(!file)return
     if((await fs.promises.stat(file)).size>40000000)throw Error('File too large')
     const buf=await fs.promises.readFile(file)
-    return file.endsWith('.json')?JSON.parse(buf.toString()):store.restore(buf)
+    const data=file.endsWith('.json')?JSON.parse(buf.toString()):await store.restore(buf)
+    delete data.cloudBaseline
+    return data
    }
    case 'updates':{
     const r=await fetch('https://api.github.com/repos/Subhan-Haider/BlizFlow/releases/latest',{signal:AbortSignal.timeout(8000),redirect:'error'})
     if(r.status===404)return 'No public release available.'
     if(!r.ok)throw Error('Release lookup failed')
     const info=await r.json()
-    return 'Latest public repository release: '+String(info.tag_name).slice(0,50)+' · Installed '+app.getVersion()
+    return 'Latest public repository release: '+String(info.tag_name).slice(0,50)+' · Installed '+version
    }
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
   }
@@ -149,7 +205,6 @@ function setup(){
  menu();child(settings.current);configureTray()
  setInterval(rotate,30*60*1000).unref()
 }
-function vaultFactory(){return require('./vault.cjs').vault(dir,safeStorage)}
 function configureTray(){
  tray?.destroy();tray=null
  if(!settings.tray)return
