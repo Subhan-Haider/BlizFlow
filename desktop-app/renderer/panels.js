@@ -108,6 +108,10 @@ function inventory(card,bar) {
       const movement=bill.stockMoves?.find(m=>m.sku===product.sku);
       if(movement)sales.push([bill,[bill.issued,bill.number,bill.client,movement.quantity]]);
     }
+    add(section,'h3','Sales by SKU');
+    list(section,['Issued','Invoice','Client','Units'],sales,(cell,bill)=>action(cell,'Print',()=>printInvoices([bill])));
+    const adjustments=Array.isArray(product.adjustments)?product.adjustments:[];
+    add(section,'h3','Manual adjustments');
     const supplier=records('Suppliers').find(s=>s.id===product.supplierId)
     if(supplier)add(section,'p','Supplier · '+supplier.title+' · '+supplier.contact+' · '+supplier.email)
     const orders=records('Orders').filter(o=>o.sku===product.sku)
@@ -137,6 +141,9 @@ function inventory(card,bar) {
         // Stock changes on existing products must be recorded through Adjust.
         form.elements.stock.readOnly=true;
         form.elements.stock.title='Use Adjust to record a stock change.';
+        if(db.invoices.some(b=>b.stockMoves?.some(m=>m.sku===item.sku)))form.elements.sku.readOnly=true;
+      });
+      action(cell,'Delete',()=>{
         if(linked(item)){form.elements.sku.readOnly=true;form.elements.currency.onchange=()=>{form.elements.currency.value=item.currency;alert('Linked products keep their original currency.')}}
       });
       action(cell,'Delete',()=>{
