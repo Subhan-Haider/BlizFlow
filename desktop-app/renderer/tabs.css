@@ -1,0 +1,15 @@
+#tabs{min-width:0;overflow:hidden}
+#tabs .tab-strip{display:flex;overflow-x:auto;min-width:0;flex:1;align-items:stretch}
+#tabs .tab-strip [role=tab]{margin:0;flex-shrink:0;padding:9px 10px;gap:6px}
+#tabs .tab-strip [role=tab].pinned:not(:first-child)::before{
+ content:"";width:6px;height:6px;border-radius:50%;background:var(--primary)
+}
+#tabs .tab-strip .tab-close{margin:0;padding-inline:7px}
+#tabs .tab-strip .tab-close:hover{background:var(--muted);color:var(--foreground)}
+#tabs .tab-strip .drop{outline:2px dashed var(--primary);outline-offset:-2px}
+#tabs .tab-overflow{border-left:1px solid var(--border);font-size:.87em}
+#utility section .tab-row,#utility section .presets{display:flex;gap:6px;align-items:center;margin:4px 0}
+#utility section .presets{flex-wrap:wrap;margin-bottom:14px}
+#utility section .tab-row button:last-child,#utility section .presets button{width:auto;background:var(--muted)}
+#utility section .presets button:hover,#utility section .tab-row button:last-child:hover{background:var(--tint)}
+#utility section .presets button:last-child{color:var(--primary)}
