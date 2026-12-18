@@ -1,0 +1,22 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {checkRelease,compareVersions}=require('../main/updates.cjs')
+
+test('compare stable versions numerically and reject unfamiliar tags',()=>{
+ assert.equal(compareVersions('v2.10.0','2.9.9'),1)
+ assert.equal(compareVersions('2.1.0','v2.1.0'),0)
+ assert.equal(compareVersions('1.9.9','2.0.0'),-1)
+ assert.equal(compareVersions('v3.0.0-beta','2.1.0'),null)
+})
+test('release checks distinguish missing releases, network failures and versions',async()=>{
+ const response=(status,data)=>({status,ok:status===200,json:async()=>data,headers:{get:()=>null}})
+ const check=r=>checkRelease('2.1.0',async()=>r)
+ assert.equal((await check(response(404))).status,'no-release')
+ assert.equal((await check(response(429))).status,'unavailable')
+ assert.equal((await checkRelease('2.1.0',async()=>{throw Error('offline')})).status,'unavailable')
+ assert.equal((await check(response(200,{tag_name:'v2.2.0'}))).status,'newer')
+ assert.equal((await check(response(200,{tag_name:'v2.1.0'}))).status,'current')
+ assert.equal((await check(response(200,{tag_name:'v2.0.0'}))).status,'ahead')
+ assert.equal((await check(response(200,{tag_name:'nightly'}))).status,'unknown-version')
+ assert.equal((await check(response(200,{tag_name:'v3.0.0',prerelease:true}))).status,'unavailable')
+})

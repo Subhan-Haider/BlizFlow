@@ -235,13 +235,10 @@ async function setup(){
     return data
    }
    case 'updates':{
-    const r=await fetch('https://api.github.com/repos/Subhan-Haider/BlizFlow/releases/latest',{signal:AbortSignal.timeout(8000),redirect:'error'})
-    if(r.status===404)return 'No public release available.'
-    if(!r.ok)throw Error('Release lookup failed')
-    const info=await r.json()
-    return 'Latest public repository release: '+String(info.tag_name).slice(0,50)+' · Installed '+version
+    return require('./updates.cjs').checkRelease(version)
    }
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
+   case 'builds':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/actions/workflows/desktop.yml')
   }
   throw Error('Unsupported action')
  })
