@@ -1,4 +1,3 @@
-import writeExcel from 'write-excel-file/browser';
 
 const pages = ['Overview','Invoices','Clients','Reports','Expenses','Inventory','Point of sale','Deals','Profit split','Quotes','Orders','Projects','Tasks','Notes','Suppliers','Employees','Accounting','Alerts','History','Settings'];
 const currencies = ['CAD','USD','EUR','GBP','INR','AUD','PKR'];
@@ -95,13 +94,6 @@ function list(parent,head,rows,buttons) {
   }
   if (!rows.length) add(parent,'p','No records to show.');
 }
-async function excel(name,head,rows) {
-  try {
-    const data = [head.map(value=>({value,fontWeight:'bold',backgroundColor:'#006649',color:'#FFFFFF'})),
-      ...rows.map(row=>row.map(value=>typeof value==='number' ? {value,type:Number} : {value:String(value),type:String}))];
-    await writeExcel(data,{columns:head.map(()=>({width:24}))}).toFile('BlizFlow-'+name+'-'+today()+'.xlsx');
-  } catch { alert('Unable to create spreadsheet.'); }
-}
 function exportsFor(bar,name,head,rows) {
   action(bar,'Excel',()=>excel(name,head,rows));
   action(bar,'Print / PDF',()=>{
@@ -129,14 +121,9 @@ function showPage() {
   } else if(page==='Point of sale'){
     cashier(card,bar)
   } else if (page === 'Settings') {
-    add(card,'h2',db.business || 'Business details');
-    action(card,'Edit business',()=>$('#business').click());
-    action(card,'Invoice footer',()=>edit('Invoice footer',[['note','Message (optional)','textarea',db.note]],v=>save({...db,...v})));
-    action(card,'Preferences',()=>dispatch('Preferences'));action(card,'New business',()=>dispatch('New business'));action(card,'Hardware',()=>go('Hardware'));
-    action(card,'Sync with website',()=>dispatch('Sync'));
-    add(card,'h2','Desktop backups');
-    add(card,'p','BlizFlow takes a local snapshot after edits and every 30 minutes while open. Each weekday has one rotating slot. Use Backup for a separate permanent copy. Backups are encrypted for this Windows user.');
-    add(card,'p','Offline records stay here unless you explicitly sync eligible records using the hosted connector.');
+    settingsCenter(card,bar)
+  } else if (['Tasks','Projects','Deals','Orders'].includes(page)){
+    operations(page,card,bar)
   } else if (page==='Clients'){
     clients(card,bar)
   } else if (page==='Inventory'){

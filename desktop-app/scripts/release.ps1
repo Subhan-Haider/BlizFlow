@@ -33,7 +33,7 @@ try {
     $env:TEST_ASAR = '1'
     Invoke-BlizFlowNpm -Arguments @('run', 'smoke')
 
-    $dist = (Resolve-Path -LiteralPath 'dist').Path
+    $dist = (Resolve-Path -LiteralPath $(if ($env:BLIZ_DIST -and $ExistingBuild) { $env:BLIZ_DIST } else { 'dist' })).Path
     $release = Join-Path $dist 'release'
     $unpacked = Join-Path $dist 'win-unpacked'
     $required = @('BlizFlow-Setup.exe', 'BlizFlow-Portable.exe', 'BlizFlow.msi', 'win-unpacked/BlizFlow.exe', 'win-unpacked/resources/app.asar')
@@ -42,7 +42,7 @@ try {
     }
     $stage = Join-Path $dist ('stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
-    Copy-Item -LiteralPath 'dist/BlizFlow-Setup.exe','dist/BlizFlow-Portable.exe','dist/BlizFlow.msi','LICENSE','RESEARCH.md' -Destination $stage
+    Copy-Item -LiteralPath "$dist/BlizFlow-Setup.exe","$dist/BlizFlow-Portable.exe","$dist/BlizFlow.msi",'LICENSE','RESEARCH.md' -Destination $stage
     Copy-Item -LiteralPath 'docs' -Destination $stage -Recurse
     foreach ($file in @('README.md','CHANGELOG.md')) {
         if (Test-Path -LiteralPath $file) { Copy-Item -LiteralPath $file -Destination $stage }
