@@ -1,6 +1,6 @@
 const fs=require('node:fs')
 const path=require('node:path')
-const {createHash}=require('node:crypto')
+const {stageUpdates,hashFile}=require('./stage-updates.cjs')
 const {spawnSync}=require('node:child_process')
 const {version}=require('../package.json')
 
@@ -9,7 +9,7 @@ if(!['linux','darwin'].includes(platform)||!['x64','arm64'].includes(arch))throw
 const linux=platform==='linux',label=linux?'linux':'mac'
 const targets=linux?['--linux','AppImage','tar.gz']:['--mac','dmg','zip']
 const result=spawnSync(process.execPath,['scripts/package.cjs',...targets,'--'+arch],{
- stdio:'inherit',env:{...process.env,CSC_IDENTITY_AUTO_DISCOVERY:'false'}
+ stdio:'inherit',env:{...process.env,CSC_IDENTITY_AUTO_DISCOVERY:process.env.CSC_LINK?'true':'false'}
 })
 if(result.error)throw result.error
 if(result.status!==0)process.exit(result.status??1)
@@ -21,16 +21,12 @@ for(const name of names){
  if(!fs.existsSync(file)||!fs.statSync(file).size)throw Error('Missing build artifact '+name)
 }
 fs.mkdirSync(release,{recursive:true})
-const sums=[]
 for(const name of names){
  const dest=path.join(release,name)
  fs.copyFileSync(path.join(output,name),dest)
- const hash=createHash('sha256')
- // Stream large installer files instead of loading them into memory.
- const fd=fs.openSync(dest,'r'),buffer=Buffer.alloc(1024*1024)
- try{let count;while((count=fs.readSync(fd,buffer,0,buffer.length,null))>0)hash.update(buffer.subarray(0,count))}
- finally{fs.closeSync(fd)}
- sums.push(hash.digest('hex')+'  '+name)
 }
+stageUpdates(output,release,platform,arch)
+const sums=fs.readdirSync(release,{withFileTypes:true}).filter(e=>e.isFile()&&e.name!=='SHA256SUMS.txt').map(e=>e.name).sort()
+ .map(name=>hashFile(path.join(release,name),'sha256','hex')+'  '+name)
 fs.writeFileSync(path.join(release,'SHA256SUMS.txt'),sums.join('\n')+'\n')
 console.log('Packages staged in '+release)

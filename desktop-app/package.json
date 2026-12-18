@@ -3,7 +3,7 @@
   "productName": "BlizFlow",
   "description": "BlizFlow Desktop business workspace",
   "author": "Subhan Haider",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "license": "MIT",
   "main": "main/index.cjs",
@@ -24,6 +24,7 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "esbuild": "0.25.12",
+    "js-yaml": "4.3.3",
     "jsbarcode": "3.12.3",
     "lucide-static": "1.94.0",
     "pdfjs-dist": "6.5.438",
@@ -42,6 +43,12 @@
       "docs/Notices.txt",
       "cloud/bridge.cjs"
     ],
+    "publish": {
+      "provider": "github",
+      "owner": "Subhan-Haider",
+      "repo": "BlizFlow",
+      "releaseType": "draft"
+    },
     "directories": {
       "buildResources": "assets",
       "output": "dist"
@@ -57,16 +64,23 @@
       "icon": "assets/blizflow.png",
       "executableName": "blizflow",
       "category": "Office",
-      "target": ["AppImage", "tar.gz"],
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
       "artifactName": "BlizFlow-${version}-linux-${arch}.${ext}"
     },
     "mac": {
       "icon": "assets/blizflow.png",
       "category": "public.app-category.business",
-      "target": ["dmg", "zip"],
+      "target": [
+        "dmg",
+        "zip"
+      ],
       "artifactName": "BlizFlow-${version}-mac-${arch}.${ext}"
     },
     "nsis": {
+      "include": "assets/installer.nsh",
       "artifactName": "BlizFlow-Setup.exe",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
@@ -103,5 +117,8 @@
     "semver@7": "7.8.6",
     "minimatch@9": "11.0.18",
     "minimatch@10": "11.0.18"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

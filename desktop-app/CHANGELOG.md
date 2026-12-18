@@ -1,3 +1,9 @@
+# 2.2.0 · Desktop updates
+
+- Added automatic background downloads and installation on exit for supported editions.
+- Added Ed25519-signed update manifests, release staging and verification tools.
+- Added restart and install controls and an automatic update preference.
+
 # 2.1.0 · Windows x64 candidate
 
 - Added Windows packaging, window state, native menus, desktop tabs, shortcuts, diagnostics, hardware discovery and printer preferences.

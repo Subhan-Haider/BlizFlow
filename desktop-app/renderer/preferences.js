@@ -95,7 +95,7 @@ function settingsCenter(card, bar) {
       ['Open guide', 'Guide'])
     item('Diagnostics', 'Inspect the local application environment.',
       ['Open diagnostics', 'Diagnostics'])
-    item('BlizFlow Desktop ' + sessionInfo.version, 'Check the public GitHub repository for releases. Checking does not install an update.',
+    item('BlizFlow Desktop ' + sessionInfo.version, 'Supported installations download verified updates automatically and install them on exit. Check here to restart sooner.',
       ['Check for updates', 'Check for updates'], ['About', 'About'])
   }
   action(bar, 'Preferences', () => dispatch('Preferences'))

@@ -1,4 +1,4 @@
-# BlizFlow Desktop 2.1.0
+# BlizFlow Desktop 2.2.0
 
 Desktop release candidate for Windows, Linux and macOS. Review [verification and limitations](docs/Verification.md) before using business data. Linux and macOS packages require native verification and are unsigned.
 
@@ -20,6 +20,10 @@ Download the Linux AppImage or extract the tar.gz and launch `blizflow` from the
 Open the DMG and drag BlizFlow into Applications, or extract the ZIP. Separate automated builds target Apple silicon and Intel Macs. The builds are unsigned and unnotarized, so Gatekeeper may restrict launching them. Obtain a signed and notarized build from a trusted publisher for distribution.
 
 Linux and macOS packages are produced by the BlizFlow Desktop GitHub Actions workflow. Download the platform artifact and extract the Actions archive first.
+
+## Automatic updates
+
+NSIS installations, Linux AppImages and Developer ID signed macOS applications check for signed updates at startup and every six hours. A verified update downloads in the background and installs when BlizFlow closes. Use Help, Check for updates to restart sooner. Turn automatic updates off in Preferences. Portable, MSI, tar.gz and Store editions use their original distribution channels. See [update setup](docs/Updates.md) for publisher requirements.
 
 ## Getting started
 

@@ -37,7 +37,7 @@ async function transfer(view,expected){
  }finally{syncing.delete(id)}
 }
 let stateFor
-let store,tray,cloud,settings={},active,scheduled,backupError=false
+let store,tray,cloud,updates,settings={},active,scheduled,backupError=false
 let pending=process.argv.find(a=>a.endsWith('.blizflow'))
 try{settings=JSON.parse(fs.readFileSync(prefs,'utf8'))}catch{}
 if(settings.lowPower)app.disableHardwareAcceleration()
@@ -129,6 +129,14 @@ function menu(){
 }
 async function setup(){
  store=await require('./vault.cjs').openVault(dir,safeStorage)
+ updates=require('./auto-updates.cjs').createUpdates(app,status=>{
+  if(status.status==='downloaded'){
+   command('updateReady')
+   if(settings.notifications&&Notification.isSupported())new Notification({title:'BlizFlow update ready',body:'Restart BlizFlow to install version '+status.version,icon}).show()
+  }
+ })
+ updates.setEnabled(settings.checkUpdates!==false)
+ if(settings.checkUpdates!==false){const initial=setTimeout(()=>updates.check(),10000);initial.unref()}
  const local=session.fromPartition('persist:desktop')
  local.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!/^(file|blob|data):/.test(d.url)}))
  for(const partition of [local,session.fromPartition('persist:account')])partition.setPermissionRequestHandler((_,__,cb)=>cb(false))
@@ -209,6 +217,10 @@ async function setup(){
      else app.setLoginItemSettings({openAtLogin:input.startup})
     }
     for(const k of ['startup','notifications','lowPower','tray','checkUpdates'])if(typeof input[k]==='boolean')settings[k]=input[k]
+    if(typeof input.checkUpdates==='boolean'){
+     updates.setEnabled(input.checkUpdates)
+     if(input.checkUpdates)updates.check()
+    }
     persist();configureTray();return settings
    case 'notify':if(settings.notifications&&Notification.isSupported())new Notification({title:'BlizFlow',body:String(input).slice(0,120),icon}).show();return
    case 'split':{
@@ -235,7 +247,15 @@ async function setup(){
     return data
    }
    case 'updates':{
-    return require('./updates.cjs').checkRelease(version)
+    if(!app.isPackaged)return require('./updates.cjs').checkRelease(version)
+    return updates.check(true)
+   }
+   case 'updateStatus':return updates.status()
+   case 'installUpdate':{
+    if(updates.status().status!=='downloaded')throw Error('No verified update is ready.')
+    const answer=await dialog.showMessageBox(win,{type:'question',message:'Restart and install the verified update?',detail:'Your saved workspace data will be preserved.',buttons:['Cancel','Restart and install'],defaultId:0,cancelId:0})
+    if(answer.response===1)updates.install()
+    return
    }
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
    case 'builds':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/actions/workflows/desktop.yml')
