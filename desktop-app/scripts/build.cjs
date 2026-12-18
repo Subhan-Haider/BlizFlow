@@ -25,7 +25,7 @@ async function build(){
  fs.writeFileSync(root+'icon.png',icons.at(-1))
  for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
  for(const f of ['tabs','panels','devices','operations','preferences','charts','workspace-design'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
- const result=require('esbuild').buildSync({stdin:{contents:['tools','shell','features','cashier','reports','panels','devices','operations','preferences','spreadsheet','chart-data','chart-options','charts'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
+ const result=require('esbuild').buildSync({stdin:{contents:['stock','tools','shell','features','cashier','reports','panels','devices','operations','preferences','spreadsheet','chart-data','chart-options','charts'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
  const charts=require('esbuild').buildSync({stdin:{contents:"export {init,getInstanceByDom} from 'echarts'",resolveDir:process.cwd()},format:'esm',bundle:true,minify:true,metafile:true,outfile:root+'charts.mjs',legalComments:'inline'})
  Object.assign(result.metafile.inputs,charts.metafile.inputs)
  const worker=require('esbuild').buildSync({entryPoints:['renderer/workbook.worker.js'],outfile:root+'workbook.worker.js',bundle:true,metafile:true,minify:true})

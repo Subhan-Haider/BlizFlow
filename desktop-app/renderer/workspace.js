@@ -82,7 +82,8 @@ function openInvoice(copy) {
   function readLines(){
     return Array.from(document.querySelectorAll('.line'),row=>{
       const [d,q,p]=row.querySelectorAll('input');
-      return {description:d.value.trim(),quantity:q.value,price:p.value};
+      const sku=row.querySelector('.sku-picker')?.value;
+      return {description:d.value.trim(),quantity:q.value,price:p.value,...(sku?{sku}:{})};
     })
   }
   function totals(){
@@ -101,7 +102,10 @@ function openInvoice(copy) {
     const invoice={...result,description:result.lines.map(l=>l.description).join(', '),client:values.client,due:values.due,
       currency:values.currency,business:db.business,number:nextInvoiceNumber(), issued:today(), paid:false};
     $('#search').value = '';filter.value='All';invoicePage=0;
-    if(!save({...db,invoices:[invoice,...db.invoices]},true,true))return false;
+    let next
+    try{next=window.stockLinks?window.stockLinks.invoiceStock(db,invoice):{...db,invoices:[invoice,...db.invoices]}}
+    catch(error){return alert(error.message)}
+    if(!save(next,true,true))return false;
     sessionInfo.draft=null;
     if(window.desktop.write('draft',null).error)alert('Invoice saved. Could not clear the earlier draft.');
     return true;
@@ -133,9 +137,23 @@ function openInvoice(copy) {
       input.maxLength=200;
       return input;
     }
-    field('Product or service','description','text',item.description);
+    const description=field('Product or service','description','text',item.description);
     Object.assign(field('Qty','quantity','number',item.quantity??1),{min:'1',max:'999999'});
     Object.assign(field('Unit price','amount','number',item.price),{min:'0.01',max:'999999999.99',step:'0.01'});
+    if(window.stockLinks&&(db.Inventory?.length||item.sku)){
+      const picker=window.stockLinks.productPicker(row,item.sku,p=>{
+        description.readOnly=!!p
+        if(p){
+          description.value=p.title
+          row.querySelectorAll('input')[2].value=p.amount
+          if([...lines.querySelectorAll('.sku-picker')].filter(el=>el.value).length===1)form.elements.currency.value=p.currency
+        }
+        update()
+      })
+      description.readOnly=!!item.sku
+      picker.parentElement.className='sku-field'
+      row.prepend(picker.parentElement)
+    }
     if(!first){
       const remove=add(row,'button','Remove');remove.type='button';
       remove.onclick=()=>{row.remove();update()};
@@ -180,7 +198,7 @@ function findInvoices(invoices,term,selection,date){
  return invoices.filter(i=>{
    const state=status(i,date);
    if(selection!=='All' && selection!==state)return false;
-   return !query || [i.number,i.client,i.issued,i.description,state].join(' ').toLowerCase().includes(query);
+   return !query || [i.number,i.client,i.issued,i.description,state,...(i.stockMoves||[]).map(m=>m.sku)].join(' ').toLowerCase().includes(query);
  });
 }
 function listInvoices(){

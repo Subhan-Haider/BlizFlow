@@ -150,6 +150,13 @@ function reports(card, bar) {
     graphs()
     register('Invoice register',['Invoice','Client','Issued','Due','Status','Currency','Total'],
       bills.map(i=>[i.number,i.client,i.issued,i.due,status(i,date),i.currency,i.amount]));
+    const moves=bills.flatMap(i=>(i.stockMoves||[]).map(m=>[i.issued,i.number,i.client,m.sku,m.quantity]))
+    const orderBills=new Map(bills.filter(i=>i.orderId).map(i=>[i.orderId,i]))
+    for(const order of records('Orders')){
+      const bill=orderBills.get(order.id)
+      if(bill&&bill.number===order.invoiceNumber)moves.push([bill.issued,bill.number,bill.client,order.sku,order.quantity])
+    }
+    if(moves.length)register('Invoiced products',['Issued','Invoice','Client','SKU','Units'],moves)
     register('Expense register',['Date','Description','Category','Currency','Total'],
       costs.map(i=>[i.date,i.title,i.category,i.currency,i.amount]));
   }

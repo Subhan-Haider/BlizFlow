@@ -23,6 +23,7 @@ const chartMetrics = {
 
 function chartData(metric, {db, records = key => db[key] || [], currency, from, to, period='month', compare=false}) {
   const bills = db.invoices || []
+  const ordersById=metric==='products'?new Map(records('Orders').map(o=>[o.id,o])):null
   const costs = records('Expenses')
   const config = {
     journal: ['Debit','Credit'], revenue: ['Paid','Expenses','Paid less expenses'], invoices: ['Paid','Unpaid'],
@@ -136,6 +137,10 @@ function chartData(metric, {db, records = key => db[key] || [], currency, from, 
         case 'growth': if(bill.client && bill.client!=='Walk-in') post(key,i,1,row,bill.client);break
         case 'customers': if(bill.paid) post(bill.client,i,value,row);break
         case 'products':
+          if(bill.orderId&&ordersById.has(bill.orderId)){
+            const order=ordersById.get(bill.orderId)
+            if(order.sku&&order.invoiceNumber===bill.number)post(order.sku,i,order.quantity,row+' · '+order.quantity+' × '+order.sku)
+          }
           for(const move of bill.stockMoves || []) post(move.sku,i,move.quantity,row+' · '+move.quantity+' × '+move.sku)
           break
         case 'pos': if(bill.saleId && bill.paid) post(key,i,value,row);break

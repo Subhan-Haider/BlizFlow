@@ -153,6 +153,7 @@ app.once('browser-window-created',(_,win)=>{
   assert(!fs.readFileSync(backup).includes('Drawing'))
   const restored=await run("desktop.request('restore')")
   assert.equal(restored.invoices.length,3)
+  await require('./stock-ui.cjs')(run)
   const copy=await run("desktop.request('restoreCopy',"+JSON.stringify(restored)+")")
   assert.notEqual(copy.id,state.id)
   assert.equal(copy.list.length,2)

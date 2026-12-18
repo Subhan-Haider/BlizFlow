@@ -222,7 +222,7 @@ function finder(){
  input.placeholder='Search invoices, people, products and tools'
  const results=add(el,'div','')
  const choices=[...pages,'New invoice','New product','New client','Preferences','Labels','Hardware','Calculator','Guide','Diagnostics','Reset layout'].map(n=>[display(n),()=>dispatch(n)])
- for(const i of db.invoices)choices.push([i.number+' · '+i.client+' · '+i.description,()=>{go('Invoices');$('#search').value=i.number;filter.value='All';currencyChoice.value='All';render()}])
+ for(const i of db.invoices)choices.push([i.number+' · '+i.client+' · '+i.description+' '+(i.stockMoves||[]).map(m=>m.sku).join(' '),()=>{go('Invoices');$('#search').value=i.number;filter.value='All';currencyChoice.value='All';render()}])
  for(const c of db.clients)choices.push(['Client · '+c,()=>go('Clients')])
  for(const n in schemas)for(const i of records(n))choices.push([n+' · '+(i.title||i.description)+' '+(i.sku||''),()=>{query='';go(n);query=i.title||i.description;showPage()}])
  function draw(){

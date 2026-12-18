@@ -93,3 +93,12 @@
   #invoices td:last-child{min-width:165px}
  }
 }
+
+.invoice-editor .line .sku-field{grid-column:1/-1}
+.sku-picker{width:100%;min-width:0}
+.invoice-editor .line:has(.sku-field){border-top:1px solid var(--border);padding-top:12px}
+
+.cash-total,.sale-confirmed{background:var(--tint);color:var(--foreground);padding:14px;border-radius:9px}
+.cash-total{display:block;font-size:16px;font-weight:650}
+.sale-confirmed{flex-basis:100%;display:flex;align-items:center;gap:12px;flex-wrap:wrap;order:5}
+.sale-confirmed strong{color:var(--primary);margin-right:auto}

@@ -47,6 +47,8 @@ function editRecord(name, current) {
     if (key === 'project') type = [...new Set(['General', ...records('Projects').map(p=>p.title),current?.project].filter(Boolean))];
     return [key,label,type,current?.[key] ?? (type === 'date' ? today() : value)];
   });
+  const linkable=['Quotes','Orders','Expenses','Deals'].includes(name)&&(db.Inventory?.length||current?.sku)
+  let picker,units,supplier
   edit((current ? 'Edit ' : 'New ') + labels[name],fields,values => {
     for (const [field,,kind] of fields) if (kind === 'number') values[field] = Number(values[field]);
     if(name==='Accounting'&&values.debit.toLowerCase()===values.credit.toLowerCase())return alert('Select distinct debit and credit accounts.');
@@ -54,9 +56,47 @@ function editRecord(name, current) {
     if (name === 'Inventory' && list.some(p => p !== current && p.sku === values.sku))
       return alert('This SKU already exists.');
     const item = {...current,...values,id: current?.id || crypto.randomUUID()};
+    if(supplier){
+      if(supplier.value)item.supplierId=supplier.value
+      else delete item.supplierId
+    }
+    if(name==='Quotes'&&picker?.value&&Math.round(item.amount*100)%units.valueAsNumber!==0)return alert('Use a total that divides into whole cents per unit.')
+    if(linkable){
+      if(picker.value){item.sku=picker.value;item.quantity=units.valueAsNumber}
+      else{delete item.sku;delete item.quantity}
+    }
     const next = current ? list.map(i => i === current ? item : i) : [item,...list];
-    return save({...db,[name]:next});
-  });
+    try{return save({...recordStock(db,name,current,item),[name]:next})}
+    catch(error){alert(error.message);return false}
+  })
+  if(name==='Inventory'&&records('Suppliers').length){
+    supplier=add(add($('#fields'),'label','Supplier'),'select','')
+    supplier.add(new Option('No supplier',''))
+    for(const row of records('Suppliers'))supplier.add(new Option(row.title,row.id))
+    supplier.value=current?.supplierId||''
+  }
+  if(linkable){
+    const form=$('form'),root=$('#fields')
+    const purchase=name==='Expenses'
+    const product=()=>db.Inventory?.find(p=>p.sku===picker.value)
+    const price=()=>{
+      const p=product()
+      if(p&&!purchase)form.elements.amount.value=(Math.round(p.amount*100)*units.valueAsNumber/100).toFixed(2)
+    }
+    picker=productPicker(root,current?.sku,p=>{
+      units.parentElement.hidden=!p;units.disabled=!p
+      if(!p)return
+      form.elements.currency.value=p.currency
+      form.elements[name==='Quotes'?'description':'title'].value=p.title
+      price()
+    })
+    units=add(add(root,'label',purchase?'Units received':'Product quantity'),'input','')
+    Object.assign(units,{type:'number',min:'1',max:'999999',step:'1',required:true,value:current?.quantity||1})
+    units.disabled=units.parentElement.hidden=!current?.sku
+    units.oninput=price
+    root.prepend(picker.parentElement,units.parentElement)
+    add(root,'p',name==='Deals'?'Link a product for pricing. Deals do not change stock.':purchase?'Linked purchases add units to stock. Enter the total cost paid.':name==='Quotes'?'Stock changes when you convert this quote to an invoice.':'Stock leaves on shipment or completion. Reopening or cancelling returns it.')
+  }
 }
 function invoice(values) {
   return { ...values, business:db.business, issued:today(), number:nextInvoiceNumber() };
@@ -65,8 +105,18 @@ function convert(quote) {
   if (!db.business) return $('#business').click();
   if (!confirm('Create an unpaid invoice for '+money(quote)+'?')) return;
   const bill = invoice({...quote,paid:false});
-  if (save({...db, invoices:[bill,...db.invoices], Quotes:records('Quotes').map(q=>
-    q === quote ? {...q,converted:bill.number} : q)})) go('Invoices');
+  if(quote.converted||!records('Quotes').includes(quote))return
+  if(quote.sku){
+    const price=Math.round(quote.amount*100)/quote.quantity/100
+    const lines=[{sku:quote.sku,description:quote.description,quantity:quote.quantity,price}]
+    const result=calculateInvoice(lines,0,0)
+    if(!result||Math.round(result.amount*100)!==Math.round(quote.amount*100))return alert('Edit the quote to use a whole-cent unit price.')
+    Object.assign(bill,result,{lines,tax:0,discount:0})
+  }
+  try{
+    const next=invoiceStock(db,bill)
+    if(save({...next,Quotes:records('Quotes').map(q=>q===quote?{...q,converted:bill.number}:q)}))go('Invoices')
+  }catch(error){alert(error.message)}
 }
 function list(parent,head,rows,buttons) {
   const table = add(parent,'table','');
@@ -169,9 +219,12 @@ function showPage() {
     input.oninput = () => {query=input.value;draw();};
     const target = add(card,'div','');
     const head = fields.map(f=>f[1]);
+    const linked=['Quotes','Expenses'].includes(name)&&records(name).some(i=>i.sku)
+    if(linked)head.push('SKU','Units')
     function filtered() {
       return records(name).map(item=>{
         const row = fields.map(([k])=>item[k]);
+        if(linked)row.push(item.sku||'—',item.quantity||'—')
         return [item,row];
       }).filter(([,row])=>row.join(' ').toLowerCase().includes(query.toLowerCase()));
     }
@@ -192,9 +245,19 @@ function showPage() {
       list(target,head,matches,(cell,item)=>{
         if(item.converted) return add(cell,'span',item.converted);
         if(name==='Quotes') action(cell,'Invoice',()=>convert(item));
+        if(name==='Suppliers'){
+          const products=records('Inventory').filter(p=>p.supplierId===item.id)
+          if(products.length)action(cell,'Products ('+products.length+')',()=>{
+            const el=popup(item.title)
+            list(el,['SKU','Product','Stock','Alert at'],products.map(p=>[p,[p.sku,p.title,p.stock,p.threshold]]))
+          })
+        }
         action(cell,'Edit',()=>editRecord(name,item));
         action(cell,'Delete',()=>{
-          if(confirm('Delete this '+labels[name]+'?')) save({...db,[name]:records(name).filter(r=>r!==item)});
+          if(name==='Suppliers'&&records('Inventory').some(p=>p.supplierId===item.id))return alert('Reassign the linked products before deleting this supplier.')
+          if(!confirm(item.sku&&name==='Expenses'?'Delete this expense and remove the received units?':'Delete this '+labels[name]+'?'))return
+          try{save({...recordStock(db,name,item,null),[name]:records(name).filter(r=>r!==item)})}
+          catch(error){alert(error.message)}
         });
       });
     }

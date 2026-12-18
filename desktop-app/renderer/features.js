@@ -43,6 +43,7 @@ function special(){
   add(form,'p','Use a SKU for a barcode or enter text for a QR code.')
   const field=add(add(form,'label','Product code or text'),'input','')
   field.maxLength=180
+  if(db.Inventory?.length){const select=productPicker(form,'',p=>{field.value=p?.sku||'';reset()});select.options[0].text='Enter a custom code'}
   const actions=add(form,'div','');actions.className='bar'
   const output=add(card,'div','');output.className='tool-output'
   function reset(){
