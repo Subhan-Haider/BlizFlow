@@ -49,7 +49,7 @@ function reports(card, bar) {
   const body = add(card,'div','');
   function showBills(term = '', selection = 'All') {
     $('#search').value = term;
-    filter.value = selection;
+    filter.value = selection;currencyChoice.value=code.value || 'All';
     go('Invoices');
     resetInvoices();
   }
@@ -111,13 +111,16 @@ function reports(card, bar) {
       const max = Math.max(...months.map(row=>row[2]));
       if(!max) empty(revenue,'No paid invoices issued in this period.');
       else {
-        const plot=add(revenue,'div','');plot.className='plot';
-        for(const [month,label,sum] of months){
-          const button=action(plot,label,()=>showBills(month,'Paid'));
-          button.title='View paid invoices · '+month+' · '+formatted(sum/100);
-          button.disabled=!sum;
-          const meter=add(button,'progress','');meter.max=max;meter.value=sum;
-          add(button,'span',format(sum/100));
+        const plot=add(revenue,'div','');plot.className='revenue-bars'
+        for (const [month,label,sum] of months) {
+          const button=action(plot,'',()=>showBills(month,'Paid'))
+          button.disabled=!sum
+          button.title=label+' · '+formatted(sum/100)
+          add(button,'span',format(sum/100))
+          const track=add(button,'div','')
+          const fill=add(track,'div','')
+          fill.style.height=(100*sum/max)+'%'
+          add(button,'small',label)
         }
       }
       const [tasks,tools]=block(body,'Business activity');
@@ -139,7 +142,7 @@ function reports(card, bar) {
         add(paper,'b',db.business || 'BlizFlow');
         add(paper,'h1',file);
         list(paper,columns,displayRows.map(row=>[null,row]));
-        window.print();
+        printOptions();
       });
       const output=add(section,'div','');
       let index=0;

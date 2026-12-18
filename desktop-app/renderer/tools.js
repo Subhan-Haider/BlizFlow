@@ -54,13 +54,13 @@ function editRecord(name, current) {
     const list = records(name);
     if (name === 'Inventory' && list.some(p => p !== current && p.sku === values.sku))
       return alert('This SKU already exists.');
-    const item = {...values,id: current?.id || crypto.randomUUID()};
+    const item = {...current,...values,id: current?.id || crypto.randomUUID()};
     const next = current ? list.map(i => i === current ? item : i) : [item,...list];
     return save({...db,[name]:next});
   });
 }
 function invoice(values) {
-  return { ...values, business:db.business, issued:today(), number:'LOCAL-'+String(db.invoices.length+1).padStart(4,'0') };
+  return { ...values, business:db.business, issued:today(), number:nextInvoiceNumber() };
 }
 function convert(quote) {
   if (!db.business) return $('#business').click();
@@ -99,7 +99,7 @@ async function excel(name,head,rows) {
   try {
     const data = [head.map(value=>({value,fontWeight:'bold',backgroundColor:'#006649',color:'#FFFFFF'})),
       ...rows.map(row=>row.map(value=>typeof value==='number' ? {value,type:Number} : {value:String(value),type:String}))];
-    await writeExcel(data,{columns:head.map(()=>({width:24}))}).toFile('BizFlow-'+name+'-'+today()+'.xlsx');
+    await writeExcel(data,{columns:head.map(()=>({width:24}))}).toFile('BlizFlow-'+name+'-'+today()+'.xlsx');
   } catch { alert('Unable to create spreadsheet.'); }
 }
 function exportsFor(bar,name,head,rows) {
@@ -107,10 +107,10 @@ function exportsFor(bar,name,head,rows) {
   action(bar,'Print / PDF',()=>{
     const paper = $('article');
     paper.replaceChildren();
-    add(paper,'b',db.business || 'BizFlow');
+    add(paper,'b',db.business || 'BlizFlow');
     add(paper,'h1',name+' · '+today());
     list(paper,head,rows.map(row=>[null,row]));
-    window.print();
+    printOptions();
   });
 }
 function showPage() {
@@ -137,17 +137,10 @@ function showPage() {
     add(card,'h2','Desktop backups');
     add(card,'p','BlizFlow takes a local snapshot after edits and every 30 minutes while open. Each weekday has one rotating slot. Use Backup for a separate permanent copy. Backups are encrypted for this Windows user.');
     add(card,'p','Offline records stay here unless you explicitly sync eligible records using the hosted connector.');
-  } else if (page === 'Clients') {
-    action(bar,'+ Client',()=>$('#client').click(),true);
-    const rows = db.clients.map(client=>{
-      const c = records('contacts').find(c=>c.client===client) || {client,email:'',phone:''};
-      return [c,[client,c.email,c.phone,db.invoices.filter(i=>i.client===client).length]];
-    });
-    const head = ['Name','Email','Phone','Invoices'];
-    exportsFor(bar,page,head,rows.map(r=>r[1]));
-    list(card,head,rows,(cell,c)=>action(cell,'Contact details',()=>edit(c.client,[
-      ['email','Email (optional)','email',c.email],['phone','Phone (optional)','tel',c.phone]
-    ],v=>save({...db,contacts:[{...c,...v},...records('contacts').filter(item=>item.client!==c.client)]}))));
+  } else if (page==='Clients'){
+    clients(card,bar)
+  } else if (page==='Inventory'){
+    inventory(card,bar)
   } else {
     const name = page;
     const fields = schemas[name];
@@ -158,11 +151,9 @@ function showPage() {
     input.oninput = () => {query=input.value;draw();};
     const target = add(card,'div','');
     const head = fields.map(f=>f[1]);
-    if (name==='Inventory') head.push('Stock status');
     function filtered() {
       return records(name).map(item=>{
         const row = fields.map(([k])=>item[k]);
-        if (name==='Inventory') row.push(item.stock<=item.threshold?'Low':'OK');
         return [item,row];
       }).filter(([,row])=>row.join(' ').toLowerCase().includes(query.toLowerCase()));
     }

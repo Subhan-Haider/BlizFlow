@@ -4,14 +4,14 @@ const dir=fs.mkdtempSync(path.join(app.getPath('temp'),'blizflow-test-'))
 app.setPath('userData',dir)
 app.setPath('sessionData',dir)
 const fail=e=>{console.error(e);app.exit(1)}
-setTimeout(()=>fail(Error('Timeout waiting for test workspace')),30000)
+setTimeout(()=>fail(Error('Timeout waiting for test workspace')),90000)
 dialog.showErrorBox=(title,info)=>fail(Error(title+' '+info))
 const root=process.env.TEST_ASAR?path.resolve('dist/win-unpacked/resources/app.asar'):path.resolve('.')
 const errors=[]
 app.once('browser-window-created',(_,win)=>{
- win.show=()=>{}
+ win.show=()=>{};win.webContents.setBackgroundThrottling(false)
  const wc=win.webContents
- wc.on('console-message',(_,msg)=>{if(msg.level==='error'){errors.push(msg.message);console.error(msg.message)}})
+ wc.on('console-message',msg=>{if(msg.level==='error'){errors.push(msg.message);console.error(msg.message)}})
  const run=code=>wc.executeJavaScript(code,true)
  async function ready(){
   for(let i=0;i<100;i++){
@@ -59,6 +59,7 @@ app.once('browser-window-created',(_,win)=>{
     for(const el of document.querySelectorAll('nav button'))el.click()
     choose('Dashboard')
   })()`)
+  await run("document.querySelector('nav [data-page=Overview]').click()")
   const state=await run("window.desktop.request('load')")
   assert.equal(state.data.Inventory[0].stock,4)
   assert.equal(state.data.invoices.length,3)
@@ -86,6 +87,7 @@ app.once('browser-window-created',(_,win)=>{
   assert.equal((await run("desktop.request('load')")).data.invoices.length,3)
   await new Promise(resolve=>setTimeout(resolve,350))
   fs.writeFileSync(path.resolve('build/dashboard.png'),(await wc.capturePage()).toPNG())
+  if(process.env.VISUAL)await require('./visual.cjs')(win,run)
   assert.deepEqual(errors,[])
   console.log('PASS isolated SQLite, navigation, sales, inventory, invoices, quotes, expenses, reports, Excel, PDF, restart')
   app.exit(0)

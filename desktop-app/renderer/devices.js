@@ -96,5 +96,14 @@ function devices(card){
 }
 function printOptions(){
  if(!$('article').childElementCount)return notice('Prepare a document first')
- return deviceForm(popup('Print or save PDF'),true)
+ const el=popup('Print or save PDF')
+ const preview=add(el,'details','')
+ add(preview,'summary','Document preview')
+ const copy=add(preview,'div','')
+ copy.className='preview'
+ for(const item of $('article').children)copy.append(item.cloneNode(true))
+ const controls=add(el,'div','')
+ return deviceForm(controls,true)
 }
+
+window.showOutput=printOptions

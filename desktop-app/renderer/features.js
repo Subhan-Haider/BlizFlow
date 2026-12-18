@@ -1,7 +1,7 @@
 import barcode from 'jsbarcode'
 import QRCode from 'qrcode'
 function special(){
- if(!['Hardware','Calculator','Labels','Alerts','History','Guide','Profit split'].includes(page))return false
+ if(!['Hardware','Diagnostics','Calculator','Labels','Alerts','History','Guide','Profit split'].includes(page))return false
  add(panel,'h1',display(page))
  const card=add(panel,'div','');card.className='panel'
  if(page==='Guide'){
@@ -29,17 +29,9 @@ function special(){
   if(!alerts.length)add(card,'p','No overdue invoices, low stock or due tasks.')
   for(const [text,route] of alerts)action(card,text,()=>go(route))
  }else if(page==='Hardware'){
-  add(card,'h2','Windows printers and displays')
-  request('hardware').then(info=>{
-   add(card,'p',info.printers.map(p=>p.name+(p.default?' (default)':'')).join(' · ')||'No printers reported by Windows.')
-   add(card,'p',info.displays.map(d=>d.width+' × '+d.height).join(' · '))
-   add(card,'p','Data directory · '+info.path)
-  }).catch(()=>add(card,'p','Windows did not return device information.'))
-  action(card,'Print test page',()=>{$('article').replaceChildren();add($('article'),'b','BlizFlow • Printer test');add($('article'),'p',today()+' — 0123456789');window.print()})
-  add(card,'h2','Keyboard scanner test')
-  const field=add(card,'input','');field.placeholder='Scan a code here'
-  const out=add(card,'p','Focus the field, then scan. This checks text input only.')
-  field.oninput=()=>out.textContent=field.value.length+' characters received'
+   devices(card)
+ }else if(page==='Diagnostics'){
+   diagnostics(card)
  }else if(page==='Labels'){
   add(card,'p','Enter a product SKU for Code 128 or any text for QR.')
   const field=add(card,'input','');field.placeholder='Product code'
@@ -54,7 +46,7 @@ function special(){
   action(card,'Barcode',()=>generate(false));action(card,'QR code',()=>generate(true))
   action(card,'Print label',()=>{
    const c=output.querySelector('canvas');if(!c)return alert('Generate a label first.')
-   const image=new Image();image.onload=()=>{$('article').replaceChildren(image);window.print()};image.src=c.toDataURL()
+   const image=new Image();image.onload=()=>{$('article').replaceChildren(image);printOptions()};image.src=c.toDataURL()
   })
  }else{
   const split=page==='Profit split'

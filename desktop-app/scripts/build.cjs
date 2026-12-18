@@ -22,7 +22,8 @@ async function build(){
  fs.writeFileSync('assets/blizflow.ico',Buffer.concat([header,...icons]))
  fs.writeFileSync(root+'icon.png',icons.at(-1))
  for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
- const result=require('esbuild').buildSync({stdin:{contents:['tools','shell','features','cashier','reports'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
+ for(const f of ['tabs','panels','devices'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
+ const result=require('esbuild').buildSync({stdin:{contents:['tools','shell','features','cashier','reports','panels','devices'].map(n=>fs.readFileSync('renderer/'+n+'.js','utf8')).join('\n'),resolveDir:process.cwd()},outfile:root+'desktop.bundle.js',metafile:true,bundle:true,minify:true,target:'chrome140',legalComments:'inline'})
  const pkgs=new Set(['electron','@fontsource-variable/inter','lucide-static',...Object.keys(result.metafile.inputs).filter(f=>f.includes('node_modules/')).map(f=>f.split('node_modules/').pop().split('/').slice(0,f.split('node_modules/').pop().startsWith('@')?2:1).join('/'))])
  const notices=[]
  for(const pkg of pkgs){

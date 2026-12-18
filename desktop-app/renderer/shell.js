@@ -221,7 +221,7 @@ function finder(){
  input.placeholder='Search invoices, people, products and tools'
  const results=add(el,'div','')
  const choices=[...pages,'New invoice','New product','New client','Preferences','Labels','Hardware','Calculator','Guide','Diagnostics','Reset layout'].map(n=>[display(n),()=>dispatch(n)])
- for(const i of db.invoices)choices.push([i.number+' · '+i.client+' · '+i.description,()=>{go('Invoices');$('#search').value=i.number;render()}])
+ for(const i of db.invoices)choices.push([i.number+' · '+i.client+' · '+i.description,()=>{go('Invoices');$('#search').value=i.number;filter.value='All';currencyChoice.value='All';render()}])
  for(const c of db.clients)choices.push(['Client · '+c,()=>go('Clients')])
  for(const n in schemas)for(const i of records(n))choices.push([n+' · '+(i.title||i.description)+' '+(i.sku||''),()=>{query='';go(n);query=i.title||i.description;showPage()}])
  function draw(){
@@ -236,7 +236,7 @@ function finder(){
 function initialize(state){
  sessionInfo=state;db=state.data
  undo=[];redo=[];const restored=loadTabs()
- $('#search').value='';filter.value='All'
+ $('#search').value='';filter.value='All';currencyChoice.value='All'
  $('#connection').textContent='Local database · '+(state.online?'Network available':'Offline')+' · v'+state.version
  notice(state.backupError?'Backup failed':'Saved locally · Revision '+state.rev)
  render();go(pendingPage||restored);pendingPage=null
@@ -292,7 +292,7 @@ async function dispatch(command){
    case 'New business':return edit('New business',[['name','Business name','text']],v=>{request('business',{create:v.name}).then(initialize);return true})
    case 'Switch business':{
     const el=popup('Switch business')
-    const {list}=await request('load')
+    const list=await request('list')
     for(const b of list)action(el,b.name,async()=>{initialize(await request('business',{id:b.id}));utility.close()})
     action(el,'New business',()=>dispatch('New business'),true);return
    }
@@ -306,7 +306,7 @@ async function dispatch(command){
    case 'print':case 'Print':{
     const copy=(page==='Invoices'?$('#invoices'):panel).cloneNode(true)
     copy.querySelectorAll('button,input,select').forEach(b=>b.remove())
-    $('article').replaceChildren(copy);window.print();return
+    $('article').replaceChildren(copy);printOptions();return
    }
    case 'Export':go('Reports');return
    case 'Backup':if(await request('backup'))notice('Encrypted backup saved');return
