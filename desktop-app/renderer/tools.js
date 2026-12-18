@@ -96,7 +96,20 @@ function totals() {
 function list(parent,head,rows,buttons) {
   const table = add(parent,'table','');
   const header = add(add(table,'thead',''),'tr','');
-  head.forEach(h=>add(header,'th',h));
+  head.forEach((h,index)=>{
+    const th=add(header,'th',h);
+    th.scope='col';
+    th.tabIndex=0;
+    th.title='Sort by '+h;
+    th.onclick=()=>{
+      const ascending=th.getAttribute('aria-sort')!=='ascending';
+      for(const item of header.children)item.removeAttribute('aria-sort');
+      th.setAttribute('aria-sort',ascending?'ascending':'descending');
+      const sorted=[...body.rows].sort((a,b)=>a.cells[index].textContent.localeCompare(b.cells[index].textContent,undefined,{numeric:true})*(ascending?1:-1));
+      body.append(...sorted);
+    };
+    th.onkeydown=e=>{if(e.key==='Enter')th.click()};
+  });
   if (buttons) add(header,'th','');
   const body = add(table,'tbody','');
   for (const [item,cells] of rows) {
@@ -128,7 +141,7 @@ function showPage() {
   chromeUI();
   $('#invoices').hidden = page !== 'Invoices';
   panel.hidden = page === 'Invoices';
-  for (const button of document.querySelectorAll('nav button')) button.classList.toggle('active',button.textContent === page);
+  for (const button of document.querySelectorAll('nav button')) button.classList.toggle('active',button.dataset.page === page);
   if (page === 'Invoices') return;
   panel.replaceChildren();
   if(special())return;
@@ -151,6 +164,7 @@ function showPage() {
     } else exportsFor(bar,'Cash summary',head,rows);
     add(card,'h2','Cash summary · all time');
     list(card,head,rows.map(row=>[null,row]));
+    chart(card);
     const tools = add(card,'div',''); tools.className='bar';
     add(tools,'h2',page === 'Overview' ? 'Recent invoices' : 'Invoice register');
     const columns = ['Invoice','Client','Issued','Due','Status','Currency','Total'];

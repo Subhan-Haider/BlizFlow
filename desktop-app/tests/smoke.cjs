@@ -1,0 +1,95 @@
+const {app, BrowserWindow, Menu, dialog}=require('electron')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const dir=fs.mkdtempSync(path.join(app.getPath('temp'),'blizflow-test-'))
+app.setPath('userData',dir)
+app.setPath('sessionData',dir)
+const fail=e=>{console.error(e);app.exit(1)}
+setTimeout(()=>fail(Error('Timeout waiting for test workspace')),30000)
+dialog.showErrorBox=(title,info)=>fail(Error(title+' '+info))
+const root=process.env.TEST_ASAR?path.resolve('dist/win-unpacked/resources/app.asar'):path.resolve('.')
+const errors=[]
+app.once('browser-window-created',(_,win)=>{
+ win.show=()=>{}
+ const wc=win.webContents
+ wc.on('console-message',(_,msg)=>{if(msg.level==='error'){errors.push(msg.message);console.error(msg.message)}})
+ const run=code=>wc.executeJavaScript(code,true)
+ async function ready(){
+  for(let i=0;i<100;i++){
+   if(await run("!!document.querySelector('nav button')"))return
+   await new Promise(resolve=>setTimeout(resolve,40))
+  }
+  throw Error(await run('document.body.innerText.slice(0,300)'))
+ }
+ async function check(){
+  await ready()
+  assert.equal(await run('typeof require'),'undefined')
+  assert.equal(Menu.getApplicationMenu().items.length,8)
+  await run(`(()=>{
+    window.alert=text=>{throw Error(text)}
+    window.confirm=()=>true
+    document.querySelector('#utility').close()
+    window.choose=label=>{
+      const b=[...document.querySelectorAll('button')].find(b=>b.textContent===label && b.offsetWidth)
+      if(!b)throw Error('Missing '+label+' on '+document.body.innerText.slice(0,220))
+      b.click()
+    }
+    const submit=values=>{
+      const f=document.querySelector('form')
+      for(const [k,v] of Object.entries(values)){
+        const input=f.querySelector('[name="'+k+'"]')
+        if(!input)throw Error('Missing input '+k)
+        input.value=v
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+      }
+      f.requestSubmit()
+      if(f.closest('dialog').open)throw Error('Invalid form '+f.innerText)
+    }
+    choose('Invoices')
+    document.getElementById('business').click();submit({business:'Studio'})
+    document.getElementById('client').click();submit({client:'Alex'})
+    document.getElementById('newInvoice').click();submit({description:'Drawing',amount:'42.50'})
+    choose('Mark paid')
+    choose('Inventory');choose('+ product');submit({title:'Paper',sku:'A123',stock:6,amount:'3.50'})
+    choose('Point of Sale');choose('Sell');submit({quantity:2})
+    choose('Quotes');choose('+ quote');submit({description:'Design',amount:54,currency:'USD'})
+    choose('Invoice')
+    choose('Expenses');choose('+ expense');submit({title:'Ink',amount:'4.50'})
+    choose('Reports')
+    if(!document.querySelector('#module').innerText.includes('45'))throw Error('report')
+    for(const el of document.querySelectorAll('nav button'))el.click()
+    choose('Dashboard')
+  })()`)
+  const state=await run("window.desktop.request('load')")
+  assert.equal(state.data.Inventory[0].stock,4)
+  assert.equal(state.data.invoices.length,3)
+  assert.equal(state.data.invoices[1].amount,7)
+  assert.equal(state.data.invoices[0].paid,false)
+  assert.equal(state.data.invoices[2].paid,true)
+  assert.equal(state.data.invoices[2].amount,42.5)
+  assert((await run("desktop.write('save',{rev:0,data:db})")).error.includes('Conflict'))
+  const file=path.join(dir,'report.xlsx')
+  const download=new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Excel timeout')),5000)
+   wc.session.once('will-download',(_,item)=>{
+    item.setSavePath(file)
+    item.once('done',(_,state)=>{clearTimeout(timer);resolve(state)})
+   })
+  })
+  await run("choose('Reports');choose('Excel')")
+  assert.equal(await download,'completed')
+  assert.equal(fs.readFileSync(file).subarray(0,2).toString(),'PK')
+  await run("choose('Invoices');window.print=()=>{};document.querySelector('#invoices tbody tr:last-child td button:last-child').click()")
+  assert.match(await run("document.querySelector('article').textContent"),/Drawing/)
+  assert((await wc.printToPDF({})).length>1000)
+  await wc.loadURL(wc.getURL())
+  await ready()
+  assert.equal((await run("desktop.request('load')")).data.invoices.length,3)
+  await new Promise(resolve=>setTimeout(resolve,350))
+  fs.writeFileSync(path.resolve('build/dashboard.png'),(await wc.capturePage()).toPNG())
+  assert.deepEqual(errors,[])
+  console.log('PASS isolated SQLite, navigation, sales, inventory, invoices, quotes, expenses, reports, Excel, PDF, restart')
+  app.exit(0)
+ }
+ wc.once('did-finish-load',()=>check().catch(fail))
+})
+require(path.join(root,'main','index.cjs'))
