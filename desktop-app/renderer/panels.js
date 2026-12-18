@@ -118,6 +118,8 @@ function inventory(card,bar) {
     panelSummary(summary,[['Products',items.length],['Units',items.reduce((s,p)=>s+p.stock,0)],
       ['At or below threshold',items.filter(i=>i.stock<=i.threshold).length]]);
     list(table,head,rows,(cell,item)=>{
+      cell.parentElement.className='stock-row'
+      Array.from(cell.parentElement.cells).forEach((td,i)=>td.dataset.label=head[i]||'')
       action(cell,'History',()=>inspect(item));
       action(cell,'Adjust',()=>adjust(item));
       action(cell,'Edit',()=>{

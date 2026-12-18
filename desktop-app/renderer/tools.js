@@ -105,6 +105,13 @@ function exportsFor(bar,name,head,rows) {
     printOptions();
   });
 }
+function emptyModule(parent,icon,title,description){
+ const box=add(parent,'div','');box.className='module-empty'
+ const image=add(box,'img','');image.src=icon+'.svg';image.alt=''
+ add(box,'h2',title)
+ add(box,'p',description)
+ return box
+}
 function showPage() {
   disposeCharts()
   chromeUI();
@@ -112,7 +119,7 @@ function showPage() {
   panel.hidden = page === 'Invoices';
   for (const button of document.querySelectorAll('nav button')) button.classList.toggle('active',button.dataset.page === page);
   if (page === 'Invoices') return;
-  panel.replaceChildren();
+  panel.replaceChildren();panel.scrollTop=0;panel.dataset.view=page;
   if(special())return;
   const bar = add(panel,'div',''); bar.className = 'bar';
   add(bar,'h1',display(page));
@@ -133,9 +140,11 @@ function showPage() {
   } else {
     const name = page;
     const fields = schemas[name];
-    action(bar,'+ '+labels[name],()=>editRecord(name),true);
-    const input = add(card,'input','');
-    input.placeholder = 'Search '+name.toLowerCase();
+    const create=action(bar,'+ '+labels[name],()=>editRecord(name),true);
+    const toolbar=add(card,'div','');toolbar.className='bar record-tools'
+    const input = add(toolbar,'input','');
+    input.type='search';input.placeholder = 'Search '+display(name).toLowerCase();
+    const count=add(toolbar,'span','');
     input.value = query;
     input.oninput = () => {query=input.value;draw();};
     const target = add(card,'div','');
@@ -146,10 +155,21 @@ function showPage() {
         return [item,row];
       }).filter(([,row])=>row.join(' ').toLowerCase().includes(query.toLowerCase()));
     }
-    action(bar,'Excel',()=>excel(name,head,filtered().map(r=>r[1])));
+    action(toolbar,'Excel',()=>excel(name,head,filtered().map(r=>r[1])));
     function draw() {
       target.replaceChildren();
-      list(target,head,filtered(),(cell,item)=>{
+      const matches=filtered()
+      count.textContent=matches.length+' of '+records(name).length
+      toolbar.hidden=!records(name).length
+      create.hidden=toolbar.hidden
+      if(!matches.length){
+        const box=emptyModule(target,icons[pages.indexOf(name)],query?'No matches':'No '+(name==='Accounting'?'journal entries':display(name).toLowerCase())+' yet',
+          query?'Try another search.':'Add your first '+labels[name]+' to '+(name==='Accounting'?'the journal.':'this workspace.'))
+        if(query)action(box,'Clear search',()=>{input.value=query='';draw();input.focus()})
+        else action(box,'+ '+labels[name],()=>editRecord(name),true)
+        return
+      }
+      list(target,head,matches,(cell,item)=>{
         if(item.converted) return add(cell,'span',item.converted);
         if(name==='Quotes') action(cell,'Invoice',()=>convert(item));
         action(cell,'Edit',()=>editRecord(name,item));

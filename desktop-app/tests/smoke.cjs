@@ -99,7 +99,8 @@ app.once('browser-window-created',(_,win)=>{
   await run("[...document.querySelectorAll('#utility button')].find(b=>b.textContent==='Save PDF…').click()")
   for(let i=0;i<100&&(!fs.existsSync(invoice)||fs.statSync(invoice).size<4);i++)await new Promise(r=>setTimeout(r,50))
   assert.equal(fs.readFileSync(invoice).subarray(0,4).toString(),'%PDF')
-  await run("document.querySelector('#utility').close();choose('Print filtered')")
+  for(let i=0;i<100&&await run("document.querySelector('#utility').open");i++)await new Promise(r=>setTimeout(r,50))
+  await run("choose('Print filtered')")
   async function waitProof(){
    for(let i=0;i<150;i++){
     if(await run("!!document.querySelector('.print-proof canvas[data-ready]')"))return
@@ -127,6 +128,20 @@ app.once('browser-window-created',(_,win)=>{
   fs.writeFileSync(path.resolve('build/dashboard.png'),(await wc.capturePage()).toPNG())
   if(process.env.VISUAL)await require('./visual.cjs')(win,run)
   await run("document.querySelector('nav [data-page=Overview]').click()")
+  await run("document.querySelector('nav [data-page=\"Profit split\"]').click()")
+  assert.equal(await run(`(()=>{
+   const [profit,share]=document.querySelectorAll('.tool-grid input')
+   profit.value='250';share.value='40';share.dispatchEvent(new Event('input'))
+   return document.querySelector('.tool-output strong').textContent
+  })()`),Number(100).toLocaleString(undefined,{minimumFractionDigits:2}))
+  win.webContents.send('command','Labels')
+  for(let i=0;i<60&&!await run("!!document.querySelector('[data-tool=Labels]')");i++)await new Promise(r=>setTimeout(r,50))
+  await run("document.querySelector('.tool-grid input').value='SKU123';document.querySelector('.tool-grid .bar button').click()")
+  assert(await run("document.querySelector('.tool-output canvas').width>0"))
+  await run("document.querySelector('.tool-grid .bar button:nth-child(2)').click()")
+  assert(await run("document.querySelector('.tool-output canvas').width===230"))
+  await run("document.querySelector('.tool-grid input').dispatchEvent(new Event('input'))")
+  assert(await run("!document.querySelector('.tool-output canvas')"))
   const backup=path.join(dir,'recovery.blizflow')
   dialog.showSaveDialog=async()=>({canceled:false,filePath:backup})
   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[backup]})

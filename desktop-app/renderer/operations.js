@@ -74,7 +74,7 @@ function operations(name,card,bar) {
     content.replaceChildren();
     content.className='';
     if(!rows.length){
-      add(content,'p',all.length?'No matching records. Try another stage or deadline.':'Create your first '+labels[name]+' to start tracking progress.');
+      emptyModule(content,icons[pages.indexOf(name)],all.length?'No matches':'No '+labels[name]+'s yet',all.length?'Try another stage or deadline.':'Use + '+labels[name]+' above to start tracking progress.');
       return;
     }
     if(mode.value==='Table'){
