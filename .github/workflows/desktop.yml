@@ -1,0 +1,52 @@
+name: BlizFlow Windows desktop
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'desktop-app/**'
+      - '.github/workflows/desktop.yml'
+    tags:
+      - 'v*'
+    branches:
+      - 'feature/desktop-app'
+      - 'main'
+  pull_request:
+    paths:
+      - 'desktop-app/**'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          architecture: x64
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      - name: Validate desktop version on tags
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $version = (Get-Content desktop-app/package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Tag must match desktop version v$version" }
+      - name: Install, audit, test, package, smoke test and checksum
+        shell: pwsh
+        run: ./desktop-app/scripts/release.ps1
+      - name: Retain verified release files for manual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-windows-x64-${{ github.sha }}
+          path: desktop-app/dist/release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -1,0 +1,29 @@
+.settings-center .settings-choices {
+ display:flex; flex-wrap:wrap; gap:6px; padding-bottom:var(--gap);
+ border-bottom:1px solid var(--border)
+}
+.settings-center .settings-choices button {
+ display:inline-flex; align-items:center; gap:7px; box-shadow:none;
+ border-color:transparent; color:var(--secondary); padding:8px 11px
+}
+.settings-center .settings-choices button[aria-pressed=true] {
+ background:var(--tint); color:var(--primary); font-weight:650
+}
+.settings-content {padding-top:calc(var(--gap) + 4px)}
+.settings-item,.settings-setup {
+ display:flex; align-items:center; justify-content:space-between;
+ gap:var(--gap); padding:calc(var(--gap) + 4px) 0; flex-wrap:wrap
+}
+.settings-item + .settings-item {border-top:1px solid var(--border)}
+.settings-item>div:first-child,.settings-setup p {flex:1 1 265px; min-width:0}
+.settings-item h3 {margin:0; font-size:1.03em; font-weight:620; overflow-wrap:anywhere}
+.settings-item p,.settings-setup p {
+ margin:4px 0 0; line-height:1.55; overflow-wrap:anywhere; white-space:pre-line; max-width:68ch
+}
+.settings-buttons {display:flex; flex-wrap:wrap; gap:8px}
+.settings-setup {
+ margin-top:var(--gap); background:var(--tint); border-radius:var(--radius);
+ padding:var(--gap)
+}
+.settings-setup p {color:var(--foreground); margin:0}
+@media print {.settings-choices,.settings-buttons,.settings-setup{display:none}}

@@ -85,3 +85,15 @@ test("renaming a record on the website cannot duplicate it on desktop", () => {
   assert.deepEqual(result.data.clients, ["M"]);
   assert.ok(result.conflicts.length);
 });
+test('A remote edit cannot rewrite a fulfilled order amount, but payment updates remain compatible',()=>{
+ const linked=structuredClone(seed)
+ linked.data.invoices[0].orderId='order-id'
+ const elsewhere=remote()
+ elsewhere.invoices[0].value.amount=75
+ const result=plan(linked,'user',elsewhere)
+ assert.equal(result.data.invoices[0].amount,30)
+ assert.equal(result.conflicts.length,1)
+ const payment=remote()
+ payment.invoices[0].value.paid=true
+ assert.equal(plan(linked,'user',payment).data.invoices[0].paid,true)
+})

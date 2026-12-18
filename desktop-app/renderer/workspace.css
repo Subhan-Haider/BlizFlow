@@ -190,3 +190,41 @@ dialog.invoice-editor{width:min(720px,95vw)}
 .report-pair .plot{grid-template-columns:repeat(3,1fr)}
 .report-empty{padding:26px 12px;border-radius:10px;text-align:center;background:var(--background)}
 @media(max-width:1190px){.report-pair{grid-template-columns:minmax(0,1fr)}}
+
+.preview{padding:14px;max-height:38vh;overflow:auto;background:white;color:#101e2c;margin:12px auto;border:1px solid var(--border);border-radius:8px}
+.preview p,.preview th{color:#405267;background:white}
+#utility:has(.preview){width:min(760px,94vw)}
+summary{cursor:pointer;color:var(--primary)}
+@media print{body:has(dialog[open]) article{display:block!important;visibility:visible}}
+
+.revenue-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:19px}
+.revenue-bars button{padding:0;box-shadow:none;border:0;background:transparent;display:grid;gap:5px;min-width:0}
+.revenue-bars span{font-size:11px;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.revenue-bars button>div{display:flex;align-items:end;justify-content:center;height:110px;background:repeating-linear-gradient(0deg,var(--border) 0 1px,transparent 1px 27px)}
+.revenue-bars button>div>div{width:54%;background:var(--primary);border-radius:5px 5px 0 0}
+.revenue-bars button:disabled{opacity:1;color:var(--secondary)}
+.report-pair td:first-child{text-align:left;min-width:90px}
+.report-pair td button:first-child{border:0;padding:2px;box-shadow:none}
+.report-pair td:nth-child(3){color:var(--primary)}
+#invoices .panel .bar{flex-wrap:wrap}
+#invoices .panel .bar h2{min-width:100px}
+#invoices .panel .bar input{flex:1;min-width:154px}
+#invoices tbody td:nth-child(1),#invoices tbody td:nth-child(3),#invoices tbody td:nth-child(5){white-space:nowrap;min-width:max-content}
+#invoices td:last-child{min-width:143px}
+#invoices .panel{overflow:auto}
+#invoices .panel table{margin-top:16px}
+#invoices .panel .bar:last-child{margin-top:12px;justify-content:end}
+#invoices .columns b{font-size:1.42em}
+#utility .preview table{font-size:12px}
+dialog .actions{position:sticky;bottom:-24px;background:var(--card);padding:14px 0}
+@media (max-width:1040px) {
+ .bar{flex-wrap:wrap}
+ #menus button{font-size:11px;padding:4px 6px}
+ #invoices td button{padding:6px}
+ #invoices td:last-child{min-width:124px}
+ #invoices table{font-size:12px}
+ #invoices .columns b{font-size:1.15em}
+ .metrics b{font-size:1.18em;overflow-wrap:anywhere}
+ .metrics>button:after{display:none}
+ #invoices .panel .bar h2{flex-basis:100%}
+}

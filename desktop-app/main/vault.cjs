@@ -42,6 +42,7 @@ const fields = {
   Projects: "title client due stage",
   Tasks: "title project due stage",
   Notes: "title details",
+  HeldSales: "title",
 };
 const str = (s) => typeof s === "string" && s.length <= 5000;
 const filled = (s) => str(s) && !!s.trim();
@@ -76,6 +77,8 @@ function validateInvoice(i) {
       typeof i.paid === "boolean",
     "Invalid invoice",
   );
+  if(i.cashCents!==undefined)
+    ensure(filled(i.saleId)&&integer(i.cashCents)&&i.cashCents>=Math.round(i.amount*100),"Invalid cash received")
   if (i.stockMoves !== undefined) {
     unique(i.stockMoves, "sku");
     ensure(
@@ -100,6 +103,14 @@ function validateInvoice(i) {
       ),
     "Invalid invoice lines",
   );
+  if(i.lines.some(line=>line.sku!==undefined)){
+    const expected=new Map()
+    for(const line of i.lines)if(line.sku!==undefined){
+      ensure(filled(line.sku),'Invalid invoice SKU')
+      expected.set(line.sku,(expected.get(line.sku)||0)+line.quantity)
+    }
+    ensure(i.stockMoves?.length===expected.size&&i.stockMoves.every(m=>expected.get(m.sku)===m.quantity),'Invoice stock movements do not match items')
+  }
   const subtotal = i.lines.reduce(
     (n, l) => n + Math.round(l.price * 100) * l.quantity,
     0,
@@ -132,6 +143,7 @@ function validate(d) {
   ensure(
     d && str(d.business) && Array.isArray(d.clients) && d.clients.every(filled),
   );
+  const catalog=new Map((Array.isArray(d.Inventory)?d.Inventory:[]).map(p=>[p?.sku,p]))
   unique(d.clients);
   unique(d.invoices, "number");
   d.invoices.forEach(validateInvoice);
@@ -195,6 +207,18 @@ function validate(d) {
         ].includes(name)
       )
         ensure(positive(row.amount) && filled(row.currency));
+      if(name==='Orders'&&row.invoiceNumber!==undefined){
+        ensure(['Shipped','Completed'].includes(row.stage)&&d.invoices.some(i=>i.number===row.invoiceNumber&&i.orderId===row.id&&i.amount===row.amount&&i.currency===row.currency),'Invalid order invoice')
+      }
+      if(name==="HeldSales"){
+        unique(row.items,"sku")
+        ensure(row.items.length>0&&row.items.length<=20&&row.items.every(line=>
+          filled(line.sku)&&catalog.get(line.sku)?.id===line.productId&&integer(line.quantity)&&line.quantity>0
+        ),"Invalid held sale")
+      }
+      if (["Orders","Expenses","Quotes","Deals"].includes(name)&&row.sku!==undefined){
+        ensure(filled(row.sku)&&integer(row.quantity)&&row.quantity>0&&catalog.get(row.sku)?.currency===row.currency,"Invalid product link")
+      }
       if (name === "Inventory")
         ensure(integer(row.stock) && integer(row.threshold));
     }
