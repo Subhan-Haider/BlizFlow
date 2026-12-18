@@ -51,7 +51,7 @@ async function deviceForm(root,output,invoices,chart){
   const orientation=select('Orientation',[['portrait','Portrait'],['landscape','Landscape']],(chart||settings.landscape)?'landscape':'portrait')
   const color=select('Printer output',[['color','Color'],['mono','Grayscale']],settings.color?'color':'mono')
   const background=select('Background graphics',[['on','Include'],['off','Omit']],settings.background?'on':'off')
-  if(!printers?.length)add(area,'p',printers?'Windows reported no installed printers. PDF export remains available.':'Printer discovery failed. PDF export remains available.')
+  if(!printers?.length)add(area,'p',printers?'The system reported no installed printers. PDF export remains available.':'Printer discovery failed. PDF export remains available.')
   else if(settings.printer&&printer.value!==settings.printer)add(area,'p','Saved printer unavailable. Choose another destination.')
   const read=action=>request('devices',{action,chart:action==='save'?undefined:chart,invoices:action==='save'?undefined:invoices,printer:printer.value,size:size.value,landscape:orientation.value==='landscape',color:color.value==='color',background:background.value==='on'})
   const actions=add(area,'div','');actions.className='device-actions'

@@ -23,7 +23,7 @@ app.once('browser-window-created',(_,win)=>{
  async function check(){
   await ready()
   assert.equal(await run('typeof require'),'undefined')
-  assert.equal(Menu.getApplicationMenu().items.length,8)
+  assert.equal(Menu.getApplicationMenu().items.length,process.platform==='darwin'?9:8)
   await run(`(()=>{
     window.alert=text=>{throw Error(text)}
     window.confirm=()=>true

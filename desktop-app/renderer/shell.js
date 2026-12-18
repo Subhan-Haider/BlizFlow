@@ -207,8 +207,8 @@ function preferences(){
   select.value=localStorage[key]||options[0]
   select.onchange=()=>{localStorage[key]=select.value;styleUI()}
  }
- const toggles={notifications:'Windows notifications',tray:'Show tray icon',lowPower:'Disable GPU acceleration after restart',checkUpdates:'Check GitHub releases on launch'}
- if(sessionInfo.installed)toggles.startup='Start at Windows sign-in'
+ const toggles={notifications:'Desktop notifications',tray:'Show tray icon',lowPower:'Disable GPU acceleration after restart',checkUpdates:'Check GitHub releases on launch'}
+ if(sessionInfo.installed)toggles.startup='Start at sign-in'
  for(const [key,label] of Object.entries(toggles)){
   const row=add(el,'label',label)
   const box=add(row,'input','')

@@ -8,7 +8,7 @@ function special(){
   for(const [title,content] of [
     ['Start a business','Use the business selector above the sidebar. Changes save locally, including new invoice drafts. Use Settings for business details, invoice footer and preferences.'],
     ['Record a sale','Add inventory with a unique SKU. In Point of Sale scan a SKU and press Enter. Only record payments already received. Unmarking a payment does not return stock.'],
-    ['Backups and migration','Backup saves an encrypted .blizflow file for the same Windows profile. Keep it outside this device. Restore accepts that file or an earlier BizFlow JSON backup. You can also drop a JSON backup here. Local and website data stay separate.'],
+    ['Backups and migration','Backup saves an encrypted .blizflow file for the same operating system user and key store. Keep a copy outside this device. Restore accepts that file or an earlier BizFlow JSON backup. You can also drop a JSON backup here. Local and website data stay separate.'],
     ['Shortcuts','Ctrl+K search · Ctrl+N invoice · Ctrl+P print · Ctrl+Shift+B backup · Ctrl+Alt+Z undo record · Ctrl+Alt+Y redo record · Ctrl+Shift+N new window · F11 fullscreen.'],
     ['Recover changes','Activity retains up to 20 saved revisions. To load the latest changes from another window, reselect the business.']
   ]){add(card,'h2',title);add(card,'p',content)}

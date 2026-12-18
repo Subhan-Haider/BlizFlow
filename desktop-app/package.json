@@ -55,6 +55,7 @@
     },
     "linux": {
       "icon": "assets/blizflow.png",
+      "executableName": "blizflow",
       "category": "Office",
       "target": ["AppImage", "tar.gz"],
       "artifactName": "BlizFlow-${version}-linux-${arch}.${ext}"

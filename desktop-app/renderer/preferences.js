@@ -67,7 +67,7 @@ function settingsCenter(card, bar) {
       ['Switch business', 'Switch business'], ['New business', 'New business'])
   }
   function desktopSettings() {
-    item('Appearance and Windows integration', 'Choose a theme, layout and text size. Configure notifications, tray and startup options. GPU changes apply after restart.',
+    item('Appearance and desktop integration', 'Choose a theme, layout and text size. Configure notifications, tray and startup options. GPU changes apply after restart.',
       ['Switch theme', 'Theme'])
     item('Connected devices', 'Review installed printers, displays and scanner input.',
       ['Hardware', 'Hardware'])
@@ -83,7 +83,7 @@ function settingsCenter(card, bar) {
       ['Review sync', 'Sync'])
   }
   function backups() {
-    item('Encrypted backup', 'Save a copy for this Windows profile. Keep a separate copy outside your working folder.',
+    item('Encrypted backup', 'Save a copy for this operating system user. Keep a separate copy outside your working folder.',
       ['Save backup', 'Backup', true], ['Open folder', () => $('#folder').click()])
     item('Restore a copy', 'Review an encrypted .blizflow file or an earlier JSON backup and import it as a separate business.',
       ['Choose backup', 'Restore'])
