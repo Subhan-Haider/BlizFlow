@@ -1,0 +1,8 @@
+.device-grid,.device-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:16px 0}
+.device-grid{grid-template-columns:minmax(140px,1fr) minmax(120px,2fr);border-block:1px solid var(--border);padding-block:16px}
+.device-grid dt{color:var(--secondary)}
+.device-grid dd{font-weight:550;margin:0;overflow-wrap:anywhere}
+.device-fields label{min-width:0;margin:0}
+.device-fields select{max-width:100%;width:100%}
+.device-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
+@media(max-width:700px){.device-fields{grid-template-columns:1fr}}
