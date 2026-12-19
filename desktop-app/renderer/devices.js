@@ -32,7 +32,6 @@ async function diagnostics(card){
   area.replaceChildren();deviceGrid(area,snapshot)
  }catch{area.textContent='Unable to read diagnostics. Try refreshing.'}
 }
-async function deviceForm(root,output){
 async function deviceForm(root,output,invoices,chart){
  const area=add(root,'section','Getting printer preferences…')
  try{
@@ -46,15 +45,6 @@ async function deviceForm(root,output,invoices,chart){
    if(el.selectedIndex<0)el.selectedIndex=0
    return el
   }
-  const printer=select('Preferred printer',[['','System default'],...(printers||[]).map(p=>[p.name,p.label+(p.default?' (default)':'')])],settings.printer)
-  const size=select('Paper size',['A4','Letter','Legal','A5'].map(s=>[s,s]),settings.size)
-  const orientation=select('Orientation',[['portrait','Portrait'],['landscape','Landscape']],settings.landscape?'landscape':'portrait')
-  const color=select('Printer output',[['color','Color'],['mono','Grayscale']],settings.color?'color':'mono')
-  const background=select('Background graphics',[['on','Include'],['off','Omit']],settings.background?'on':'off')
-  if(!printers?.length)add(area,'p',printers?'Windows reported no installed printers. PDF export remains available.':'Printer discovery failed. PDF export remains available.')
-  else if(printer.value!==settings.printer)add(area,'p','Saved printer unavailable. Using system default.')
-  const read=action=>request('devices',{action,printer:printer.value,size:size.value,landscape:orientation.value==='landscape',color:color.value==='color',background:background.value==='on'})
-  const actions=add(area,'div','');actions.className='device-actions'
   const preferred=settings.printer||''
   const printer=select(output?'Destination':'Preferred printer',[['',output?'Save to PDF':'System default'],...(printers||[]).map(p=>[p.name,p.label+(p.default?' (default)':'')])],output?preferred:settings.printer)
   const size=select('Paper size',['A4','Letter','Legal','A5'].map(s=>[s,s]),settings.size)
@@ -84,8 +74,6 @@ async function deviceForm(root,output,invoices,chart){
    }
   }
   if(output){
-   deviceAction(actions,'Windows print…',()=>printJob('print'))
-   deviceAction(actions,'Save PDF…',()=>printJob('pdf'),true)
    deviceAction(actions,'Print…',()=>printJob('print'),true)
    const print=actions.lastElementChild
    deviceAction(actions,'Save PDF…',()=>printJob('pdf'))
@@ -114,7 +102,6 @@ async function deviceForm(root,output,invoices,chart){
 function devices(card){
  card.replaceChildren()
  add(card,'h2','Printers and paper')
- add(card,'p','Windows confirms the final printer and supported paper sizes. Printer output color applies only to physical printing.')
  add(card,'p','Choose paper supported by your printer. Grayscale applies only to printed copies.')
  return deviceForm(card,false)
 }

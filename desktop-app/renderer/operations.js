@@ -27,11 +27,6 @@ function operations(name,card,bar) {
   const summary=add(card,'div','');
   const content=add(card,'div','');
   const heads=fields.map(field=>field[1]);
-  const cells=item=>fields.map(([key])=>item[key]);
-  function filtered(){
-    const term=search.value.trim().toLowerCase();
-    return all.filter(item=>{
-      if(term&&![item.title,item.client,item.project].some(s=>s?.toLowerCase().includes(term)))return false;
   const linked=['Orders','Deals'].includes(name)&&all.some(i=>i.sku)
   if(linked)heads.push('SKU','Units')
   const cells=item=>fields.map(([key])=>item[key]).concat(linked?[item.sku||'—',item.quantity||'—']:[])
@@ -51,8 +46,6 @@ function operations(name,card,bar) {
   action(bar,'+ '+labels[name],()=>editRecord(name),true);
   function move(item,target){
     if(!stages.includes(target)||item.stage===target)return;
-    const next=all.map(row=>row===item?{...row,stage:target}:row);
-    if(save({...db,[name]:next})){
     if(name==='Orders'&&item.invoiceNumber&& !['Shipped','Completed'].includes(target)){
       alert('This order is linked to '+item.invoiceNumber+'. Stock cannot be returned by changing the stage.')
       draw();return
@@ -77,8 +70,6 @@ function operations(name,card,bar) {
     moveTo.onchange=()=>move(item,moveTo.value);
     const buttons=add(parent,'div','');
     buttons.className='bar';
-    action(buttons,'Edit',()=>editRecord(name,item));
-    action(buttons,'Delete',()=>{
     if(name==='Orders'&&item.sku&&['Shipped','Completed'].includes(item.stage)){
       if(item.invoiceNumber){
         action(buttons,item.invoiceNumber,()=>{
@@ -111,7 +102,6 @@ function operations(name,card,bar) {
     content.replaceChildren();
     content.className='';
     if(!rows.length){
-      add(content,'p',all.length?'No matching records. Try another stage or deadline.':'Create your first '+labels[name]+' to start tracking progress.');
       emptyModule(content,icons[pages.indexOf(name)],all.length?'No matches':'No '+labels[name]+'s yet',all.length?'Try another stage or deadline.':'Use + '+labels[name]+' above to start tracking progress.');
       return;
     }
