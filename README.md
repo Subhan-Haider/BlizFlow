@@ -1,6 +1,34 @@
-# BizFlow
+# BlizFlow
 
-BizFlow is a business management app for invoicing, client records, inventory, and point of sale. It also brings expenses, projects, reports, and team access into one workspace.
+BlizFlow is a business management app for invoicing, client records, inventory, and point of sale. It also brings expenses, projects, reports, and team access into one workspace.
+
+## Get BlizFlow Desktop
+
+[Download from the Microsoft Store](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
+
+BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
+
+## Website previews
+
+Explore the web workspace through these existing product previews.
+
+[![BlizFlow web dashboard](public/preview-dashboard.png)](public/preview-dashboard.png)
+
+| Invoice preview | Point of sale |
+| --- | --- |
+| [<img src="public/preview-invoice.png" width="400" alt="Web invoice preview">](public/preview-invoice.png) | [<img src="public/preview-pos.png" width="400" alt="Web point of sale preview">](public/preview-pos.png) |
+
+## Desktop screenshots
+
+The screenshots use an isolated workspace with fictional sample records.
+
+[![BlizFlow Desktop dashboard](desktop-app/store-assets/screenshots/01-Dashboard.png)](desktop-app/store-assets/screenshots/01-Dashboard.png)
+
+| Invoices | Inventory |
+| --- | --- |
+| [<img src="desktop-app/store-assets/screenshots/02-Invoices.png" width="400" alt="Invoice management">](desktop-app/store-assets/screenshots/02-Invoices.png) | [<img src="desktop-app/store-assets/screenshots/03-Inventory.png" width="400" alt="Inventory management">](desktop-app/store-assets/screenshots/03-Inventory.png) |
+| **Point of sale** | **Reports** |
+| [<img src="desktop-app/store-assets/screenshots/04-Point-of-Sale.png" width="400" alt="Point of sale workspace">](desktop-app/store-assets/screenshots/04-Point-of-Sale.png) | [<img src="desktop-app/store-assets/screenshots/05-Reports.png" width="400" alt="Business reports">](desktop-app/store-assets/screenshots/05-Reports.png) |
 
 ## Features
 
@@ -14,8 +42,8 @@ BizFlow is a business management app for invoicing, client records, inventory, a
 Use Node.js 22 or 24 with npm.
 
 ```bash
-git clone https://github.com/Subhan-Haider/BlizFlow-8v.git
-cd BlizFlow-8v
+git clone https://github.com/Subhan-Haider/BlizFlow.git
+cd BlizFlow
 npm ci
 ```
 
@@ -44,7 +72,7 @@ Open [http://localhost:3000](http://localhost:3000). The development server uses
 
 ### Email delivery with MailAPI
 
-BizFlow uses MailAPI to send invoice emails, POS receipts, password reset links, and email verification codes. [MailAPI on GitHub](https://github.com/Subhan-Haider/MailAPI)
+BlizFlow uses MailAPI to send invoice emails, POS receipts, password reset links, and email verification codes. [MailAPI on GitHub](https://github.com/Subhan-Haider/MailAPI)
 
 Set `MAILHUB_API_KEY` in `.env.local` for local testing and in the server environment for production. Keep the key out of client-side code and source control.
 
@@ -70,7 +98,7 @@ On Windows, with Android SDK 36, build tools 36.0.0, and a JDK installed, you ca
 & .\android-app\build-apk.ps1
 ```
 
-The APK is written to `android-app/build/outputs/BizFlow-Android-debug.apk`. Accounts with two-factor authentication require the BizFlow server to have its two-factor endpoint deployed. The default server is the current BizFlow host. Use `-Server` on the script, or `-PblizflowServer` with Gradle, to build for another deployed BizFlow origin.
+The APK is written to `android-app/build/outputs/BizFlow-Android-debug.apk`. Accounts with two-factor authentication require the BlizFlow server to have its two-factor endpoint deployed. The default server is the current BlizFlow host. Use `-Server` on the script, or `-PblizflowServer` with Gradle, to build for another deployed BlizFlow origin.
 
 | Command | Purpose |
 | --- | --- |
