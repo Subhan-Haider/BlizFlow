@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { checksumMap } = require('./prepare-release.cjs')
+const { hashFile } = require('./stage-updates.cjs')
 
 function verifyAssets(dir, release) {
   const sums = checksumMap(dir)
@@ -10,7 +11,8 @@ function verifyAssets(dir, release) {
   for (const name of names) {
     const asset = assets.get(name)
     if (!asset || asset.state !== 'uploaded' || asset.size !== fs.statSync(path.join(dir, name)).size) throw Error('Missing or incomplete asset: ' + name)
-    if (name !== 'SHA256SUMS.txt' && (!sums.has(name) || asset.digest !== 'sha256:' + sums.get(name))) throw Error('Remote checksum mismatch: ' + name)
+    const digest = name === 'SHA256SUMS.txt' ? hashFile(path.join(dir, name), 'sha256', 'hex') : sums.get(name)
+    if (!digest || asset.digest !== 'sha256:' + digest) throw Error('Remote checksum mismatch: ' + name)
   }
 }
 if (require.main === module) {
