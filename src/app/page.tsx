@@ -1,7 +1,7 @@
 import { ProductPreview } from '@/components/ProductPreview';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Boxes, FileText, Github, Users } from 'lucide-react';
+import { ArrowRight, Boxes, FileText, Github, Monitor, Users } from 'lucide-react';
 import { Footer } from '@/components/Footer';
 import { PublicHeader } from '@/components/PublicHeader';
 import { PublicAccountLink } from '@/components/PublicAccountLink';
@@ -47,6 +47,13 @@ export default function HomePage() {
             >
               <ArrowRight aria-hidden="true" size={16} />
             </PublicAccountLink>
+            <a
+              href="https://apps.microsoft.com/detail/9N13KJF9SCTV?hl=en-us&gl=CA&ocid=pdpshare"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+            >
+              <Monitor aria-hidden="true" size={17} />
+              Get it on Microsoft Store
+            </a>
             <Link href="#preview" className="inline-flex min-h-11 items-center text-sm font-semibold text-stone-700 underline decoration-stone-400 underline-offset-4 hover:text-stone-950">
               Preview workspace
             </Link>
