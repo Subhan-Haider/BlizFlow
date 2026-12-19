@@ -16,6 +16,7 @@
     "release:unix": "npm run prepare:ui && node scripts/release-unix.cjs",
     "test:charts": "node scripts/build.cjs && electron tests/chart-native.cjs && electron tests/smoke.cjs",
     "test:pdf": "node scripts/build.cjs && electron tests/pdf-parity.cjs",
+    "test:updates:live": "node scripts/test-update-live.cjs",
     "smoke": "electron tests/smoke.cjs"
   },
   "devDependencies": {
