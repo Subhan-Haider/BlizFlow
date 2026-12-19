@@ -8,14 +8,15 @@ BlizFlow is a business management app for invoicing, client records, inventory, 
 
 ## Get BlizFlow Desktop
 
-<a href="https://get.microsoft.com/installer/download/9n13kjf9sctv?referrer=appbadge" target="_self">
-  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft" />
-</a>
+BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace.
 
-[Microsoft Store listing](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
-
-BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
-
+<p align="center">
+  <a href="https://get.microsoft.com/installer/download/9n13kjf9sctv?referrer=appbadge">
+    <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Download from the Microsoft Store" />
+  </a>
+  <br />
+  <sub><a href="https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&amp;gl=CA&amp;ocid=pdpshare">Store listing</a> · <a href="https://github.com/Subhan-Haider/BlizFlow/releases">GitHub releases</a> · <a href="https://github.com/Subhan-Haider/BlizFlow/blob/main/desktop-app/README.md">Desktop guide</a></sub>
+</p>
 
 ## Website previews
 
