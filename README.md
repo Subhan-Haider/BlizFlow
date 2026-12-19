@@ -4,7 +4,11 @@ BlizFlow is a business management app for invoicing, client records, inventory, 
 
 ## Get BlizFlow Desktop
 
-[Download from the Microsoft Store](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
+<a href="https://get.microsoft.com/installer/download/9n13kjf9sctv?referrer=appbadge" target="_self">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft" />
+</a>
+
+[Microsoft Store listing](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
 
 BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
 
