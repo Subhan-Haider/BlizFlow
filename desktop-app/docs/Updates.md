@@ -14,12 +14,12 @@ node scripts/update-key.cjs export-ci | gh secret set BLIZFLOW_UPDATE_SIGNING_KE
 
 This sends the private key to the repository secret store. Review the repository and access controls before running it. Do not paste the output into chat. macOS tagged builds also require `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID` secrets for signing and notarization. Protect release tags and restrict access to signing secrets. For approval gates, associate the workflow jobs with a protected GitHub environment.
 
-## Prepare a release
+## Automatic releases
 
-1. Update the desktop version and changelog. Run tests and build on each target platform.
-2. With authorization, create and push the matching `vX.Y.Z` tag. Tagged workflow builds sign update manifests. The workflow does not publish releases.
-3. Download and extract the complete Windows artifact and each Unix artifact into one directory. From `desktop-app`, run `node scripts/assemble-updates.cjs <extracted-directory> <new-output-directory>` to verify and assemble the update assets. This requires the same version and public key as the build.
-4. With explicit publishing approval, create the GitHub release with the matching tag and upload all assembled files, including YAML, signatures and blockmaps. Add other distribution files separately if desired. Publish the release only after verifying the assets.
-5. Test an older installed build against a signed newer release on each platform. macOS requires a properly signed and notarized application. Linux AppImages must be writable by the user.
+Update `desktop-app/package.json`, its lockfile and `CHANGELOG.md` for each stable version. After the change reaches `main` in `Subhan-Haider/BlizFlow`, the Desktop workflow builds and tests Windows, Linux and both macOS architectures. If the version is newer than all existing stable tags, it signs the update manifests, verifies the assembled assets, creates the matching `vX.Y.Z` tag and publishes the GitHub release. Existing releases and tags are never replaced. Feature branches, pull requests and forks only build artifacts. An explicitly pushed matching version tag also runs the release workflow.
+
+The workflow needs repository Actions write permission and the `BLIZFLOW_UPDATE_SIGNING_KEY` secret. The macOS signing secrets are optional for packaging, but Developer ID signing and notarization are required for macOS self-updates. Without those secrets the macOS packages are unsigned and may be restricted by Gatekeeper. Windows signing requires separately configured publisher credentials. Release publication waits for every build and verifies GitHub's asset digests. A failed upload can be retried from the workflow run while its artifacts remain available.
+
+Test an older installed build against a signed newer release on each platform. Linux AppImages must be writable by the user. Store, MSI, portable and tar.gz editions use their original distribution channels.
 
 No update is installed from an unsigned manifest. A missing or invalid signature, missing release metadata, or a network failure leaves the existing app in place. Key rotation requires a trusted update carrying the new public key before retiring the old signing key.
