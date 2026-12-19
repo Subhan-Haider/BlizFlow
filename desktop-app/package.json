@@ -3,7 +3,7 @@
   "productName": "BlizFlow",
   "description": "BlizFlow Desktop business workspace",
   "author": "Subhan Haider",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "license": "MIT",
   "main": "main/index.cjs",

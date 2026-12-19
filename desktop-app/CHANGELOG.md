@@ -1,3 +1,8 @@
+# 2.3.0 · Update verification
+
+- Added an isolated live test for the signed GitHub update feed and installer checksum.
+- This release provides a newer version for testing automatic updates from 2.2.0.
+
 # 2.2.0 · Desktop updates
 
 - Added automatic background downloads and installation on exit for supported editions.
