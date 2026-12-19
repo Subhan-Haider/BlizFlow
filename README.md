@@ -8,6 +8,16 @@ BlizFlow is a business management app for invoicing, client records, inventory, 
 
 BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
 
+## Website previews
+
+Explore the web workspace through these existing product previews.
+
+[![BlizFlow web dashboard](public/preview-dashboard.png)](public/preview-dashboard.png)
+
+| Invoice preview | Point of sale |
+| --- | --- |
+| [<img src="public/preview-invoice.png" width="400" alt="Web invoice preview">](public/preview-invoice.png) | [<img src="public/preview-pos.png" width="400" alt="Web point of sale preview">](public/preview-pos.png) |
+
 ## Desktop screenshots
 
 The screenshots use an isolated workspace with fictional sample records.
