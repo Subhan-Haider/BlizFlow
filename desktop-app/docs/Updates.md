@@ -22,4 +22,6 @@ The workflow needs repository Actions write permission and the `BLIZFLOW_UPDATE_
 
 Test an older installed build against a signed newer release on each platform. Linux AppImages must be writable by the user. Store, MSI, portable and tar.gz editions use their original distribution channels.
 
+On Windows x64, `npm run test:updates:live` checks the live GitHub feed and verifies its signed manifest in an isolated Electron process. Add `-- --download` to download and checksum the installer without installing it. The temporary cache is removed after the test. This test requires internet access and downloads the full installer when requested.
+
 No update is installed from an unsigned manifest. A missing or invalid signature, missing release metadata, or a network failure leaves the existing app in place. Key rotation requires a trusted update carrying the new public key before retiring the old signing key.
