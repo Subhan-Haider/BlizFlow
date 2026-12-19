@@ -20,7 +20,25 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Determine whether this is a new stable release
+        id: plan
+        run: node desktop-app/scripts/release-plan.cjs
+
   unix:
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
@@ -70,10 +88,10 @@ jobs:
           sudo apt-get install -y gnome-keyring libsecret-1-0 xvfb dbus-x11
           dbus-run-session -- xvfb-run -a bash scripts/smoke-linux.sh
       - name: Build native packages
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') || matrix.platform != 'mac' }}
+        if: ${{ needs.plan.outputs.publish != 'true' || matrix.platform != 'mac' }}
         run: node scripts/release-unix.cjs
-      - name: Build signed macOS release packages
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'mac' }}
+      - name: Build macOS release packages
+        if: ${{ needs.plan.outputs.publish == 'true' && matrix.platform == 'mac' }}
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
@@ -81,10 +99,14 @@ jobs:
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$APPLE_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" && test -n "$APPLE_TEAM_ID" || { echo 'macOS signing and notarization secrets are required'; exit 1; }
+          if [ -z "$CSC_LINK$CSC_KEY_PASSWORD$APPLE_ID$APPLE_APP_SPECIFIC_PASSWORD$APPLE_TEAM_ID" ]; then
+            echo '::warning::macOS signing credentials are not configured. Packages will be unsigned and cannot self-update.'
+          elif [ -z "$CSC_LINK" ] || [ -z "$CSC_KEY_PASSWORD" ] || [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PASSWORD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo 'Incomplete macOS signing credentials'; exit 1
+          fi
           node scripts/release-unix.cjs
       - name: Sign update manifest
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: needs.plan.outputs.publish == 'true'
         env:
           BLIZFLOW_UPDATE_SIGNING_KEY: ${{ secrets.BLIZFLOW_UPDATE_SIGNING_KEY }}
         run: |
@@ -103,6 +125,7 @@ jobs:
           compression-level: 0
           retention-days: 14
   windows:
+    needs: plan
     runs-on: windows-2025
     timeout-minutes: 45
     steps:
@@ -125,7 +148,7 @@ jobs:
         shell: pwsh
         run: ./desktop-app/scripts/release.ps1
       - name: Sign update manifest
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: needs.plan.outputs.publish == 'true'
         shell: pwsh
         env:
           BLIZFLOW_UPDATE_SIGNING_KEY: ${{ secrets.BLIZFLOW_UPDATE_SIGNING_KEY }}
@@ -169,3 +192,49 @@ jobs:
           Extract the downloaded archive before running the executable. The full release artifact includes MSI, documentation and SHA-256 checksums.
           Packages are unsigned unless publisher signing is configured.
           "@ >> $env:GITHUB_STEP_SUMMARY
+
+  publish:
+    needs: [plan, unix, windows]
+    if: ${{ needs.plan.outputs.publish == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: blizflow-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      - name: Install release verification dependencies
+        working-directory: desktop-app
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlizFlow-windows-x64-${{ github.sha }}
+          path: release-input/windows
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlizFlow-linux-x64
+          path: release-input/linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlizFlow-mac-arm64
+          path: release-input/mac-arm64
+      - uses: actions/download-artifact@v4
+        with:
+          name: BlizFlow-mac-x64
+          path: release-input/mac-x64
+      - name: Verify and assemble release assets
+        run: node desktop-app/scripts/prepare-release.cjs release-input release-assets
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: bash desktop-app/scripts/publish-release.sh
