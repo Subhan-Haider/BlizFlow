@@ -14,9 +14,13 @@ fi
 tag_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$RELEASE_TAG" --jq .sha)
 [[ "$tag_sha" == "$RELEASE_SHA" ]] || { echo 'Existing tag points to a different commit'; exit 1; }
 
-if gh release view "$RELEASE_TAG" --json isDraft,body > "$temp/existing.json" 2>/dev/null; then
-  node -e 'const r=require(process.argv[1]); if (!r.isDraft || !r.body.includes("<!-- blizflow-auto-release -->")) throw Error("Refusing to replace an existing release")' "$temp/existing.json"
-else
+# Draft releases may not be returned by the release-by-tag endpoint. Resolve
+# their IDs from the authenticated release list for verification and publication.
+find_release_id() {
+  gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$RELEASE_TAG\") | .id"
+}
+release_id=$(find_release_id)
+if [[ -z "$release_id" ]]; then
   {
     echo '<!-- blizflow-auto-release -->'
     echo "# BlizFlow $RELEASE_TAG"
@@ -25,13 +29,21 @@ else
     echo
     echo 'Verify downloads with SHA256SUMS.txt. macOS automatic updates require a Developer ID signed and notarized build. Unsigned packages may show operating system warnings.'
   } > "$temp/notes.md"
-  gh release create "$RELEASE_TAG" --draft --verify-tag --title "BlizFlow $RELEASE_TAG" --notes-file "$temp/notes.md"
+  release_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+    -f "tag_name=$RELEASE_TAG" -f "target_commitish=$RELEASE_SHA" \
+    -f "name=BlizFlow $RELEASE_TAG" -F draft=true -F "body=@$temp/notes.md" --jq .id)
 fi
+[[ "$release_id" =~ ^[0-9]+$ ]] || { echo 'Invalid or ambiguous release ID'; exit 1; }
+release_endpoint="repos/$GITHUB_REPOSITORY/releases/$release_id"
+gh api "$release_endpoint" > "$temp/existing.json"
+node - "$temp/existing.json" "$RELEASE_TAG" <<'NODE'
+const r=require(process.argv[2]);
+if (r.tag_name!==process.argv[3] || !r.draft || !r.body?.includes('<!-- blizflow-auto-release -->')) throw Error('Refusing to replace an existing release');
+NODE
 
 gh release upload "$RELEASE_TAG" "$assets"/* --clobber
-gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" > "$temp/release.json"
+gh api "$release_endpoint" > "$temp/release.json"
 node "$GITHUB_WORKSPACE/desktop-app/scripts/verify-release.cjs" "$assets" "$temp/release.json"
-
 # Do not make an older build the latest release if a newer one finished first.
 if gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$temp/latest.json" 2>/dev/null; then
   node - "$temp/latest.json" "$RELEASE_TAG" "$GITHUB_WORKSPACE/desktop-app/scripts/release-plan.cjs" <<'NODE'
@@ -40,5 +52,5 @@ const latest=parseVersion(require(process.argv[2]).tag_name), current=parseVersi
 if (latest && compare(latest,current)>=0) throw Error('A newer or equal stable release already exists');
 NODE
 fi
-gh release edit "$RELEASE_TAG" --draft=false --latest
+gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=true > /dev/null
 echo "Published $RELEASE_TAG"
