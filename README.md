@@ -1,4 +1,8 @@
-# BlizFlow
+<p align="center">
+  <img src="desktop-app/assets/blizflow.png" width="96" height="96" alt="BlizFlow logo" />
+</p>
+
+<h1 align="center">BlizFlow</h1>
 
 BlizFlow is a business management app for invoicing, client records, inventory, and point of sale. It also brings expenses, projects, reports, and team access into one workspace.
 
