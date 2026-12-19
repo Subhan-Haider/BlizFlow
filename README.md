@@ -4,10 +4,30 @@ BlizFlow is a business management app for invoicing, client records, inventory, 
 
 ## Get BlizFlow Desktop
 
-[Download from the Microsoft Store](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
+<a href="https://get.microsoft.com/installer/download/9n13kjf9sctv?referrer=appbadge" target="_self">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft" />
+</a>
+
+[Microsoft Store listing](https://apps.microsoft.com/detail/9n13kjf9sctv?hl=en-US&gl=CA&ocid=pdpshare) · [GitHub releases](https://github.com/Subhan-Haider/BlizFlow/releases) · [Desktop guide](desktop-app/README.md)
 
 BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
 
+### Microsoft Store badge for websites
+
+GitHub README pages do not run scripts or custom elements, so the download badge above uses a linked image. For a website that supports JavaScript, Microsoft also provides this animated badge.
+
+```html
+<script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
+<ms-store-badge
+  productid="9n13kjf9sctv"
+  productname="BlizFlow"
+  window-mode="direct"
+  theme="auto"
+  size="large"
+  language="en-us"
+  animation="on">
+</ms-store-badge>
+```
 ## Website previews
 
 Explore the web workspace through these existing product previews.
