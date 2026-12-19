@@ -2,6 +2,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {stageUpdates,hashFile}=require('./stage-updates.cjs')
 const {unixArtifacts}=require('./unix-artifacts.cjs')
+const {signingEnvironment}=require('./signing-env.cjs')
 const {spawnSync}=require('node:child_process')
 const {version}=require('../package.json')
 
@@ -10,7 +11,7 @@ if(!['linux','darwin'].includes(platform)||!['x64','arm64'].includes(arch))throw
 const linux=platform==='linux'
 const targets=linux?['--linux','AppImage','tar.gz']:['--mac','dmg','zip']
 const result=spawnSync(process.execPath,['scripts/package.cjs',...targets,'--'+arch],{
- stdio:'inherit',env:{...process.env,CSC_IDENTITY_AUTO_DISCOVERY:process.env.CSC_LINK?'true':'false'}
+ stdio:'inherit',env:signingEnvironment(process.env,platform)
 })
 if(result.error)throw result.error
 if(result.status!==0)process.exit(result.status??1)
