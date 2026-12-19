@@ -12,22 +12,7 @@ BlizFlow is a business management app for invoicing, client records, inventory, 
 
 BlizFlow Desktop brings invoicing, inventory, point of sale, and reporting into a dedicated desktop workspace. See the desktop guide for platform requirements, installation options, and update behavior.
 
-### Microsoft Store badge for websites
 
-GitHub README pages do not run scripts or custom elements, so the download badge above uses a linked image. For a website that supports JavaScript, Microsoft also provides this animated badge.
-
-```html
-<script type="module" src="https://get.microsoft.com/badge/ms-store-badge.bundled.js"></script>
-<ms-store-badge
-  productid="9n13kjf9sctv"
-  productname="BlizFlow"
-  window-mode="direct"
-  theme="auto"
-  size="large"
-  language="en-us"
-  animation="on">
-</ms-store-badge>
-```
 ## Website previews
 
 Explore the web workspace through these existing product previews.
