@@ -321,7 +321,14 @@ async function dispatch(command){
    case 'Restore':{const data=await request('restore');if(data)acceptImport(data);return}
    case 'Split workspace':if(!await request('split'))alert('Split view needs at least 1800 logical pixels of screen width.');return
    case 'Diagnostics':case 'Hardware':case 'Labels':case 'Calculator':case 'Guide':return go(command)
-   case 'About':add(popup('BlizFlow Desktop'),'p','Version '+sessionInfo.version+' · © 2026 Subhan Haider · MIT. Third-party licenses are included with the release.');return
+   case 'About':{
+    const el=popup('BlizFlow Desktop')
+    add(el,'p','Version '+sessionInfo.version+' · © 2026 Subhan Haider · MIT. Third-party licenses are included with the release.')
+    const links=add(el,'div','');links.className='device-actions'
+    action(links,'About Subhan Haider',()=>request('aboutWebsite'))
+    action(links,'GitHub profile',()=>request('githubProfile'))
+    return
+   }
    case 'Check for updates':{
     const el=popup('Release check')
     const panel=add(el,'div','')

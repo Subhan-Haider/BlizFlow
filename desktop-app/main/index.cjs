@@ -260,6 +260,8 @@ async function setup(){
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
    case 'builds':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/actions/workflows/desktop.yml')
    case 'support':return shell.openExternal('https://support.subhanh.com/')
+   case 'aboutWebsite':return shell.openExternal('https://about.subhanh.com/')
+   case 'githubProfile':return shell.openExternal('https://github.com/Subhan-Haider')
   }
   throw Error('Unsupported action')
  })
