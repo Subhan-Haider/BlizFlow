@@ -97,6 +97,8 @@ function settingsCenter(card, bar) {
       ['Open diagnostics', 'Diagnostics'])
     item('BlizFlow Desktop ' + sessionInfo.version, 'Supported installations download verified updates automatically and install them on exit. Check here to restart sooner.',
       ['Check for updates', 'Check for updates'], ['About', 'About'])
+    item('BlizFlow Support', 'Open the support website in your browser.',
+      ['Open support website', () => request('support'), true])
   }
   action(bar, 'Preferences', () => dispatch('Preferences'))
   const last = categories.findIndex(([name]) => name === localStorage.getItem(key))

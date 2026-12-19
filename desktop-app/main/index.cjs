@@ -124,7 +124,7 @@ function menu(){
  menu('Tools',['Diagnostics','Calculator','Labels','Hardware','History','Alerts'].map(x=>action(x))),
  menu('Settings',[action('Settings'),action('Preferences','Ctrl+,'), action('Sync'),{label:'Online account',click:()=>account()}]),
  menu('Window',[{label:'New window',accelerator:'CommandOrControl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Cashier fullscreen (Esc to exit)',click:()=>{if(!active)return;command('Point of sale');active.setKiosk(true)}},{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
- menu('Help',[action('Guide','F1'),action('Check for updates'),action('About')])
+ menu('Help',[action('Guide','F1'),action('Check for updates'),{label:'BlizFlow Support',click:()=>shell.openExternal('https://support.subhanh.com/')},action('About')])
  ]))
 }
 async function setup(){
@@ -259,6 +259,7 @@ async function setup(){
    }
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
    case 'builds':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/actions/workflows/desktop.yml')
+   case 'support':return shell.openExternal('https://support.subhanh.com/')
   }
   throw Error('Unsupported action')
  })
