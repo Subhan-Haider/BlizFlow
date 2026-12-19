@@ -207,12 +207,12 @@ function preferences(){
   select.value=localStorage[key]||options[0]
   select.onchange=()=>{localStorage[key]=select.value;styleUI()}
  }
- const toggles={notifications:'Windows notifications',tray:'Show tray icon',lowPower:'Disable GPU acceleration after restart',checkUpdates:'Check GitHub releases on launch'}
- if(sessionInfo.installed)toggles.startup='Start at Windows sign-in'
+ const toggles={notifications:'Desktop notifications',tray:'Show tray icon',lowPower:'Disable GPU acceleration after restart',checkUpdates:'Automatically download verified updates'}
+ if(sessionInfo.installed)toggles.startup='Start at sign-in'
  for(const [key,label] of Object.entries(toggles)){
   const row=add(el,'label',label)
   const box=add(row,'input','')
-  box.type='checkbox';box.checked=!!sessionInfo.settings[key]
+  box.type='checkbox';box.checked=key==='checkUpdates'?sessionInfo.settings[key]!==false:!!sessionInfo.settings[key]
   box.onchange=async()=>{sessionInfo.settings=await request('preferences',{[key]:box.checked})}
  }
 }
@@ -264,6 +264,7 @@ async function dispatch(command){
    }
    notice('Newer version available · Reload to update');return}
   if(command==='backupError'){notice('Backup failed · Check storage');return}
+  if(command==='updateReady'){notice('Update ready · Restart to install');return}
   if($('dialog').open){if(command==='Save')$('form').requestSubmit();return}
   if(utility.open)utility.close()
   if(pages.includes(command))return go(command)
@@ -320,12 +321,51 @@ async function dispatch(command){
    case 'Restore':{const data=await request('restore');if(data)acceptImport(data);return}
    case 'Split workspace':if(!await request('split'))alert('Split view needs at least 1800 logical pixels of screen width.');return
    case 'Diagnostics':case 'Hardware':case 'Labels':case 'Calculator':case 'Guide':return go(command)
-   case 'About':add(popup('BlizFlow Desktop'),'p','Version '+sessionInfo.version+' · © 2026 Subhan Haider · MIT. Third-party licenses are included with the release.');return
+   case 'About':{
+    const el=popup('BlizFlow Desktop')
+    add(el,'p','Version '+sessionInfo.version+' · © 2026 Subhan Haider · MIT. Third-party licenses are included with the release.')
+    const links=add(el,'div','');links.className='device-actions'
+    action(links,'About Subhan Haider',()=>request('aboutWebsite'))
+    action(links,'GitHub profile',()=>request('githubProfile'))
+    return
+   }
    case 'Check for updates':{
     const el=popup('Release check')
-    el.textContent='Checking GitHub…'
-    try{el.textContent=await request('updates')}catch{el.textContent='Unable to check releases.'}
-    action(el,'View releases',()=>request('releases'));return
+    const panel=add(el,'div','')
+    function renderUpdate(result){
+     if(!panel.isConnected)return
+     panel.replaceChildren()
+     const messages={
+      'no-release':'No public desktop release has been published yet. Development builds may be available in GitHub Actions.',
+      newer:'A newer release is available: '+result.tag,
+      current:'Your installed version is up to date.',
+      ahead:'Your installed version is newer than the latest public release.',
+      'unknown-version':'Latest public release: '+result.tag+'. Its version could not be compared automatically.',
+      unavailable:result.reason,unsupported:result.reason,
+      idle:'Automatic updates are paused.',checking:'Checking GitHub…',
+      downloading:'Downloading verified update '+result.version+' · '+(result.percent||0)+'%',
+      downloaded:'Verified update '+result.version+' is ready. It will install when you restart or close BlizFlow.'
+     }
+     add(panel,'p',messages[result.status]||'Release status unavailable.')
+     add(panel,'p','Installed version · '+result.installed)
+     const actions=add(panel,'div','');actions.className='device-actions'
+     if(result.status==='downloaded')action(actions,'Restart and install',()=>request('installUpdate'),true)
+     if(result.status==='downloading'||result.status==='checking'){
+      setTimeout(async()=>{if(panel.isConnected&&utility.open){try{renderUpdate(await request('updateStatus'))}catch{}}},1000)
+     }else{
+      action(actions,'View releases',()=>request('releases'))
+      action(actions,'View build runs',()=>request('builds'))
+      action(actions,'Check again',check)
+     }
+    }
+    async function check(){
+     panel.replaceChildren()
+     add(panel,'p','Checking GitHub…')
+     let result
+     try{result=await request('updates')}catch{result={status:'unavailable',reason:'Could not check GitHub. Try again later.'}}
+     renderUpdate(result)
+    }
+    await check();return
    }
   }
  }catch(e){alert('Cannot complete operation. '+e.message)}
@@ -384,7 +424,7 @@ async function start(){
   action(el,'Sign in',()=>request('online'))
   action(el,'Register online',()=>request('online','register'))
   action(el,'Restore backup',()=>dispatch('Restore'))
- }else if(state.settings.checkUpdates)request('updates').then(notice).catch(()=>notice('Release check unavailable'))
+ }
 }
 window.addEventListener('unhandledrejection',()=>notice('Operation failed · Check your last change'))
 start().catch(e=>{ $('#splash').hidden=false;$('#splash p').textContent='Could not open workspace. '+e.message;action($('#splash'),'Retry',()=>location.reload())})

@@ -88,7 +88,7 @@ module.exports=async function handle(win,input,dir){
    win.webContents.print({...shared,color:cfg.color,deviceName:cfg.printer,silent:false},(ok,reason)=>{
   let mode=command
   if(command==='print'){
-   // The Windows dialog cannot preview Electron print jobs. Use our rendered
+   // The native dialog may not preview Electron print jobs. Use our rendered
    // proof, then explicitly confirm the destination before dispatching.
    if(!destination)throw Error('Select a printer first.')
    if(/Microsoft Print to PDF/i.test(destination.name))mode='pdf'
@@ -110,7 +110,7 @@ module.exports=async function handle(win,input,dir){
    target.print(output,(ok,reason)=>{
     if(ok)resolve({printed:true})
     else if(/cancel/i.test(reason))resolve({cancelled:true})
-    else reject(Error('Print failed. Check your Windows printer queue.'))
+    else reject(Error('Print failed. Check your system printer queue.'))
    })
   })
   throw Error('Unknown device action')

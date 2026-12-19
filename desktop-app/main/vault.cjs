@@ -246,13 +246,15 @@ function connect(dir) {
 async function openVault(dir, storage) {
   ensure(
     await storage.isAsyncEncryptionAvailable(),
-    "Operating system encryption unavailable",
+    process.platform === "linux"
+      ? "Start and unlock a Secret Service keyring, then reopen BlizFlow."
+      : "Operating system encryption unavailable",
   );
   if (
     process.platform === "linux" &&
     storage.getSelectedStorageBackend?.() === "basic_text"
   )
-    throw Error("Secure keyring required");
+    throw Error("A secure Linux keyring is required. Start and unlock a Secret Service keyring, then reopen BlizFlow.");
   const sqlite = connect(dir);
   try {
     const secret = sqlite.prepare("SELECT value FROM secret WHERE id=1").get();

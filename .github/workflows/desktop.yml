@@ -1,4 +1,4 @@
-name: BlizFlow Windows desktop
+name: BlizFlow Desktop
 
 on:
   workflow_dispatch:
@@ -20,6 +20,88 @@ permissions:
   contents: read
 
 jobs:
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            platform: linux
+            arch: x64
+          - runner: macos-15
+            platform: mac
+            arch: arm64
+          - runner: macos-15-intel
+            platform: mac
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          architecture: ${{ matrix.arch }}
+          cache: npm
+          cache-dependency-path: desktop-app/package-lock.json
+      - name: Validate desktop version on tags
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Install dependencies
+        run: |
+          npm ci
+          node node_modules/electron/install.js
+      - name: Audit and test
+        run: |
+          npm audit --audit-level=high
+          npm run prepare:ui
+          npm test
+      - name: Launch Linux smoke test with a temporary keyring
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gnome-keyring libsecret-1-0 xvfb dbus-x11
+          dbus-run-session -- xvfb-run -a bash scripts/smoke-linux.sh
+      - name: Build native packages
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') || matrix.platform != 'mac' }}
+        run: node scripts/release-unix.cjs
+      - name: Build signed macOS release packages
+        if: ${{ startsWith(github.ref, 'refs/tags/v') && matrix.platform == 'mac' }}
+        env:
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$APPLE_ID" && test -n "$APPLE_APP_SPECIFIC_PASSWORD" && test -n "$APPLE_TEAM_ID" || { echo 'macOS signing and notarization secrets are required'; exit 1; }
+          node scripts/release-unix.cjs
+      - name: Sign update manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          BLIZFLOW_UPDATE_SIGNING_KEY: ${{ secrets.BLIZFLOW_UPDATE_SIGNING_KEY }}
+        run: |
+          test -n "$BLIZFLOW_UPDATE_SIGNING_KEY" || { echo 'Update signing secret is required'; exit 1; }
+          metadata=latest-linux.yml
+          if [ '${{ matrix.platform }}' = 'mac' ]; then metadata='latest-${{ matrix.arch }}-mac.yml'; fi
+          platform=linux
+          if [ '${{ matrix.platform }}' = 'mac' ]; then platform=darwin; fi
+          node scripts/sign-update.cjs dist/unix-release "$metadata" "$platform" '${{ matrix.arch }}'
+      - name: Upload native packages and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-${{ matrix.platform }}-${{ matrix.arch }}
+          path: desktop-app/dist/unix-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
   windows:
     runs-on: windows-2025
     timeout-minutes: 45
@@ -42,6 +124,34 @@ jobs:
       - name: Install, audit, test, package, smoke test and checksum
         shell: pwsh
         run: ./desktop-app/scripts/release.ps1
+      - name: Sign update manifest
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          BLIZFLOW_UPDATE_SIGNING_KEY: ${{ secrets.BLIZFLOW_UPDATE_SIGNING_KEY }}
+        run: |
+          if (-not $env:BLIZFLOW_UPDATE_SIGNING_KEY) { throw 'Update signing secret is required' }
+          Push-Location desktop-app
+          try {
+            node scripts/sign-update.cjs dist/release latest.yml win32 x64
+            if ($LASTEXITCODE -ne 0) { throw 'Update manifest signing failed' }
+          } finally { Pop-Location }
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-Setup-windows-x64
+          path: desktop-app/dist/release/BlizFlow-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - name: Upload portable executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlizFlow-Portable-windows-x64
+          path: desktop-app/dist/release/BlizFlow-Portable.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
       - name: Retain verified release files for manual review
         uses: actions/upload-artifact@v4
         with:
@@ -50,3 +160,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+      - name: Write download guide
+        shell: pwsh
+        run: |
+          @"
+          ## Windows desktop build
+          Download **BlizFlow-Setup-windows-x64** for the installer or **BlizFlow-Portable-windows-x64** for the portable executable from this run's Artifacts section.
+          Extract the downloaded archive before running the executable. The full release artifact includes MSI, documentation and SHA-256 checksums.
+          Packages are unsigned unless publisher signing is configured.
+          "@ >> $env:GITHUB_STEP_SUMMARY

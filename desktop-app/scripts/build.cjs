@@ -22,6 +22,7 @@ async function build(){
   header.writeUInt32LE(offset,p+12); offset+=data.length
  })
  fs.writeFileSync('assets/blizflow.ico',Buffer.concat([header,...icons]))
+ await sharp('assets/mark.svg',{density:320}).resize(1024,1024).png().toFile('assets/blizflow.png')
  fs.writeFileSync(root+'icon.png',icons.at(-1))
  for(const f of ['workspace.html','workspace.css','workspace.js']) fs.copyFileSync('renderer/'+f,root+f)
  for(const f of ['tabs','panels','devices','operations','preferences','charts','workspace-design'])fs.appendFileSync(root+'workspace.css','\n'+fs.readFileSync('renderer/'+f+'.css','utf8'))
@@ -31,6 +32,9 @@ async function build(){
  const worker=require('esbuild').buildSync({entryPoints:['renderer/workbook.worker.js'],outfile:root+'workbook.worker.js',bundle:true,metafile:true,minify:true})
  Object.assign(result.metafile.inputs,worker.metafile.inputs)
  const pkgs=new Set(['pdfjs-dist','electron','@fontsource-variable/inter','lucide-static',...Object.keys(result.metafile.inputs).filter(f=>f.includes('node_modules/')).map(f=>f.split('node_modules/').pop().split('/').slice(0,f.split('node_modules/').pop().startsWith('@')?2:1).join('/'))])
+ const lock=JSON.parse(fs.readFileSync('package-lock.json','utf8'))
+ for(const [name,entry] of Object.entries(lock.packages))if(name.startsWith('node_modules/')&&!entry.dev&&!entry.optional)
+  pkgs.add(name.split('node_modules/').pop())
  const notices=[]
  for(const pkg of pkgs){
    const dir='node_modules/'+pkg+'/'

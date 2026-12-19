@@ -37,11 +37,11 @@ async function transfer(view,expected){
  }finally{syncing.delete(id)}
 }
 let stateFor
-let store,tray,cloud,settings={},active,scheduled,backupError=false
+let store,tray,cloud,updates,settings={},active,scheduled,backupError=false
 let pending=process.argv.find(a=>a.endsWith('.blizflow'))
 try{settings=JSON.parse(fs.readFileSync(prefs,'utf8'))}catch{}
 if(settings.lowPower)app.disableHardwareAcceleration()
-app.setAppUserModelId('com.subhanh.blizflow.desktop')
+if(process.platform==='win32')app.setAppUserModelId('com.subhanh.blizflow.desktop')
 function persist(){fs.writeFileSync(prefs,JSON.stringify(settings))}
 function command(name,win=active){
  if(win&&!win.isDestroyed()){win.show();win.focus();win.webContents.send('command',name)}
@@ -76,7 +76,7 @@ function child(id){
   frame.y=Math.max(work.y,Math.min(saved.y,work.y+work.height-frame.height))
  }
  const win=new BrowserWindow({...frame,minWidth:900,minHeight:620,backgroundColor:'#f4f7fa',icon,show:false,
-  title:'BlizFlow Desktop',titleBarStyle:'hidden',titleBarOverlay:{color:'#103831',symbolColor:'#ffffff',height:36},
+  title:'BlizFlow Desktop',...(process.platform==='win32'?{titleBarStyle:'hidden',titleBarOverlay:{color:'#103831',symbolColor:'#ffffff',height:36}}:{}),
   webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true,preload:path.join(__dirname,'preload.cjs'),partition:'persist:desktop'}})
  const wc=win.webContents, key=wc.id
  windows.set(key,{win,id})
@@ -111,22 +111,32 @@ function child(id){
  return win
 }
 function menu(){
- const action=(label,accelerator)=>({label,accelerator,click:()=>command(label)})
- const menu=(label,submenu)=>({label,submenu})
+ const action=(label,accelerator)=>({label,accelerator:accelerator?.replace(/^Ctrl/,'CommandOrControl'),click:()=>command(label)})
+ let menuIndex=0
+ const menu=(label,submenu)=>({id:'bliz-menu-'+menuIndex++,label,submenu})
  const roles=(...items)=>items.map(role=>({role}))
  Menu.setApplicationMenu(Menu.buildFromTemplate([
+ ...(process.platform==='darwin'?[{label:'BlizFlow',submenu:[...roles('about'),{type:'separator'},...roles('hide','hideOthers','unhide'),{type:'separator'},...roles('quit')]}]:[]),
  menu('File',[action('New business'),action('Switch business'),action('New invoice','Ctrl+N'),action('New client'),action('New product'),action('Save','Ctrl+S'),action('Backup','Ctrl+Shift+B'),action('Restore'),action('Export'),action('Print','Ctrl+P'),{role:'quit'}]),
  menu('Edit',[action('Undo record change','Ctrl+Alt+Z'),action('Redo record change','Ctrl+Alt+Y'),...roles('undo','redo','cut','copy','paste','selectAll'),action('Find','Ctrl+K')]),
  menu('View',[action('Sidebar','Ctrl+\\'),action('Toolbar'),action('Status bar'),action('Theme'),action('Reset layout'),...roles('zoomIn','zoomOut','resetZoom','togglefullscreen')]),
  menu('Business',['Overview','Invoices','Clients','Quotes','Inventory','Point of sale','Expenses','Accounting','Projects','Tasks','Reports','Employees','Suppliers','Deals','Orders'].map(x=>action(x))),
  menu('Tools',['Diagnostics','Calculator','Labels','Hardware','History','Alerts'].map(x=>action(x))),
  menu('Settings',[action('Settings'),action('Preferences','Ctrl+,'), action('Sync'),{label:'Online account',click:()=>account()}]),
- menu('Window',[{label:'New window',accelerator:'Ctrl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Cashier fullscreen (Esc to exit)',click:()=>{if(!active)return;command('Point of sale');active.setKiosk(true)}},{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
- menu('Help',[action('Guide','F1'),action('Check for updates'),action('About')])
+ menu('Window',[{label:'New window',accelerator:'CommandOrControl+Shift+N',click:()=>child(windows.get(active?.webContents.id)?.id||settings.current)},action('Split workspace'),{label:'Cashier fullscreen (Esc to exit)',click:()=>{if(!active)return;command('Point of sale');active.setKiosk(true)}},{label:'Minimize all',click:()=>BrowserWindow.getAllWindows().forEach(w=>w.minimize())},...roles('minimize','close')]),
+ menu('Help',[action('Guide','F1'),action('Check for updates'),{label:'BlizFlow Support',click:()=>shell.openExternal('https://support.subhanh.com/')},action('About')])
  ]))
 }
 async function setup(){
  store=await require('./vault.cjs').openVault(dir,safeStorage)
+ updates=require('./auto-updates.cjs').createUpdates(app,status=>{
+  if(status.status==='downloaded'){
+   command('updateReady')
+   if(settings.notifications&&Notification.isSupported())new Notification({title:'BlizFlow update ready',body:'Restart BlizFlow to install version '+status.version,icon}).show()
+  }
+ })
+ updates.setEnabled(settings.checkUpdates!==false)
+ if(settings.checkUpdates!==false){const initial=setTimeout(()=>updates.check(),10000);initial.unref()}
  const local=session.fromPartition('persist:desktop')
  local.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!/^(file|blob|data):/.test(d.url)}))
  for(const partition of [local,session.fromPartition('persist:account')])partition.setPermissionRequestHandler((_,__,cb)=>cb(false))
@@ -135,7 +145,7 @@ async function setup(){
  function state(view){
   view.draftVersion=draftVersions.get(view.id)||0
   const id=view.id
-  return {...store.read(id),list:store.list(),draft:store.draft(id),installed:app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR,version,settings,online:net.isOnline(),backupError,associated:!!pending}
+  return {...store.read(id),list:store.list(),draft:store.draft(id),platform:process.platform,installed:app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR,version,settings,online:net.isOnline(),backupError,associated:!!pending}
  }
  stateFor=state
  ipcMain.on('write',(event,action,input)=>{
@@ -177,7 +187,7 @@ async function setup(){
    case 'devices':return require('./devices.cjs')(win,input,dir)
    case 'menu':{
     if(!Number.isInteger(input)||input<0||input>7)return
-    Menu.getApplicationMenu().items[input].submenu.popup({window:win})
+    Menu.getApplicationMenu().getMenuItemById('bliz-menu-'+input)?.submenu.popup({window:win})
     return
    }
    case 'sync':return transfer(view,input)
@@ -202,8 +212,15 @@ async function setup(){
    case 'previous':return store.read(id,input).data
    case 'online':account(input==='register'?'/sign-up':'/sign-in');return
    case 'preferences':
+    if(typeof input.startup==='boolean'&&app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR){
+     if(process.platform==='linux')require('./startup.cjs').setLinuxStartup(input.startup,process.env.APPIMAGE||process.execPath)
+     else app.setLoginItemSettings({openAtLogin:input.startup})
+    }
     for(const k of ['startup','notifications','lowPower','tray','checkUpdates'])if(typeof input[k]==='boolean')settings[k]=input[k]
-    if(app.isPackaged&&!process.env.PORTABLE_EXECUTABLE_DIR)app.setLoginItemSettings({openAtLogin:!!settings.startup})
+    if(typeof input.checkUpdates==='boolean'){
+     updates.setEnabled(input.checkUpdates)
+     if(input.checkUpdates)updates.check()
+    }
     persist();configureTray();return settings
    case 'notify':if(settings.notifications&&Notification.isSupported())new Notification({title:'BlizFlow',body:String(input).slice(0,120),icon}).show();return
    case 'split':{
@@ -215,7 +232,7 @@ async function setup(){
    case 'hardware':return {printers:(await win.webContents.getPrintersAsync()).map(p=>({name:p.displayName,default:p.isDefault})),displays:screen.getAllDisplays().map(d=>d.size),path:dir,online:net.isOnline()}
    case 'folder':return shell.openPath(store.folder)
    case 'backup':{
-    const pick=await dialog.showSaveDialog(win,{defaultPath:'BlizFlow-'+new Date().toISOString().slice(0,10)+'.blizflow',filters:[{name:'Windows user encrypted backup',extensions:['blizflow']}]})
+    const pick=await dialog.showSaveDialog(win,{defaultPath:'BlizFlow-'+new Date().toISOString().slice(0,10)+'.blizflow',filters:[{name:'Encrypted backup',extensions:['blizflow']}]})
     if(!pick.canceled)await fs.promises.writeFile(pick.filePath,await store.backup(id))
     return !pick.canceled
    }
@@ -230,13 +247,21 @@ async function setup(){
     return data
    }
    case 'updates':{
-    const r=await fetch('https://api.github.com/repos/Subhan-Haider/BlizFlow/releases/latest',{signal:AbortSignal.timeout(8000),redirect:'error'})
-    if(r.status===404)return 'No public release available.'
-    if(!r.ok)throw Error('Release lookup failed')
-    const info=await r.json()
-    return 'Latest public repository release: '+String(info.tag_name).slice(0,50)+' · Installed '+version
+    if(!app.isPackaged)return require('./updates.cjs').checkRelease(version)
+    return updates.check(true)
+   }
+   case 'updateStatus':return updates.status()
+   case 'installUpdate':{
+    if(updates.status().status!=='downloaded')throw Error('No verified update is ready.')
+    const answer=await dialog.showMessageBox(win,{type:'question',message:'Restart and install the verified update?',detail:'Your saved workspace data will be preserved.',buttons:['Cancel','Restart and install'],defaultId:0,cancelId:0})
+    if(answer.response===1)updates.install()
+    return
    }
    case 'releases':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/releases')
+   case 'builds':return shell.openExternal('https://github.com/Subhan-Haider/BlizFlow/actions/workflows/desktop.yml')
+   case 'support':return shell.openExternal('https://support.subhanh.com/')
+   case 'aboutWebsite':return shell.openExternal('https://about.subhanh.com/')
+   case 'githubProfile':return shell.openExternal('https://github.com/Subhan-Haider')
   }
   throw Error('Unsupported action')
  })
@@ -246,13 +271,19 @@ async function setup(){
 function configureTray(){
  tray?.destroy();tray=null
  if(!settings.tray)return
- tray=new Tray(icon)
+ tray=new Tray(process.platform==='darwin'?nativeImage.createFromPath(icon).resize({width:18,height:18}):icon)
  tray.setToolTip('BlizFlow')
  tray.setContextMenu(Menu.buildFromTemplate([{label:'Show workspace',click:()=>active?.show()},{label:'New invoice',click:()=>command('New invoice')},{role:'quit'}]))
  tray.on('click',()=>active?.show())
 }
 if(!app.requestSingleInstanceLock())app.quit()
 else{
+ app.on('open-file',(event,file)=>{
+  event.preventDefault()
+  if(!file.endsWith('.blizflow'))return
+  pending=file
+  if(active&&!active.isDestroyed()){active.show();active.focus();command('Restore')}
+ })
  app.on('second-instance',(_,args)=>{
   pending=args.find(f=>f.endsWith('.blizflow'))
   active?.show();active?.focus();if(pending)command('Restore')

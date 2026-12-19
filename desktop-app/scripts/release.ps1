@@ -43,6 +43,8 @@ try {
     $stage = Join-Path $dist ('stage-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $stage | Out-Null
     Copy-Item -LiteralPath "$dist/BlizFlow-Setup.exe","$dist/BlizFlow-Portable.exe","$dist/BlizFlow.msi",'LICENSE','RESEARCH.md' -Destination $stage
+    & node scripts/stage-updates.cjs $dist $stage win32 x64
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to stage update metadata' }
     Copy-Item -LiteralPath 'docs' -Destination $stage -Recurse
     foreach ($file in @('README.md','CHANGELOG.md')) {
         if (Test-Path -LiteralPath $file) { Copy-Item -LiteralPath $file -Destination $stage }
