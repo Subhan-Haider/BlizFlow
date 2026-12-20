@@ -6,6 +6,7 @@ const links = [
   { href: 'https://support.subhanh.com/', label: 'Support' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
+  { href: '/sitemap.xml', label: 'Sitemap' },
 ];
 
 export function Footer() {
