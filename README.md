@@ -12,7 +12,7 @@ sales, expenses, projects, and business analytics.
 
 <br />
 
-[**Explore BlizFlow**](https://blizflow.subhanh.com/) · [**Download Desktop**](https://github.com/Subhan-Haider/BlizFlow/releases) · [Documentation](desktop-app/README.md)
+[**Explore BlizFlow**](https://blizflow.subhanh.com/) · [**Download Desktop**](https://github.com/Subhan-Haider/BlizFlow/releases) · [Documentation](desktop-app/README.md) · [Sitemap](https://blizflow.subhanh.com/sitemap.xml)
 
 <br />
 
